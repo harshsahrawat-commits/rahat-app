@@ -6,9 +6,11 @@ import type { SendEmailInput, SendEmailResult } from "@/lib/email/resend";
 import {
   claudeCreditHadWork,
   claudeCreditOutcome,
+  claudeFetch,
   claudeTrouble,
   noteClaudeFailure,
   runClaudeCreditWatch,
+  takeClaudeOrganizations,
   takeClaudeRefusals,
   type ClaudeCreditDeps,
 } from "./claude-credit";
@@ -65,6 +67,24 @@ describe("Why Claude refused", () => {
   });
 });
 
+describe("Which Anthropic account answers Rahat", () => {
+  it("Is noted from each answer of Claude's, a refusal included, and handed over once", async () => {
+    const answers = [new Response("{}", { status: 400, headers: { "anthropic-organization-id": "org-1234" } }), new Response("{}", { headers: { "anthropic-organization-id": "org-1234" } }), new Response("{}")];
+    vi.stubGlobal("fetch", vi.fn(async () => answers.shift()!));
+    try {
+      takeClaudeOrganizations();
+      const claude = new Anthropic({ apiKey: "sk-test", maxRetries: 0, fetch: claudeFetch });
+      await expect(claude.models.list()).rejects.toThrow();
+      await claudeFetch("https://api.anthropic.com/v1/messages");
+      await claudeFetch("https://api.anthropic.com/v1/messages");
+      expect(takeClaudeOrganizations()).toEqual(["org-1234"]);
+      expect(takeClaudeOrganizations()).toEqual([]);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+});
+
 /** 24 December 2026 at the given hour in India (UTC+5:30). */
 const at = (hour: number, minute = 0) => new Date(Date.UTC(2026, 11, 24, hour - 5, minute - 30));
 
@@ -78,7 +98,7 @@ function fakeDb(earlier: Array<{ emailed: string[] } | null>, error: { code: str
 
 function deps(over: Partial<ClaudeCreditDeps> = {}) {
   const send = vi.fn<(email: SendEmailInput) => Promise<SendEmailResult>>(async () => ({ ok: true }));
-  return { send, all: { refused: { credit: 5, setup: 0 }, now: at(5), env: {}, send, endBy: Date.now() + 60_000, ...over } as ClaudeCreditDeps };
+  return { send, all: { refused: { credit: 5, setup: 0 }, organizations: [], now: at(5), env: {}, send, endBy: Date.now() + 60_000, ...over } as ClaudeCreditDeps };
 }
 
 describe("Telling Rahat's team that Claude refuses for want of credit", () => {
@@ -99,6 +119,22 @@ describe("Telling Rahat's team that Claude refuses for want of credit", () => {
     expect(watch).toEqual({ refused: { credit: 5, setup: 0 }, dayUnread: false, emailed: ["credit"], emailFailed: [] });
     expect(claudeCreditOutcome(watch)).toBe("ok");
     expect(claudeCreditHadWork(watch)).toBe(true);
+  });
+
+  it("The email names the Anthropic account Rahat's key belongs to, so nobody looks at another account's credit", async () => {
+    const known = deps({ organizations: ["org-1234"], refused: { credit: 1, setup: 1 } });
+    await runClaudeCreditWatch(fakeDb([]).db, known.all);
+    expect(known.send).toHaveBeenCalledTimes(2);
+    for (const [email] of known.send.mock.calls) expect(email.text).toContain("belongs to the Anthropic organization org-1234");
+    const unknown = deps();
+    await runClaudeCreditWatch(fakeDb([]).db, unknown.all);
+    expect(unknown.send.mock.calls[0]![0].text).toContain("First check that the account open in the Console is the one Rahat's key belongs to");
+  });
+
+  it("An email Resend already took under the day's key counts as sent, though the words changed since", async () => {
+    const d = deps({ now: at(6) });
+    d.send.mockResolvedValueOnce({ ok: false, skipped: false, error: "resend_409" });
+    expect(await runClaudeCreditWatch(fakeDb([]).db, d.all)).toMatchObject({ emailed: ["credit"], emailFailed: [] });
   });
 
   it("At 6 AM the same day, still without credit, no second email goes", async () => {

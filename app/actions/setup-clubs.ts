@@ -5,7 +5,8 @@
  * "Houses, clubs and teams"): the admin makes a house, a club or a team,
  * changes its name, colour and note, closes it and opens it again. Nothing
  * is deleted. Who is in charge of one is a responsibility, given and ended
- * in ./setup-responsibilities.ts.
+ * in ./setup-responsibilities.ts. The admin also gives a whole Section its
+ * houses here (saveHouses).
  *
  * Every action re-checks who is asking (gateAdmin) and writes through the
  * admin's own Supabase session, so the rules of migration 20261223080000
@@ -23,6 +24,7 @@ import type { AdminActor } from "@/lib/school/admin-action";
 import { isUuid } from "@/lib/school/sessions";
 import { setupErrorKind } from "@/lib/school/setup-errors";
 import type { SetupField, SetupResult } from "@/lib/school/setup-result";
+import { runsOnOrAfterFilter } from "@/lib/school/still-running";
 import { checkStudentGroup, isStudentGroupKind, type StudentGroupDetails, type StudentGroupKind } from "@/lib/school/student-groups";
 import type { Json } from "@/lib/supabase/database.types";
 import { COULDNT_REACH } from "@/lib/supabase/access";
@@ -158,4 +160,70 @@ async function setClosed(slug: string, groupId: string, close: boolean): Promise
   if (row.error) return writeRefusal(row.error, group.kind, close ? "close" : "reopen");
   if (!row.data) return { ok: false, error: E.gone };
   return recorded(actor, group.id, close ? "student_group.closed" : "student_group.opened", { name: group.name });
+}
+
+/** More children than any Section holds; the database takes up to 500 changes in one save. */
+const HOUSES_MAX = 200;
+
+/**
+ * Saves the houses the admin chose on Give houses, all of them or none: each
+ * child's new house from today, or null for no house. Joining one ends the
+ * child's place in the other (change_student_group_children() does it, and
+ * writes the ledger's line for each house).
+ */
+export async function saveHouses(
+  slug: string,
+  chosen: readonly { student: string; house: string | null }[],
+): Promise<{ ok: true; changed: number } | Refusal> {
+  const students = Array.isArray(chosen) ? chosen.map((c) => c?.student) : [];
+  const wellFormed =
+    students.length > 0 &&
+    students.length <= HOUSES_MAX &&
+    new Set(students).size === students.length &&
+    chosen.every((c) => isUuid(c.student ?? "") && (c.house === null || isUuid(c.house ?? "")));
+  if (!wellFormed) return { ok: false, error: E.gone };
+  const gate = await gateAdmin(slug);
+  if (!gate.ok) return gate;
+  const { actor } = gate;
+
+  // The database ends a place by its house, so a child who is to have none
+  // leaves whichever house they are in now.
+  const leaving = chosen.filter((c) => c.house === null).map((c) => c.student);
+  let places: { student_id: string; group_id: string }[] = [];
+  if (leaving.length > 0) {
+    const read = await actor.supabase
+      .from("student_group_members")
+      .select("student_id, group_id, student_groups!inner(kind)")
+      .eq("school_id", actor.schoolId)
+      .eq("student_groups.kind", "house")
+      .in("student_id", leaving)
+      .or(runsOnOrAfterFilter(todayInIndia()));
+    if (read.error) return { ok: false, error: COULDNT_REACH };
+    places = read.data ?? [];
+  }
+  const changes = [
+    ...chosen.flatMap((c) => (c.house === null ? [] : [{ group: c.house, student: c.student, joins: true }])),
+    // Two places in one house (a child already admitted again) are one change.
+    ...[...new Map(places.map((p) => [`${p.group_id}:${p.student_id}`, p] as const)).values()].map((p) => ({ group: p.group_id, student: p.student_id, joins: false })),
+  ];
+  if (changes.length === 0) return { ok: true, changed: 0 };
+
+  const saved = await actor.supabase.rpc("change_student_group_children", { p_school: actor.schoolId, p_changes: changes });
+  if (saved.error) {
+    switch (setupErrorKind(saved.error)) {
+      case "student_group_closed":
+        return { ok: false, error: E.houseClosed };
+      case "student_group_gone":
+        return { ok: false, error: E.gone };
+      case "student_group_child_gone":
+        return { ok: false, error: E.childLeft };
+      case "not_admin":
+        return { ok: false, error: ADMIN_COPY.refusals.notAdmin };
+      default:
+        console.error("[setup-clubs] saving houses failed:", saved.error);
+        return { ok: false, error: ADMIN_COPY.refusals.tryAgain };
+    }
+  }
+  // Nothing is redrawn here: the page loads itself afresh once this answers (HousesManager.tsx).
+  return { ok: true, changed: chosen.length };
 }

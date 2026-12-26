@@ -2,7 +2,7 @@
 purpose: The kinds of staff a CBSE school has, and how each school defines its own kinds of Rahat account and their permissions
 read_when: Changing staff accounts, kinds, designations or permissions
 kind: living
-verified: 2026-12-26 at b6cdbeb
+verified: 2026-12-26 at 336cf02
 ---
 # Staff in a CBSE school, and the school's own kinds of account
 
@@ -107,8 +107,8 @@ rebuild (#64, #186): the database decides who sees and changes attendance, tests
 health from them, and the screens ask the database which codes a person holds. A person holds
 a code by their kind, by an ability the admin gives them, by a responsibility, or, since D5 of
 the departments, by a place in a department that carries it: Finance `pay.manage`, Medical
-`health.manage`, for the whole school, unless the admin unticks it for that person
-(`department_gives()`, migration `20261122070000`; [departments](departments.md)). An ability
+`health.manage`, Transport `transport.manage`, for the whole school, unless the admin unticks it
+for that person (`department_gives()`, `department_access_code()`; [departments](departments.md)). An ability
 taken away for the whole school still wins over all of them. The school's admin also holds,
 for the whole school, each code the database lists for the admin (`admin_holds()`, migration
 `20261124210000`): `pupils.admit` (#1025) and, since #1051, every other code a kind can carry,
@@ -138,7 +138,7 @@ whatever the admin's kind says.
 | `pay.manage` | Look after salaries: see every employee's pay and record each month's | the Accounts kind's by default (the owner, 15 November 2026; migration `20261115220000`, which taught the database the tick and gave it to every school's Accounts kind at once, as production held no school); about staff, not children, so reach does not apply, and given to one person or taken from one for the whole school only (the admin's form asks no "Where" for it, and the database refuses some Classes or one Section). Also anyone in Finance today while it is switched on, unless the admin unticks it for that person (D5 of the departments, migration `20261122070000`), and the school's admin as the admin since #1051 (below). Without it, every employee reads only their own pay, and the principal a count with no amounts (`docs/pay.md`). Decided by Harsh on 5 Dec 2026 (audit F-017): whether the principal sees names and amounts is each school's own choice, asked during its onboarding week; today the admin gives it to her alone with this tick or a place in Finance |
 | `circulars.receive` | Receive the board's circulars | the Principal kind's by default (so the principal, the vice principal and the in-charges), and the school's admin as the admin (migration `20261128120000`; the owner, 31 October 2026); only in a school whose board on Settings is CBSE (`school_board()`), and given to one person or taken from one for the whole school only, as salaries are. Each new CBSE circular reaches them in two plain lines ([board circulars](board-circulars.md)) |
 | `fees.manage` | Keep fees | the school's fee plan and every child's fees, where the school has the fees module ([fees](fees.md)); given or taken for the whole school only; opens Fees in the side menu (the Fee plan page), and records payments with their receipts on a child's fees page |
-| `transport.manage` | Keep transport | the school's buses and every child's place on one, where the school has the transport module ([transport](transport.md)); given or taken for the whole school only; opens the Transport pages, where the buses, their drivers and marshals are kept |
+| `transport.manage` | Keep transport | the school's buses and every child's place on one, where the school has the transport module ([transport](transport.md)); given or taken for the whole school only; opens Transport in the side menu, where the buses, their drivers and marshals are kept; anyone in the Transport department has it too, unless the admin unticks it for them |
 | `library.manage` | Planned feature | not in Rahat yet; a kind may hold the code before the feature exists |
 
 **Reach.** Each kind says whose records its ticks reach (`staff_kinds.reach`): every child

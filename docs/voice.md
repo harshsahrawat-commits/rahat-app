@@ -2,7 +2,7 @@
 purpose: Rahat's voice as built so far, namely the speech service it listens through (Sarvam), the speech route and the count of what speech costs, the Speak control that listens in the browser, the spoken-marks reader and "Speak marks" on the test sheet, the spoken register and "Speak the register", speaking into the bar and into a box, the question about a name Rahat could not place and its test, the spoken request bank, the voice trial and how to run it, and the decisions behind them
 read_when: Changing anything that listens to a teacher, the speech service or its key, the speech route or speech_uses, the spoken-marks reader, Speak marks on the test sheet, the spoken register or Speak the register, the bar's microphone, a box spoken into (a remark, a notice, a mark's note), who a misheard name is taken for, or the voice trial
 kind: living
-verified: 2026-12-23 at 4df4053
+verified: 2026-12-26 at 5aedc26
 ---
 # Rahat's voice
 
@@ -151,8 +151,9 @@ asks to go somewhere ("open", "go", "show", "take", "bring"): the sounds a speak
 words said before the request starts ("Okay, so, Rahat, ...") are left out, so "Umm, Rahat, open 8-B's register"
 opens it, and a Section's number said as a word is read as its figure ("open the register for eight B")
 (`lib/agent/pages.ts`). "Rahat, open the register" with no Section opens the one register the teacher takes, or asks
-"Which Section?" and never guesses one: the teacher presses its button or asks again with its name (#1583). A reply such as "Okay, 8-B" to Rahat's "Which Section?" asks to go nowhere and stays a
-reply. The thirty requests of the trial's scripts are a test of which ones open a page with no model. A child's
+"Which Section?" and never guesses one: the teacher presses its button, or says or types the Section's whole name, so
+"Okay, eight B" opens 8-B's, while "yes, 8-B" or "the 8-B one" is a question of its own (#1583). A Section's name is read
+word by word, so "eight B" is VIII-B in a school that writes Roman numerals, "Standard nine" is Standard IX in one that says Standard, and "Class 1, 2" is never Class 12 nor "Class I, II" Class III (#1813, #1818). The thirty requests of the trial's scripts are a test of which ones open a page with no model. A child's
 name in a spoken request is found by the marks sheet's rule (section 3) on the bar's attendance and marks cards,
 over every child the teacher could mean unless they named the Section in that message or a later one, or named it
 earlier and answer Rahat's question about that Section alone, or are on its page, and its spelling counts as the speech service's guess: a Mohammad beside a Mohammed, or a Riya beside a Ria, is
@@ -247,7 +248,20 @@ the wrong child**.
   owner's Mac. Each person types a label and where they grew up, then reads one line at a time (**Next**, **Redo**,
   **Stop for now**); each line is saved at 16 kHz as `~/Desktop/Rahat-voice-trial/<label>-<region>/<line>.wav`,
   outside Rahat's code. The page answers only itself, opened as localhost (another web page cannot send it a
-  recording), sends nothing anywhere, and keeps two people apart: a label already taken asks for another.
+  recording), sends nothing anywhere, and keeps two people apart: a label already taken asks for another. Its
+  first card says in one line what it records, where the recordings stay, that they go to Sarvam only to be
+  written down for the test, and that they can be deleted whenever the reader asks.
+- **The fresh test** (`lib/speech/trial/scripts-2.json`, written 22 December 2026): before any real school, three
+  new readers read a second sheet, the same "8-B, Mathematics, Unit Test 2" out of 50 with forty new made-up names
+  from every region, no word of them on the first sheet or anywhere in Rahat's speech code, its word lists or its
+  tests (`lib/speech/trial.test.ts` holds it), so the names Rahat's rules were tuned on cannot flatter the result:
+  its eight mark lines and eight hard cases, sixteen lines each. `SPEECH_TRIAL_SHEET=2` picks it for both
+  `speech:record` and `speech:trial`, and its recordings go to `~/Desktop/Rahat-voice-trial-2/`;
+  `SPEECH_RECORD_PARTS=marks,hard` shows a reader only those parts of a sheet, and a part the sheet has not stops
+  the page before it starts. Each reader's `speaker.json` names the sheet they read (none named means the first),
+  and because both sheets use the same line ids, the page refuses to record and the trial refuses to play a folder
+  that holds any reader of the other sheet, so `SPEECH_TRIAL_DIR` pointed at the wrong folder never scores marks on the wrong children.
+  The other readers' recordings stay on the Mac, never in the repository.
 - **The ten-second check** (`npm run speech:check`): one short sample spoken by macOS's own voice, sent to Saaras
   v4 in pieces told the forty names (Rahat's way), in pieces told nothing, and live told the names; it reports
   whether each worked, what it wrote and what it billed, and whether the live connection takes the names. Under
@@ -374,9 +388,9 @@ Kalyan and "Zoo" begins Jubin.
 | She said | Meant | The tap |
 |---|---|---|
 | "Today Sat Wik sang", "Jig met sang", "Today Call Yan left early", "Jig met Dorje sang" (his own surname is nobody he met) | Satvik, Jigmet, Kalyan, Jigmet Dorje | both words go |
-| "We met Ali", "Har is absent", "Har is talented" (but "Har is organised the fair" may be Haris), "Rosh sang", "On Sports Day Anand sang", "At the Zoo Bin cried", "On 5th May Hesh joined" | Mitali, Haris, Haris, Roshan, Dayanand, Jubin, Mahesh | her "met", "is", "sang", "Day", "Zoo" and "May" stay |
-| "Meet Ali tomorrow", "Hi Tish, well done", "We praised Roh it for his song", "Our call Yan is ill", "I taught Sid Art", "At the Zonal Meet Ali won", "At Roll Call Yan was absent", "In Class 8 May Hesh sang", "I saw that zoo Naid Sharma sat" | Meetali or Ali, Hitesh, Rohit, Kalyan, Siddharth, Meetali, Kalyan, Mahesh, Junaid Sharma | it may be either, so nothing is offered |
-| "We put Kav in Raj House", "Har is Khan's friend", "Let Jas meet Kaur today" (his own surname may be a house's or somebody else's) | Kavin Raj, Haris Khan, Jasmeet Kaur | it may be either, so nothing is offered |
+| "We met Ali", "Har is absent", "Har is talented" (but "Har is organised the fair" may be Haris), "Rosh sang", "On Sports Day Anand sang", "At the Zoo Bin cried", "On 5th May Hesh joined", "At Phoenix Mall Swavik ran" (a place's own name, one word after "at", "in" or "the", or a town's; but "We saw Rohan Mall Kumar", "In Maths Rohan Mall Kumar did well" and "A prize to Bharat Mall Kumar" may be about one person, so nothing is offered) | Mitali, Haris, Haris, Roshan, Dayanand, Jubin, Mahesh, Souvik | her "met", "is", "sang", "Day", "Zoo", "May" and "Phoenix Mall" stay |
+| "Meet Ali tomorrow", "Hi Tish, well done", "We praised Roh it for his song", "Our call Yan is ill", "I taught Sid Art", "At the Zonal Meet Ali won", "At Roll Call Yan was absent", "In Class 8 May Hesh sang", "I saw that zoo Naid Sharma sat", "On Phone Call Yan was rude", "At Theme Park Ash ran", "Note for Aarav, Call Yan and Zoya", "Met Ali excited about the trip", "We visited the City Museum" | Meetali or Ali, Hitesh, Rohit, Kalyan, Siddharth, Meetali, Kalyan, Mahesh, Junaid Sharma, Kalyan, Parkash, Kalyan, Mitali, Sita | it may be either, so nothing is offered |
+| "We put Kav in Raj House", "Har is Khan's friend", "Let Jas meet Kaur today", "Will our friend Jas meet Kaur?" (his own surname may be a house's or somebody else's) | Kavin Raj, Haris Khan, Jasmeet Kaur, Jasmeet Kaur | it may be either, so nothing is offered |
 
 Each place the word stands in the box is worked out by itself, and one tap changes the places where the change is the
 same (`putName`): in "Subha sang. Subha Shree danced." the first tap writes Subhashree in the first sentence, and
@@ -385,15 +399,18 @@ Rahat then asks about the second.
 **Where it offers nothing**, because the name is somebody else's or half of one would be left standing. Another
 capitalised word beside it that is not the child's ("Raj Kumar" when Rajan Verma was meant), also in "the Raj Kumar
 trophy"; an initial ("S Kumar", "Raj A. Kumar", "We got B Kumar to help", "The prize went to B. Kumar", "He got B.
-Kumar's old seat today", and not the Section in "Class VI-B" and "XI Science B" or the grade in "got a B", "improved to
-B" and "I gave Swavik A in Maths"); a grown-up's post or title before it, or what children call them after it ("Director
-Kumar", "Mr. Kumar", "his uncle Kumar", "He went to coach Kumar", "Kumar Sir", and not a post the child holds, "as
-Librarian Swavik", but "As Librarian Kumar said" and "As Coordinator Kumar" are staff; nor a grown-up told about the
-child, "I told the teacher Swavik was ill"). "Our librarian Swavik keeps books" may be either, so nothing is offered. A
-capitalised word counts as a name unless it is known for an everyday word: one on any of those lists
-that nobody is called ("Annual Day", "Watching", but not "Bharat"), one with an English ending ("Shifted",
-"Musically"), or one after "the" ("the Gurudwara"). A word Rahat does not know costs the offer there, never a wrong
-name; it is then added to `MORE_COMMON_WORDS`, with its sentence in `everyday-sentences.test.ts`.
+Kumar's old seat today", "He got B. Kumar's bag repaired", and not the Section in "Class VI-B" and "XI Science B" or
+the grade in "got a B", "improved to B", "I gave Swavik A in Maths" and "Aarav got B. Swavik's work improved"); a
+grown-up's post or title before it, or what children call them after it ("Director Kumar", "Mr. Kumar", "his uncle
+Kumar", "He went to coach Kumar", "Kumar Sir", and not a post the child holds, "as Librarian Swavik", but "As
+Librarian Kumar said", "As Librarian Kumar was away" and "As Coordinator Kumar" are staff, and so is the coach in
+"He gave his turn to coach Kumar"; nor a grown-up told about the child, "I told the teacher Swavik was ill"). "Our
+librarian Swavik keeps books" may be either, so nothing is offered. A capitalised word counts as a name unless it is
+known for an everyday word: one on any of those lists that nobody is called ("Annual Day", "Watching", but not
+"Bharat"), one with an English ending ("Shifted", "Musically"), or one after "the" ("the Gurudwara"). A school named
+before its meet makes it a place and no event ("At National School Meet Kumar is loved"), so there the word beside
+it stays a name. A word Rahat does not know costs the offer there, never a wrong name; it is then added to
+`MORE_COMMON_WORDS`, with its sentence in `everyday-sentences.test.ts`.
 
 **What the model is given** (`lib/speech/meant.ts`): her work on that page ("the Class teacher of 3-A", never her
 name), the page ("entering marks for Unit Test 2, 3-A Mathematics"), the names of the children there as a numbered
