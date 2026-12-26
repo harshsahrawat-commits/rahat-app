@@ -52,6 +52,7 @@ import {
   isValidSettingValue,
 } from "../lib/settings/registry";
 import { SECTION_LABEL_CASES } from "../lib/test-utils/section-label-cases";
+import { CERTIFICATE_NAME_CASES } from "../lib/test-utils/certificate-name-cases";
 import { TC_TITLE_CASES } from "../lib/test-utils/tc-title-cases";
 import { saveDocument } from "../lib/documents/operations";
 import { familyPackage, transferClockState, type PackageRow } from "../lib/leaving/transfer-package";
@@ -55755,6 +55756,16 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           ["Arun T.C.", "TC, Arun T.C.", false, []],
           ["T.C. Arun", "Transfer certificate, T.C. Arun", false, []],
           ["C. Arun", "TC Arun", false, []],
+          ["C. Arun", "T.C. Arun", false, []],
+          ["C. Arun", "T C Arun", false, []],
+          ["C. Arun", "T.\u00a0C. Arun", false, []],
+          ["Arun T.", "Arun T.C.", false, []],
+          ["Arun T.", "Arun T C", false, []],
+          ["C. Arun", "Sports day, C. Arun", false, ["Certificate"]],
+          ["C. Arun", "Visit C. Arun", false, ["Certificate"]],
+          ["Arun T.", "Arun T. Certificate of sports", false, ["Certificate"]],
+          ["Arun T.C.", "House T Arun T.C.", false, ["Certificate"]],
+          ["T.C. Arun", "T.C. Arun C house", false, ["Certificate"]],
         ];
         for (const [name, title, fromTheSchools, answer] of cases) {
           await inSchool(async (as) => {
@@ -55813,6 +55824,18 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           await ask({ certificate: "Certificate for the custody hearing" });
           expect(await teacherReads(as)).toBe("Certificate");
         });
+      });
+
+      it("The database knows the family's words for one of the school's certificates exactly as the office's page does, a no-break space from Word among them", async () => {
+        for (const { schools, asked: typed, same } of CERTIFICATE_NAME_CASES) {
+          await inTx(async (as) => {
+            await as(ADM);
+            await certificateInUse(schools);
+            await as(GPAR);
+            await ask({ certificate: typed });
+            expect(await reasons(as), JSON.stringify([schools, typed])).toEqual([same ? schools : "Certificate"]);
+          });
+        }
       });
 
       it("One the office sends after the family's request was declined, given on paper or issued is asked for as the school's own", async () => {

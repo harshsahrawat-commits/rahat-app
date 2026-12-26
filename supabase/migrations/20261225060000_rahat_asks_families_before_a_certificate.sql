@@ -186,16 +186,17 @@ comment on function public.certificate_belongs_to_request(uuid) is
 create or replace function public.certificate_request_asks_family() returns trigger
 language plpgsql security definer set search_path = '' as $$
 declare
+  v_spaces constant text := '[\s\u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]+';
   v_name text;
 begin
   -- The request holds the family's own words, up to 100 letters, for whoever
   -- admits children alone; the child's teachers read an ask's reason. So it
   -- is one of the school's names, matched as the office's page matches them
-  -- (lib/documents/certificate-requests.ts; ask_for_certificate() has already
-  -- taken extra spaces out of the family's), or "Certificate".
+  -- (certificateNamed() in lib/documents/certificate-requests.ts, whose
+  -- spaces are those of transfer_is_tc_title()), or "Certificate".
   select l.name into v_name from public.document_layouts l
   where l.school_id = new.school_id and l.kind = 'certificate' and l.status = 'active'
-    and lower(btrim(regexp_replace(l.name, '\s+', ' ', 'g'))) = lower(new.certificate)
+    and lower(btrim(regexp_replace(l.name, v_spaces, ' ', 'g'))) = lower(btrim(regexp_replace(new.certificate, v_spaces, ' ', 'g')))
   limit 1;
   perform public.ask_family_before_certificate(new.school_id, new.student_id, coalesce(v_name, 'Certificate'), new.id, null);
   return null;
@@ -241,6 +242,7 @@ create constraint trigger certificate_started_asks_family
 create or replace function public.certificate_sent_asks_family() returns trigger
 language plpgsql security definer set search_path = '' as $$
 declare
+  v_space constant text := '[\s\u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]';
   v_name text;
   v_child text;
 begin
@@ -251,13 +253,18 @@ begin
   -- One of the school's own is what the school calls it. Its title ends with
   -- the child's name ("Sports certificate, Arun T.C."), and the title is all
   -- there is of a page somebody wrote herself; so his name is taken out of it
-  -- first, or his initials would read as a transfer certificate's.
+  -- first, or his initials would read as a transfer certificate's. It stays
+  -- where only its first or last letter makes "T.C." with the one beside it:
+  -- "T.C. Arun" is a transfer certificate of C. Arun's.
   if v_name is null then
-    select string_agg(w.word, '[^[:alnum:]]*' order by w.n) into v_child
+    select '\m(?:(?!c\M)|(?<!\mt\.?' || v_space || '?))'
+        || string_agg(w.word, '[^[:alnum:]]*' order by w.n)
+        || '\M(?:(?<!\mt)|(?!\.?' || v_space || '?c\M))'
+      into v_child
     from public.students s, regexp_split_to_table(s.full_name, '[^[:alnum:]]+') with ordinality w(word, n)
     where s.id = new.student_id and w.word <> '';
   end if;
-  if public.transfer_is_tc_title(coalesce(v_name, regexp_replace(new.title, '\m' || v_child || '\M', ' ', 'gi'), new.title))
+  if public.transfer_is_tc_title(coalesce(v_name, regexp_replace(new.title, v_child, ' ', 'gi'), new.title))
      or public.certificate_belongs_to_request(new.document_id) then
     return null;
   end if;
