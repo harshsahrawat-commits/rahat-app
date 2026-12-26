@@ -20,7 +20,7 @@ Written on 21 December 2026, at `main` c05f76b, when the owner asked that the wo
 
 ## What a school needs first
 
-Sorted on 21 December 2026 from the owner's recorded decisions. Must-have: a real school cannot start safely or correctly without it, or what is built goes against the owner's decision. Should-have: a school can start, but would miss it in its first term. Later: the owner parked it, or it needs something that does not exist yet (phone apps, fees, real use). One database change goes in at a time.
+Sorted on 21 December 2026 from the owner's recorded decisions. Must-have: a real school cannot start safely or correctly without it, or what is built goes against the owner's decision. Should-have: a school can start, but would miss it in its first term. Later: the owner parked it, or it needs something that does not exist yet (phone apps, fees, real use). One database push goes in at a time, a single change or one group of up to five.
 
 ### Must-have (31)
 

@@ -29,6 +29,34 @@ describe("the names Sarvam is told to expect", () => {
   });
 });
 
+describe("the school's own words Sarvam is told after the names (#1550's idea 1)", () => {
+  const SCHOOL = ["Mathematics", "EVS", "Sanskrit", "UKG", "Unit Test 2", "UT-2"];
+
+  it("is told the page's names first, then the school's own words while there is room in its 50", () => {
+    expect(sarvamKeyterms(["Aarav Sharma", "Riya Kaur"], SCHOOL)).toEqual(["Rahat", "Aarav Sharma", "Riya Kaur", ...SCHOOL]);
+  });
+
+  it("gives a page with 50 names no school words, since the names come first", () => {
+    const names = Array.from({ length: 49 }, (_, k) => `Child${k} Surname${k}`);
+    const terms = sarvamKeyterms(names, SCHOOL);
+    expect(terms).toHaveLength(50);
+    expect(terms).not.toContain("Mathematics");
+  });
+
+  it("fills only the room the names leave, and never repeats a word a name already holds", () => {
+    const names = Array.from({ length: 46 }, (_, k) => `Child${k} Surname${k}`);
+    expect(sarvamKeyterms(names, ["Sanskrit", "child3 surname3", "EVS", "UKG", "Mathematics"]).slice(47)).toEqual(["Sanskrit", "EVS", "UKG"]);
+  });
+
+  it("tells a page with no names the school's words after 'Rahat'", () => {
+    expect(sarvamKeyterms([], ["Sanskrit", "  PTM "])).toEqual(["Rahat", "Sanskrit", "PTM"]);
+  });
+
+  it("still sends nothing at all for the trial's way that is told nothing", () => {
+    expect(sarvamKeyterms([], [])).toEqual([]);
+  });
+});
+
 describe("the address Rahat opens", () => {
   it("asks Saaras v4 for Indian English at 16 kHz with the names", () => {
     const url = new URL(sarvamUrl({ model: "saaras:v4", language: "en-IN", keyterms: ["Rahat", "Aarav Sharma"] }));

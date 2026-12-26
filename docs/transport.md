@@ -1,8 +1,8 @@
 ---
-purpose: Transport as built, part by part. The Transport in-charge's pages. The school's buses with their driver and marshal, routes, stops and times, which child boards where from which day, changes for some days or for good with their log and who is told, who sees a child's place, the transport module and the tick "Keep transport", the owner's decisions, the ten checks, and what is not built yet
-read_when: Changing buses, bus_routes, bus_stops, bus_route_buses, bus_stop_times, bus_crew, bus_places, bus_changes or bus_ride_changes, any function that writes or reads them, the transport module, the tick transport.manage, or any transport screen
+purpose: Transport as built, part by part. The Transport in-charge's pages. The school's buses with their driver and marshal, routes, stops and times, which child boards where from which day, changes for some days or for good with their log and who is told, who sees a child's place, the transport module and the tick "Keep transport", the owner's decisions, Driver and Marshal as user types with a sign-in to their own bus and their one page, Your bus, the checks, and what is not built yet
+read_when: Changing buses, bus_routes, bus_stops, bus_route_buses, bus_stop_times, bus_crew, bus_places, bus_changes, bus_ride_changes or staff.bus_user_id, any function that writes or reads them, the transport module, the tick transport.manage, or any transport screen
 kind: living
-verified: 2026-12-26 at 896665f
+verified: 2026-12-26 at 62c64c89
 ---
 # Transport
 
@@ -25,10 +25,10 @@ day. Aarav's family then sees his bus, his stop and his times.
 | 22 Dec 2026 | When a child was in school but is not on the bus home, the family, the Transport in-charge and the Class teacher are all told at the same moment; what the Transport in-charge finds out follows to the family. |
 | 22 Dec 2026 | The live arrival time comes with the phone apps. Until then "Running late" does the job. |
 
-The two user types are not built yet. Until they are, the post titles Driver,
-Conductor and Bus Attendant belong to the Support kind, which never signs in,
-and the Transport kind is the Transport in-charge's, because it keeps every
-child's place.
+The two user types, what their sign-in opens, how the admin gives it and their
+one page are under "Driver and Marshal", below. The
+Transport kind is the Transport in-charge's, because it keeps every child's
+place.
 
 ## The checks it must pass
 
@@ -49,8 +49,16 @@ child's place.
 | 13 | The log shows who made each change, when and why, from which day until which, what it was and what it became. Nobody can change a line of it. | Part 1 |
 | 19 | A school joins with a sheet of 12 buses, 12 drivers, 12 marshals, its routes and 480 children's stops. After the load Mr Khan sees the same buses, stops and children as on the sheet, and every line Rahat could not place (a child it cannot find, a bus with more children than seats) is listed for him, none guessed. | Part 2, "A school's sheet" |
 
-Checks 14 to 18 belong to the driver's and marshal's own pages, which are not
-built yet.
+And of the driver and marshal (plan of 22 December 2026, its checks 6 to 8):
+
+| Check | Built in |
+|---|---|
+| Driver and Marshal are user types in every school, with no permission: the title Driver on one, Conductor, Bus Attendant and Marshal on the other. | "Driver and Marshal" |
+| Kavita (marshal of Bus 4) signs in and sees Bus 4 today: its stops in order and the 48 children at them. She cannot open any other child, bus, mark, fee or member of staff. Ramesh (driver of Bus 4) sees the same without phones and without who collects. | "Driver and Marshal"; phones and who collects not yet |
+| Ramesh's last day on Bus 4 is 10 January. On 11 January he sees no child of Bus 4. | "Driver and Marshal" |
+
+Checks 14 to 18 belong to the boarding record and the messages, which join the
+driver's and marshal's own page and are not built yet.
 
 ## Part 1: buses, and which child boards where (20261223090000)
 
@@ -129,7 +137,9 @@ the log, and the families it reaches read it.
   that ends before the day the person was already due back belongs to the stay
   before it, and stands when that day moves
   (`staff_joining_day_moves_bus()`, and `set_bus_crew()` when the bus is given
-  to somebody else before that day comes). A place or a turn that goes for good
+  to somebody else before that day comes). Two turns of one person that stand
+  side by side, one in each stay, stay two when the bus's days change
+  (`bus_days_set_many()`; #1855, `20261226150000`). A place or a turn that goes for good
   this way is in the log under whoever saved the change, and a joining day taken
   back later does not return it: the Transport in-charge gives the bus again. A
   turn that is only read shorter is not in the log, because the person's own
@@ -142,14 +152,15 @@ the log, and the families it reaches read it.
 | Transport in-charge and the Transport kind, the admin, anyone given "Keep transport" or in the Transport department | reads and changes | reads and changes | every child: reads and changes |
 | Principal kind, but not someone in charge of only some Classes | reads | reads | every child: reads |
 | Class teacher | reads | reads | the children of their own Section today |
-| Driver or marshal, if they sign in | reads | reads | the children on their own bus, on the days they ride it |
+| Driver, Marshal (user types) | none from these tables: their own bus alone, through the functions below | the name of the other of the two, today | name, Section and stop of the children on their own bus, today |
+| A member of staff put on a bus as its driver or marshal | reads | reads | the children on their own bus, on the days they ride it |
 | Other staff | reads | reads | none |
 | The family | none | none | their own child's bus, stop and times |
 
 The log of a change is read by whoever reads the thing that changed: a child's
 line by those who read the child's place, any other line by the school's staff.
-The driver and marshal read changes to their own bus's children with their own
-page, a later part.
+A driver and a marshal are told of the children who join or leave their own
+bus by `my_bus_joining_leaving()` ("Driver and Marshal", below).
 
 "Keep transport" (`transport.manage`) is given or taken for the whole school
 only, and a kind that reaches only its own children cannot hold it.
@@ -304,12 +315,74 @@ checks the file, reads what is new and what is left out, and saves.
 - **It is an item in Rahat, not a phone message:** Rahat reaches families only
   inside the app today.
 
+## Driver and Marshal: a sign-in to their own bus (20261223130000)
+
+Ramesh (driver) and Kavita (marshal) sign in to Rahat and open one thing: the
+bus each is on today. The rest of the school stays closed to them, because
+the many rules that open it ask who is signed in and find nobody.
+
+| Piece | What it does |
+|---|---|
+| The user types `driver` and `marshal` | In every school, with no permission, and none can be given (`staff_kinds_own_bus_only`, `staff_kinds_no_sign_in_no_codes`). Titles: Driver; Conductor, Bus Attendant and Marshal. A school's own user type of either name becomes "Driver (school's own)". |
+| `staff.bus_user_id` | The account they sign in with. **Never in `user_id`**, which stays empty for them: about 150 rules and functions ask only "is this account on the staff" and not which user type, so a driver in `user_id` would have read messages, leave and the calendar. Only the functions below read the column, and the admin account's hand-over: `hand_on_admin_account()` does not hand on a sign-in that is also a driver's or marshal's here, and `handed_on_sign_in_guard()` refuses to put a sign-in handed on here under the address it had before (`docs/school-architecture.md`, "The admin account handed on"). |
+| `staff_b_bus_sign_in()` | Only the admin gives or takes the sign-in; only these two user types hold it; one account is one member of staff in a school. Ramesh made an office colleague signs in as one from then on (it moves to `user_id`); moved to Support he has none. An account of the Rahat team is refused, and `add_rahat_team_member()` refuses a driver's. |
+| `my_buses_today()` | The bus the signed-in person drives, or is marshal of, today; none before their turn, the day after it, after their last day at the school, or while Transport is off. Everything below starts from it, and it answers a teacher put on a bus for a day the same way. |
+| `my_bus_turns(school)` | Their own turns, today's and those to come, with the number plate and, today, the name of the other of the two. |
+| `my_bus_stops(school)`, `my_bus_children(school)` | Today's stops with the two times, and the children at them on each journey: name and Section. No phone and no word of who collects. |
+| `my_bus_joining_leaving(school)` | A child who joins the bus, leaves it or gets another stop on it, from a week back to a week ahead. When Aarav moves from Bus 4 to Bus 7, both buses are told, Bus 4 only that he leaves: never where to or why. |
+| `my_bus_schools()` | The schools the account is a driver or marshal at, with their name, user type and last day, also after that day, so the app can say so. |
+| `bus_sign_in_address_moved()` | A driver or a marshal changes the address they sign in with as other staff do, with a code sent to the new one. The school's own pages are closed to them, so one who is also a parent does it under "My details" on the parent side, and for anyone else the admin changes it on the Staff page. Once they have changed it themselves, their staff row gets the new one, and the admins who work at the school are told, not one whose last day has passed. From the day after their last day at a school, its record stays as it was and nobody there is told. |
+| `stops_i_ride()`, `schools_i_ride_for()` | For the rules of the map: the stops of their route today, and the schools whose gate they need. |
+
+One test signs Ramesh in and asks every table and every function a signed-in
+person may ask, and compares each answer with a stranger's: a new rule that
+opens something to him fails it.
+
+The admin gives the sign-in on the Staff page, by adding an email address for
+a Driver or a Marshal; the address is not needed to put them on record, and one
+added later gives the sign-in then. It is the emailed code every member of staff
+has. The Departments page and the Rahat bar say "own bus only" beside them, and
+nobody can tick a permission or a responsibility for them. `school:signin` does
+the same for a loaded school.
+
+### Your bus, their one page
+
+`/your-bus` is the only page of the school that opens for Ramesh (driver) and
+Kavita (marshal), and the only one in Rahat made for a phone, because they use
+nothing else and read it at a stop. Signing in brings them to it whatever
+address was remembered (`busDestination()`, `app/app/entry.ts`), and every
+other address of the school sends them back to it.
+
+| On the page | What it holds |
+|---|---|
+| The bus | The day, the bus they are on today, its number plate, and who the other of the two is, in red when there is none. |
+| To school, To home | One journey at a time: the way to school until an hour after its last stop, then the way home; either is a tap away, with no signal too, because both are read with the page (`EachWay`). |
+| The stops | In the order the bus reaches them, each with its time and the children there with their Section. A bus that runs two routes shows them one after the other. |
+| New | Beside a child who joined this bus or this stop today or in the week before. On a route where every child is new (a school's first week, a route another bus ran until now) nobody is marked. |
+| Joining and leaving | Who joins, leaves or gets another stop, from a week ago to a week from now. Children of the same days stand together, and more than six of them stay folded under their number. |
+| Coming | The days still to come on which they are on a bus. |
+
+- **No phone, no health and no word of who collects.** Those come with the
+  boarding record, for the marshal, while the bus is on its way.
+- **There is no side menu, bell or Rahat bar** (`OnePageHeader`): each would ask
+  the school something a driver may not read. A driver or a marshal whose own
+  child is at a school in Rahat has "Parent side" there, and the parent side
+  has its way back.
+- **The phone that stays open overnight** reads the page again when it is
+  looked at (`FreshOnReturn`). One of a day gone by says at once whose day it is,
+  until today's has come; with no signal, or one too weak to answer within 8
+  seconds, the list stays and the phone tries again every 15 seconds.
+- **A teacher put on a bus for a day** opens the same page beside her own work,
+  with her side menu. "Marshal of Bus 4", with its days, among "Your
+  responsibilities" on her home page is the way there, from a week before. Any
+  staff on no bus read "You're not on a bus today."
+- After their last day the school's address says their time there has ended, as
+  it does for the rest of the staff.
+
 ## Not built yet
 
-The late-bus notice to one bus's families; a family asking for a stop.
-Until those pages come, the list shown before a member of staff's last day is
-saved does not say that a bus is left without its driver or marshal. After
-those: Driver and Marshal as user types with a page of their own, the boarding
+The late-bus notice to one bus's families; a family asking for a stop. After
+those: the boarding
 record, handing a small child over at the stop, and late and early messages;
 and the best routes Rahat works out, which write through the functions above.
 Left for later: the bus's live position.

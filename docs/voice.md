@@ -2,7 +2,7 @@
 purpose: Rahat's voice as built so far, namely the speech service it listens through (Sarvam), the speech route and the count of what speech costs, the Speak control that listens in the browser, the spoken-marks reader and "Speak marks" on the test sheet, the spoken register and "Speak the register", speaking into the bar and into a box, the question about a name Rahat could not place and its test, the spoken request bank, the voice trial and how to run it, and the decisions behind them
 read_when: Changing anything that listens to a teacher, the speech service or its key, the speech route or speech_uses, the spoken-marks reader, Speak marks on the test sheet, the spoken register or Speak the register, the bar's microphone, a box spoken into (a remark, a notice, a mark's note), who a misheard name is taken for, or the voice trial
 kind: living
-verified: 2026-12-26 at 5aedc26
+verified: 2026-12-26 at 27476cc
 ---
 # Rahat's voice
 
@@ -46,8 +46,18 @@ clipped, the pause itself is not sent (so it is not paid for), and a click or a 
 Sarvam's latest and recommended model, in Indian English (`en-IN`), at ₹0.49 a minute before GST. It is told the
 names on the page as "keyterms" (up to 50 terms of up to 64 characters; "Rahat" and each name as the register
 spells it, or the separate words of the names when the full names do not fit), so "Lalremruata" comes back spelt
-as the register has it. A piece goes to Sarvam's one-request speech-to-text (`https://api.sarvam.ai/speech-to-text`,
-under 30 seconds of audio each), which lists keyterms for Saaras v4; the live way goes to its realtime WebSocket
+as the register has it. For a member of staff, the school's own words follow the names while room is left: its
+subjects with their short names, its Classes and the codes in the names of its newest 200 tests ("UT-2", "FA1",
+"SA-II", "UT 2"), taken one from each in turn so all three have places beside a full class page, as that person can
+already see them (`lib/speech/school-words.ts`, read as the person and kept ten minutes), so "EVS", "UKG" or "UT-2"
+comes back as the school writes it. None comes from a table about a person. A teacher types a test's name freely
+("Retest - Riya"), so only its codes are told, never the rest, and a name of whole words ("Half-Yearly", "Unit Test
+2") is not told at all, since Sarvam writes everyday words without help; the one name that could still pass is one
+typed in capitals with a figure beside it ("RAM2"). A failed read leaves the piece told the names alone. The echo check (`lib/speech/echo.live.test.ts`, `SKIP_ECHO_CHECK=0 npx vitest
+run` on it; run on the Mac on 22 December 2026 for about ₹0.29) sent Saaras v4 silence, a room's hiss, a fan, a
+cough and three knocks, told the 40 trial names and told nothing: it wrote nothing back for any of them, so a list
+of words told to Sarvam does not come back on its own. A piece goes to Sarvam's one-request speech-to-text
+(`https://api.sarvam.ai/speech-to-text`, under 30 seconds of audio each), which lists keyterms for Saaras v4; the live way goes to its realtime WebSocket
 (`wss://api.sarvam.ai/speech-to-text-realtime/ws`), where Sarvam's own pages disagree on whether keyterms work, and
 `npm run speech:check` settles it. Either way the key goes in a header from Rahat's server and never reaches a
 browser: Sarvam has no short-lived pass for one, and its live connection would take the whole key from the
@@ -57,7 +67,7 @@ browser, which is why the screens send pieces through Rahat's server instead.
 in `lib/speech/hear.ts`) as a form: the school's id, the side (staff or parent), the page, the names on it as a
 JSON list and the piece as a 16 kHz WAV under 25 seconds. It answers only a signed-in person, by cookie or bearer
 token, who belongs to that school on that side today (`memory_side_open`, asked as them), at most 40 pieces a
-minute each (a failed piece counts too, so a screen that keeps resending stops there); it sends Sarvam the piece and the names with the key it holds, and the words go back to the page.
+minute each (a failed piece counts too, so a screen that keeps resending stops there); it sends Sarvam the piece, the names and, for staff, the school's own words, with the key it holds, and the words go back to the page.
 Rahat keeps no recording. A form with no declared length, or one too big to be a piece, is refused unread.
 Without `SARVAM_API_KEY` it answers "Voice isn't switched on for Rahat yet." (503).
 Sarvam's one-request speech-to-text takes 60 pieces a minute for the whole of Rahat on the pay-as-you-go plan
@@ -186,9 +196,17 @@ and level control) are in `lib/speech/microphone.json`, read by both Rahat and t
 `lib/speech/spoken-marks.ts` turns the words of a stretch of speech into marks for the rows of an open mark
 sheet, with no model: the child named (in any order of first name and surname, with spellings smoothed, a
 roll number allowed), the mark as the sheet would take it typed (`parseMark` in `lib/marks/sheet.ts`), "absent",
-"full marks", halves and quarters. It never guesses: two Aaravs, a name not on the sheet, or a near miss shared
-by two children is asked about, and a mark the sheet would refuse is shown as refused. A name the speech service
-spelt a little differently ("Lalremurata" for Lalremruata, "Savik" for Souvik) is taken only when exactly one
+"full marks", halves and quarters. **A mark is read whole or not at all** (#1863; the coordinator, 26 December 2026):
+"twenty and three quarters" is 20.75 and "three quarters" 0.75, but when words that belong to the number cannot be
+read ("twenty three quarters", which can be 23 or 20.75, "four two", "one hundred and five", "42 point"), or
+when a pause cuts "and a half" off from its mark, the box stays empty and Rahat says which words it did not catch
+(`readMark`). An "um" or an "okay" before the half changes nothing (`partFrom`). In roll order the next bare mark then waits for a name. After a pause only the mark just spoken is taken
+back (`lastWhole`): never one typed over since, an older one of the same child, or one from before "Speak marks" was
+pressed again. "Half pants not allowed" is talk, not half a mark (`endsPart`), also when a pause comes before the next
+child. With a Kartar on the sheet, whom the speech service writes as "Quarter" (`HEARD_AS_QUARTER` names the few
+spellings), a "quarter" can be his name, and Rahat asks where it can be either (`quarterAt`). It never guesses: two Aaravs, a name not on the
+sheet, or a near miss shared by two children is asked about, and a mark the sheet would refuse is shown as refused.
+A name the speech service spelt a little differently ("Lalremurata" for Lalremruata, "Savik" for Souvik) is taken only when exactly one
 child on the sheet fits (`couldBe`: a slip is a letter changed, added, dropped or swapped with its neighbour, and
 a vowel or an "h" counts half; a name of four letters or fewer may differ only by an "h" after a consonant, five or
 six letters by one slip, seven to nine by one and a half with at most one whole, longer ones by two); Aadhya and
@@ -412,18 +430,23 @@ before its meet makes it a place and no event ("At National School Meet Kumar is
 it stays a name. A word Rahat does not know costs the offer there, never a wrong name; it is then added to
 `MORE_COMMON_WORDS`, with its sentence in `everyday-sentences.test.ts`.
 
-**What the model is given** (`lib/speech/meant.ts`): her work on that page ("the Class teacher of 3-A", never her
-name), the page ("entering marks for Unit Test 2, 3-A Mathematics"), the names of the children there as a numbered
-list, which of them have no mark yet, and the words: in a box the sentences the doubtful words stand in, on a sheet
-the name alone. Every number in those sentences, in figures or English words, "full marks", "a dozen", "XII marks" and
-a grade letter ("an A", "two A's", "a c", "an a", "a plus", "from b to a plus", "secured a in Maths", "got a today",
-"gave Rohaan a plus", "got a last term", "straight a grades", "A in Maths" at the start, and not "a plus point" or "a
-last chance") go as "…" (`withoutMarks`), so
-"Rohaan got 36 in the test." is sent as "Rohaan got … in the test." and "Nine out of ten for Rohaan." as "… out of …
-for Rohaan."; her other words about the child go as she said them, a place in class ("came first") and a number in
-Hindi words among them. Never a recording, one of Rahat's ids, a mark or the teacher's name. **It answers with numbers
-of that list only,** so it can name nobody else and write no words of its own; a number that is not on the list, or
-three children for one word, counts as nobody (`readMeant`).
+**What the model is given** (`lib/speech/meant.ts`): her work on that page ("the Class teacher of 3-A", never her name),
+the page ("entering marks for Unit Test 2, 3-A Mathematics"), the names of the children there as a numbered list, which
+of them have no mark yet, and the words: in a box the sentences the doubtful words stand in, on a sheet the name alone.
+Every number in those sentences, in figures or English words, "full", "half", "quarter", "a dozen", "XII marks", "two
+A's", "two bs" and every letter by itself but "I" go as "…" (`withoutMarks`), in quotation marks or not, the Hindi names
+of the grades ("बी") too, so "Rohaan got 36 in the test." is sent as "Rohaan got … in the test." and "Nine out of ten
+for Rohaan." as "… out of … for Rohaan." A small "a" is often a grade the speech service wrote small ("Rohaan got a
+twice."), and no list of the ways to say one is ever whole, so the word "a" goes too: "I gave Rohaan a book." is sent as
+"I gave Rohaan … book." (#1805), and the word "as", which can be two grades A ("As again for Rohaan."), the same way
+(#1862). Only what the model reads is shortened: the box, and the mark Rahat reads on a sheet, keep every word she said.
+A small "es" with nothing but a space between it and a name stays, for it can be the end of it ("Ram es"). In a name off
+a sheet only the letters that are grades go, a to f and o, for another can be a piece of it ("john v" for Jahnavi), and
+a part of a mark but a "quarter" the name begins with, which is how Kartar is heard. A word that is itself a piece of a
+mark is never asked about, so the model is never asked who "…" is. Her other words about the child go as she said them,
+a place in class ("came first") and a number in Hindi words among them. Never a recording, one of Rahat's ids, a mark or
+the teacher's name. **It answers with numbers of that list only,** so it can name nobody else and write no words of its
+own; a number that is not on the list, or three children for one word, counts as nobody (`readMeant`).
 
 **The server reads the list itself.** The browser sends her words and which page she is on
 (`lib/speech/ask-meant.ts`) to `POST /api/speech/meant`, which reads the children as her, by the pages' own rules

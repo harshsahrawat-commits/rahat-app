@@ -22,7 +22,7 @@ const person = (over: Partial<RequestPerson>): RequestPerson => ({ kind: "staff"
 
 const OFFICE = person({ kind: "office", name: "The office", via: "office", sortOrder: 3 });
 const RITU_P = person({ staffId: RITU, name: "Ritu Sharma", label: "Class teacher of 4-A", via: "class_teacher", sortOrder: 1 });
-const ANIL_P = person({ staffId: ANIL, name: "Anil Verma", label: "Co-Class teacher of 4-A", via: "class_teacher", sortOrder: 1 });
+const ANIL_P = person({ staffId: ANIL, name: "Anil Verma", label: "Mathematics teacher of 4-A", via: "subject_teacher", sortOrder: 2 });
 const MEERA_P = person({ staffId: MEERA, name: "Meera Iyer", label: "Hindi teacher of 4-A", via: "subject_teacher", sortOrder: 2 });
 const FAMILY_P = person({ kind: "family", studentId: AARAV, name: "Aarav Mehta's parents", via: "family", sortOrder: 0 });
 const PRINCIPAL_P = person({ staffId: uid(5), name: "Priya Iyer", label: "Principal" });
@@ -104,7 +104,7 @@ describe("whom the words name", () => {
     expect(pickPerson(all, "Verma sir", null)).toEqual({ kind: "one", person: ANIL_P });
   });
 
-  it("finds a child's teacher by their role, leaving the child's name out, and the Class teacher before a co-Class teacher", () => {
+  it("finds a child's teacher by their role, leaving the child's name out; there is no co-Class teacher (#198, #1567)", () => {
     expect(pickPerson(all, "Aarav's Hindi teacher", "Aarav Mehta")).toEqual({ kind: "one", person: MEERA_P });
     expect(pickPerson(all, "class teacher", "Aarav Mehta")).toEqual({ kind: "one", person: RITU_P });
     expect(pickPerson(all, "the principal", null)).toEqual({ kind: "one", person: PRINCIPAL_P });

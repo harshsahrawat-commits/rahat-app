@@ -4,7 +4,7 @@
  * "School transfer package" on a leaving child's record (L8b of
  * docs/leaving-plan.md, Part 7; docs/leaving.md, "The school transfer
  * package"), for the office and the admin once the child's last day is
- * recorded: the line "Aarav's school transfer package: 4 of 5 ready" and
+ * recorded: the line "Aarav's school transfer package: 3 of 4 ready" and
  * each document that applies, with its number once it stands, or what it
  * still waits on, and which of the child's APAAR ID and PEN the cover page
  * would leave blank. From the last day, "UDISE+ done" says the office

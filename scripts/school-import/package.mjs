@@ -88,6 +88,8 @@ export const STAFF_KINDS = [
   "medical",
   "library_lab",
   "transport",
+  "driver",
+  "marshal",
   "support",
 ];
 

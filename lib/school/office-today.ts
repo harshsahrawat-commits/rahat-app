@@ -24,7 +24,8 @@
  *     certificate a family asked for that is still to be made (A3), the
  *     longest waiting first, opening the child's record, and "Mrs Das has
  *     started it" beside one begun; eight, then "and 2 more certificates"
- *     opening the person's own waiting list, which has them all;
+ *     opening the person's own waiting list, which has them all; every one
+ *     for an admin beside a clerk, whose own list has none of them (#1867);
  *   - "Riya Sharma joins 5-A on Monday 7 December": each child whose first
  *     place at the school begins in the next seven days, opening the record.
  * Early collections and visitors still inside join it as those pieces are
@@ -57,6 +58,8 @@ export type OfficeToday = {
   applications: number | null;
   /** The certificates families asked for that are still to be made, the oldest first; none for someone who does not admit children. */
   certificates: OfficeCertificateRequest[];
+  /** Lists every certificate, for someone whose "Waiting for you" does not hold them: an admin in the Office beside a clerk (#1867). */
+  everyCertificate?: boolean;
   /** Children whose first day at the school is in the next seven days, the soonest first. */
   joining: JoiningChild[];
 };
@@ -171,14 +174,15 @@ export function officeTodayLines(today: OfficeToday, slug: string, day: string):
   }
   if (today.moreMessages > 0) lines.push({ text: w.moreMessages(today.moreMessages), href: `/${slug}/messages` });
   if (today.applications !== null && today.applications > 0) lines.push({ text: w.applications(today.applications), href: `/${slug}/admissions?status=submitted` });
-  for (const r of today.certificates.slice(0, OFFICE_CERTIFICATES_SHOWN)) {
+  const listed = today.everyCertificate ? today.certificates.length : OFFICE_CERTIFICATES_SHOWN;
+  for (const r of today.certificates.slice(0, listed)) {
     lines.push({
       text: w.certificate(r.certificate, r.childName, r.askedByName),
       href: certificateRequestHref(slug, r.studentId),
       ...(r.documentState === "making" ? { note: w.started(r.madeByName ?? w.aColleague) } : {}),
     });
   }
-  const moreCertificates = today.certificates.length - OFFICE_CERTIFICATES_SHOWN;
+  const moreCertificates = today.certificates.length - listed;
   if (moreCertificates > 0) lines.push({ text: w.moreCertificates(moreCertificates), href: `/${slug}#waiting` });
   const joining = [...today.joining].sort((a, b) => a.firstDay.localeCompare(b.firstDay) || a.name.localeCompare(b.name, "en"));
   for (const c of joining) {

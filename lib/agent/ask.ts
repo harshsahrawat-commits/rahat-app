@@ -67,7 +67,8 @@ type StaffAsking = {
   db: ServerSupabase;
   /**
    * Whether the person admits children (pupils.admit) by their own place in the school, for the answers Rahat drafts for the
-   * office (prepare-answers.ts): the admin may admit children but is not asked to, so gets no drafts (#1025).
+   * office (prepare-answers.ts): the admin may admit children but is not asked to, so gets no drafts (#1025),
+   * unless nobody else in the Office can act (#1826).
    */
   admits: boolean;
   /** The names of School set-up's tools, whose changes Fit my school's reading may propose (lib/fit/reading.ts). */

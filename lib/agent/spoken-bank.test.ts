@@ -16,6 +16,7 @@ const NONE: QuickLinkReach = {
   isClassTeacher: false,
   seesClasses: false,
   usesMarks: false,
+  setsHomework: false,
   writesRemarks: false,
   writesNotices: false,
   looksAfterSalaries: false,

@@ -12,6 +12,7 @@
 
 import { RECENT_COPY } from "@/lib/habits/copy";
 import type { Terms } from "@/lib/terms";
+import { YOUR_BUS_WORDS } from "@/lib/transport/your-bus-words";
 
 export function homeCopy(t: Terms) {
   return {
@@ -41,6 +42,8 @@ export function homeCopy(t: Terms) {
       departmentMember: (department: string) => (department === "Office" ? "In the Office" : `${department} department`),
       departmentHead: (department: string) =>
         department === "Office" ? "Head of the Office" : `Head of the ${department} department`,
+      /** A teacher put on a bus, for a day or longer: the line opens Your bus. */
+      onBus: (job: "driver" | "marshal", bus: string) => `${YOUR_BUS_WORDS.job[job]} of ${bus}`,
       none: "Nothing is recorded for you yet.",
       /** Someone given "Issue report cards" outside Classes (#533): the way to them that stays. */
       reportCards: { before: "You issue report cards. ", link: "Report cards", after: "." },

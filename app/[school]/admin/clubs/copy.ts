@@ -33,6 +33,9 @@ export function clubsCopy(t: Terms = DEFAULT_TERMS) {
       since: (day: string) => `since ${day}`,
       from: (day: string) => `from ${day}`,
       until: (from: string, to: string) => `${from} to ${to}`,
+      /** The link to its own page: its children, and its captains. */
+      page: "Children",
+      pageAria: (name: string) => `Children of ${name}`,
     },
     fields: {
       name: "Name",
@@ -40,6 +43,8 @@ export function clubsCopy(t: Terms = DEFAULT_TERMS) {
       noColour: "No colour",
       note: "Note",
       noteExample: "Fridays, last period",
+      /** The note is on the child's page for staff and in the family's app (app/parent/GroupsSection.tsx). */
+      noteHint: "All staff and the children's families read this.",
       optional: "Optional",
     },
     add: {

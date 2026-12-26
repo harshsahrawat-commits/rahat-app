@@ -4,6 +4,7 @@ import { printPdf } from "@/lib/documents/print/pdf";
 import { indianDay, payslipView } from "@/lib/pay/payslip";
 import { payslipTitle, printablePayslip, type PrintedPayslip } from "@/lib/pay/print";
 import { PAY_WORDS as words } from "@/lib/pay/words";
+import { namesInMonth } from "@/lib/pay/salaries-reads";
 import { createRateLimiter } from "@/lib/rate-limit";
 import { isUuid } from "@/lib/school/sessions";
 import { resolveApiSession } from "@/lib/supabase/api-session";
@@ -56,7 +57,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ payslipI
     if (slip.error) throw slip.error;
     if (!slip.data) return problem(words.gone, 404);
     const row = slip.data;
-    const [person, school, later] = await Promise.all([
+    const [person, school, later, then] = await Promise.all([
       session.supabase.from("staff").select("full_name").eq("id", row.staff_id).eq("school_id", row.school_id).maybeSingle(),
       session.supabase.from("schools").select("name").eq("id", row.school_id).maybeSingle(),
       // The correction that replaced this version, if one has: an old
@@ -72,6 +73,8 @@ export async function GET(req: Request, { params }: { params: Promise<{ payslipI
         .order("version", { ascending: true })
         .limit(1)
         .maybeSingle(),
+      // An admin account handed on since names the person before on their own months (20261223150000).
+      namesInMonth(session.supabase, row.school_id, row.month),
     ]);
     if (person.error) throw person.error;
     if (school.error) throw school.error;
@@ -80,7 +83,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ payslipI
     const schoolName = school.data?.name ?? (await leaverSchoolName(session.supabase, row.school_id));
     printed = {
       school: schoolName ?? "",
-      person: person.data?.full_name ?? "",
+      person: then.get(row.staff_id)?.name ?? person.data?.full_name ?? "",
       view: payslipView(row),
       replacedOn: later.data ? indianDay(later.data.created_at) : null,
     };

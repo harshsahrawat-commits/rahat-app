@@ -115,9 +115,17 @@ export async function signIn(db, file) {
         );
         if (onTeam.rows[0]) throw new LoadRefusal("that address is on the Rahat team, and belongs to no school or family");
         if (staffId) {
+          // A driver or a marshal signs in to their own bus only: their account is
+          // held in bus_user_id, never in user_id (docs/transport.md).
+          const onABus = await db.query(
+            `select 1 from public.staff s join public.staff_kinds k on k.id = s.kind_id
+              where s.id = $1 and k.built_in_key in ('driver', 'marshal')`,
+            [staffId],
+          );
+          const column = onABus.rows[0] ? "bus_user_id" : "user_id";
           const { rows } = await db.query(
-            `update public.staff set user_id = $2, email = $3
-              where id = $1 and (user_id is null or user_id = $2) returning full_name`,
+            `update public.staff set ${column} = $2, email = $3
+              where id = $1 and (${column} is null or ${column} = $2) returning full_name`,
             [staffId, account.id, p.email],
           );
           if (!rows[0]) throw new LoadRefusal("that member of staff already signs in with another address");

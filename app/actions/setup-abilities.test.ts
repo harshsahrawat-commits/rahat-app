@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createMockSupabase, type CallRecord, type MockResponses } from "@/lib/test-utils/supabase-mock";
 
 /**
@@ -42,6 +42,10 @@ beforeEach(() => {
   vi.spyOn(console, "error").mockImplementation(() => {});
 });
 
+afterEach(() => {
+  vi.useRealTimers();
+});
+
 describe("recordAbility", () => {
   it("checks the form before asking anything: a real, non-admin ability, and where it applies", async () => {
     setup();
@@ -64,6 +68,68 @@ describe("recordAbility", () => {
       field: "classLevel",
     });
     expect(mockGateAdmin).not.toHaveBeenCalled();
+  });
+
+  // Harsh, 26 December 2026: everyone in the Office handles admissions and a child leaving, so taking it away there would
+  // do nothing (my_abilities(), migration 20261226120000).
+  describe("taking admitting children away from Mrs Gupta (office clerk)", () => {
+    const admit = { staffId: PERSON, code: "pupils.admit", given: false, scope: "school" as const, from: "2026-12-26" };
+    const place = (over: object = {}, staff: object = {}) => ({
+      data: [
+        {
+          valid_from: "2026-06-01",
+          valid_to: null,
+          carries_access: true,
+          departments: { name: "Office", built_in_key: "office", is_on: true },
+          staff: { joined_on: null, left_on: null, ...staff },
+          ...over,
+        },
+      ],
+    });
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-26T04:30:00Z") });
+    });
+    const run = async (places: object, input: object = {}) => {
+      const supabase = setup({ "department_members.select": places as never, "staff_abilities.insert": { data: { id: ROW } } });
+      const result = await recordAbility("sunrise", { ...admit, ...input });
+      return { supabase, result, written: callsOf(supabase, "staff_abilities", "insert").length };
+    };
+
+    it("is refused while she is in the Office that day, for the whole school or one Class, and says to end her place there", async () => {
+      for (const input of [{}, { scope: "classes", classLevelIds: [CLASS_IV] }]) {
+        const { supabase, result, written } = await run(place(), input);
+        expect(result).toEqual({
+          ok: false,
+          error:
+            "This person is in the Office, and everyone in the Office admits children and records a child leaving. To stop them, end their place in the Office on the Departments page. If their kind of account or an ability of their own gives it too, also take it away on their Staff page, from the day after their place ends.",
+          field: "codes",
+        });
+        expect(written).toBe(0);
+        // Her own places in this school's Office, nobody else's.
+        const filters = callsOf(supabase, "department_members", "eq").map((c) => c.args);
+        expect(filters).toEqual([["school_id", SCHOOL], ["staff_id", PERSON], ["departments.built_in_key", "office"]]);
+      }
+    });
+
+    it("is refused from 1 December, before her place in the Office began on 10 December, since today, 26 December, it would do nothing", async () => {
+      expect(await run(place({ valid_from: "2026-12-10" }), { from: "2026-12-01" })).toMatchObject({ result: { ok: false, field: "codes" }, written: 0 });
+      // Her place ended yesterday: a take-away from an earlier day stops what her kind of account gives.
+      expect(await run(place({ valid_to: "2026-12-25" }), { from: "2026-12-01" })).toMatchObject({ result: { ok: true }, written: 1 });
+      // Her place ends on 31 December: the take-away begins the day after.
+      expect(await run(place({ valid_to: "2026-12-31" }), { from: "2027-01-01" })).toMatchObject({ result: { ok: true }, written: 1 });
+    });
+
+    it("is recorded when she is not in the Office, or her place there has ended or not begun that day", async () => {
+      for (const places of [{ data: [] }, place({ valid_to: "2026-12-25" }), place({ valid_from: "2026-12-27" }), place({}, { left_on: "2026-12-25" })]) {
+        expect(await run(places)).toMatchObject({ result: { ok: true, id: ROW }, written: 1 });
+      }
+    });
+
+    it("is not recorded when her places cannot be read, and giving it, or taking another ability away, asks nothing of the Office", async () => {
+      expect(await run({ error: { message: "down" } })).toMatchObject({ result: { ok: false }, written: 0 });
+      expect(await run(place(), { given: true })).toMatchObject({ result: { ok: true }, written: 1 });
+      expect(await run(place(), { code: "health.see" })).toMatchObject({ result: { ok: true }, written: 1 });
+    });
   });
 
   it("writes a given or taken ability with only the scope's own column, and records it", async () => {

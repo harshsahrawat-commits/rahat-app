@@ -3,7 +3,7 @@
  * a kind of staff account is built from (docs/staff-kinds.md, section 3).
  *
  * A KIND is a bundle of these codes with a name, a description and a reach.
- * Rahat ships ten default kinds; a school's admin can change any kind's ticks
+ * Rahat ships twelve default kinds; a school's admin can change any kind's ticks
  * (and put one of Rahat's back to its default), add its own kind from a plain
  * description, and give one person an ability beyond their kind or take one
  * away. What a kind may hold is limited here: the two codes marked adminOnly
@@ -55,7 +55,8 @@ export type Permission = {
   /**
    * Held only by a kind that reaches every child, never by one that reaches
    * only the children in the person's care: the database refuses it there
-   * (staff_kinds_fees_whole_school, staff_kinds_transport_whole_school).
+   * (staff_kinds_fees_whole_school, staff_kinds_transport_whole_school,
+   * staff_kinds_library_whole_school).
    */
   everyChild?: true;
 };
@@ -105,9 +106,10 @@ export const PERMISSIONS = [
   },
   // Reach follows responsibility (docs/build-plan.md, decision 6): the whole
   // school for a kind that reaches every child, an in-charge's Classes, a
-  // Class teacher's Section, the teaching groups a teacher teaches, and one
-  // child's parents for anyone whose work reaches the child. Since migration
-  // 20261029180000; notices to staff need no tick (notice_audiences()).
+  // Class teacher's Section, the teaching groups a teacher teaches, the houses,
+  // clubs and teams a teacher is in charge of, and one child's parents for
+  // anyone whose work reaches the child. Since migration 20261029180000;
+  // notices to staff need no tick (notice_audiences()).
   // Written on "Write a notice" (app/[school]/notices/new).
   { code: "notices.send", sentence: "Send notices to parents.", byReach: true },
   // The paperwork pipeline these two belong to was parked on 2 October 2026
@@ -136,11 +138,12 @@ export const PERMISSIONS = [
   { code: "documents.issue_forms", sentence: "Issue forms, such as a consent form." },
   { code: "documents.issue_other", sentence: "Issue the school's other documents." },
   // A letter about a member of staff who leaves (the leaving plan, L11;
-  // docs/leaving.md, "The relieving letter"). Staff, not children, so it is
+  // docs/leaving.md, "The relieving letter"), made and issued by its holder
+  // (audit F-062, migration 20261223160000). Staff, not children, so it is
   // given or taken for the whole school only (staff_abilities_relieving_whole_school).
   {
     code: "documents.issue_relieving",
-    sentence: "Issue relieving letters to staff who leave.",
+    sentence: "Make and issue relieving letters to staff who leave.",
     wholeSchool: true,
   },
   // Seeing salaries without recording them (docs/pay.md; audit F-017, Harsh,
@@ -197,7 +200,17 @@ export const PERMISSIONS = [
     wholeSchool: true,
     everyChild: true,
   },
-  { code: "library.manage", sentence: "Keep the library's books and loans.", notBuilt: "Not in Rahat yet." },
+  // The Library (20261223210000, docs/library.md): the school's books and who
+  // has them. The school's, not a Section's, so given or taken for the whole
+  // school only (staff_kinds_library_whole_school too). Its records are in the
+  // database; "not built" goes with the pull request that brings its pages.
+  {
+    code: "library.manage",
+    sentence: "Keep the library's books and loans.",
+    wholeSchool: true,
+    everyChild: true,
+    notBuilt: "Not in Rahat yet.",
+  },
 ] as const satisfies readonly Permission[];
 
 export type PermissionCode = (typeof PERMISSIONS)[number]["code"];
@@ -258,16 +271,21 @@ export type DefaultKind = {
   description: string;
   codes: readonly PermissionCode[];
   reach: KindReach;
-  /** A kind with no sign-in: on record only. */
+  /**
+   * A kind that never signs in to the school's own pages and can hold no
+   * permission: on record only, or, a driver and a marshal, signed in to their
+   * own bus alone (staff.bus_user_id; docs/transport.md).
+   */
   noSignIn?: true;
 };
 
 /**
- * Rahat's ten defaults (the owner, 3 October 2026, #64; "Send notices to
+ * Rahat's twelve defaults (the owner, 3 October 2026, #64; "Send notices to
  * parents" added to the Principal, Teacher and Office kinds on 29 October
  * 2026; "Write remarks about children" to the Principal, Teacher and
  * Counsellor kinds on 30 October 2026; "Look after salaries" to the Accounts
- * kind on 15 November 2026). The database seeds the same rows into
+ * kind on 15 November 2026; Driver and Marshal as user types of their own on 22
+ * December 2026). The database seeds the same rows into
  * every school (seed_default_staff_kinds), and "Back to Rahat's default" on the Kinds
  * screen writes these codes and reach back.
  *
@@ -402,10 +420,30 @@ export const DEFAULT_KINDS: readonly DefaultKind[] = [
     reach: "school",
   },
   {
+    key: "driver",
+    role: "custom",
+    name: "Driver",
+    description:
+      "Drives a school bus: signs in to see their own bus of the day, its stops with the times, and which child gets on and off where. Opens nothing else of the school.",
+    codes: [],
+    reach: "school",
+    noSignIn: true,
+  },
+  {
+    key: "marshal",
+    role: "custom",
+    name: "Marshal",
+    description:
+      "Bus marshal, conductor and bus attendant, who looks after the children on a school bus: signs in to see their own bus of the day, its stops with the times, and which child gets on and off where. Opens nothing else of the school.",
+    codes: [],
+    reach: "school",
+    noSignIn: true,
+  },
+  {
     key: "support",
     role: "custom",
     name: "Support, no access",
-    description: "Drivers, conductors, bus attendants, housekeeping, security, estate and other staff who never use Rahat: on the school's record only.",
+    description: "Housekeeping, security, estate and other staff who never use Rahat: on the school's record only.",
     codes: [],
     reach: "school",
     noSignIn: true,

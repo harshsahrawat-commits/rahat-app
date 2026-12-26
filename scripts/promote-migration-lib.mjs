@@ -815,7 +815,8 @@ export function reviewFromComment(event, owner) {
 }
 
 /**
- * The commit and pull requests a finished CI run speaks for: only a green run
+ * The commit and pull requests a finished run speaks for (CI, User journeys or
+ * Marked ready): only a green run
  * started by a pull request counts. GitHub leaves the list of pull requests
  * empty for one from another repository, and sometimes for its own, so an
  * empty list means "look the commit up".
@@ -978,8 +979,8 @@ export function queueVerdict(queued) {
 /**
  * Whether an event names no pull request of its own, so the job looks at
  * every open one: the repository turning public in the morning, and the
- * timer every 20 minutes, which catches a pull request made a draft, closed,
- * reopened or marked ready.
+ * timer every 20 minutes, which catches a pull request made a draft, closed or
+ * reopened.
  *
  * @param {string} eventName
  * @returns {boolean}

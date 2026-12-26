@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { PRESET_POST_TITLES } from "@/lib/school/presets";
 import { BUS_TITLES, ahead, byBusName, jobOn, routesOf, staffToChoose, stopsInOrder, type Ahead, type CrewTurn, type Route, type Stop } from "./view";
 import { TRANSPORT_WORDS } from "./words";
 
@@ -84,8 +83,9 @@ describe("the people to choose a driver or marshal from", () => {
     expect(staffToChoose(rows, [], buses, "2026-12-22").map((p) => p.name)).toEqual(["Suresh Yadav"]);
   });
 
-  it("the bus titles are ones Rahat ships", () => {
-    for (const key of BUS_TITLES) expect(PRESET_POST_TITLES.map((d) => d.key), key).toContain(key);
+  it("Kavita, whose post title is Marshal, is bus staff like a driver, a conductor and a bus attendant", () => {
+    expect([...BUS_TITLES].sort()).toEqual(["bus_attendant", "conductor", "driver", "marshal"]);
+    expect(staffToChoose([person("kavita", "Kavita Devi", "marshal")], [], buses, "2026-12-22").map((p) => p.busTitle)).toEqual([true]);
   });
 });
 

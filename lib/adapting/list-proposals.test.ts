@@ -83,7 +83,7 @@ describe("the Rahat team's answers", () => {
       { key: "bus wala", kind: "support" },
       { key: "hm", kind: "admin" },
     ]);
-    for (const bad of [[{ key: "x", kind: "driver" }], [{ key: "", kind: "teacher" }], [{ key: "x".repeat(201), kind: "teacher" }], ["teacher"], "teacher"]) expect(cleanPostKinds(bad)).toBe("bad");
+    for (const bad of [[{ key: "x", kind: "tailor" }], [{ key: "", kind: "teacher" }], [{ key: "x".repeat(201), kind: "teacher" }], ["teacher"], "teacher"]) expect(cleanPostKinds(bad)).toBe("bad");
     expect(cleanPostKinds(Array.from({ length: 501 }, (_, i) => ({ key: `p${i}`, kind: "teacher" })))).toBe("bad");
   });
 

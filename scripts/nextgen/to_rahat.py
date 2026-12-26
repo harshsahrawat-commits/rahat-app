@@ -159,9 +159,9 @@ STAFF_KINDS = {
     "Librarian": "library_lab", "Laboratory Assistant": "library_lab", "IT Technician": "library_lab",
     "Early Years Assistant": "support", "Housekeeping Staff": "support", "Security Guard": "support",
     "Premises Technician": "support",
-    # On record with no sign-in: Rahat's Driver and Bus Attendant titles are
-    # the Support kind's (until Driver and Marshal are user types; 20261223090000).
-    "Bus Driver": "support", "Bus Attendant": "support", "Transport Manager": "transport",
+    # Two user types who open only their own bus: Rahat's Bus Attendant title is
+    # the Marshal's (20261223130000).
+    "Bus Driver": "driver", "Bus Attendant": "marshal", "Transport Manager": "transport",
     "Transport Dispatcher": "transport",
 }
 # Rahat's own post titles where NextGen names the same post, so a school's

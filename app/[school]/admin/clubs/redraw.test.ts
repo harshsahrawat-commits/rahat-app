@@ -10,7 +10,10 @@ import { describe, expect, it } from "vitest";
  * SCANS, as app/[school]/sections/[sectionId]/attendance/page.test.ts does,
  * because the stall needs a real browser and comes only now and then.
  */
-const FORMS: [file: string, forms: string[]][] = [["app/[school]/admin/clubs/ClubsManager.tsx", ["InChargeForm", "DetailsForm"]]];
+const FORMS: [file: string, forms: string[]][] = [
+  ["app/[school]/admin/clubs/ClubsManager.tsx", ["InChargeForm", "DetailsForm"]],
+  ["app/[school]/clubs/[studentGroupId]/Captains.tsx", ["AddForm"]],
+];
 
 /** The source of one component, up to the next one. */
 const component = (src: string, name: string) => src.slice(src.indexOf(`\nfunction ${name}(`) + 1).split(/\n(?:export default )?function /)[0]!;

@@ -46,6 +46,14 @@ describe("visitFor: the screen a staff page stands for", () => {
     }
   });
 
+  it("keeps the page of a house, a club or a team as its pattern, about nothing: it is no teaching group, and the database would refuse the visit", () => {
+    expect(visitFor(`/sunrise/clubs/${SECTION}`, { school: "sunrise", studentGroupId: SECTION })).toEqual({
+      screen: "/clubs/[studentGroupId]",
+      subjectKind: null,
+      subjectId: null,
+    });
+  });
+
   it("keeps a param that is not an id as its pattern, about nothing", () => {
     expect(visitFor("/sunrise/admin/houses", { school: "sunrise", area: "houses" })).toEqual({
       screen: "/admin/[area]",

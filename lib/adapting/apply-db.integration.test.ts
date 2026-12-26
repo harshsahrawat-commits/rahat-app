@@ -349,10 +349,11 @@ dbDescribe("applying the week-two plan to a school, and putting it back", () => 
     expect(await financeMembers()).toEqual([]);
   });
   it("offers the admin on School rules the same people a rule can be for as the plan's own list: the school's own word for a responsibility, nothing it stopped using, no retired kind", async () => {
-    // The school calls the Class teacher by its own word, stopped using Examination in-charge, and retired a kind of account.
+    // The school calls the Class teacher by its own word, stopped using Examination in-charge, and retired a kind of account
+    // of its own (not Driver, a kind of Rahat's own since 20261223130000; Harsh, 22 December 2026).
     await db.query("insert into public.vocab (school_id, domain, code, label, sort_order) values ($1, 'responsibility', 'class_teacher', 'Form tutor', 0)", [schoolId]);
     await db.query("update public.vocab set archived_at = now() where school_id = $1 and domain = 'responsibility' and code = 'examination_in_charge'", [schoolId]);
-    const retired = (await one("insert into public.staff_kinds (school_id, name, status) values ($1, 'Driver', 'retired') returning id", [schoolId])).id as string;
+    const retired = (await one("insert into public.staff_kinds (school_id, name, status) values ($1, 'Tailor', 'retired') returning id", [schoolId])).id as string;
     try {
       const kinds = (await db.query("select id, name, status from public.staff_kinds where school_id = $1", [schoolId])).rows;
       const vocab = (

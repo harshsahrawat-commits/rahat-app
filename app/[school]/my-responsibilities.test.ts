@@ -10,13 +10,15 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import type { DutyItem, StaffWork, TeachingItem } from "./admin/staff/work-read";
 import { homeCopy } from "./home-copy";
-import { responsibilityLines, roleInSchool } from "./my-responsibilities";
+import { busLines, responsibilityLines, roleInSchool } from "./my-responsibilities";
 import { termsFor } from "@/lib/terms";
 import { ASK_ADMIN_WORDS, askAdminHref } from "@/lib/requests/ask-admin";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const TODAY = "2026-10-26";
 const words = homeCopy(termsFor({ termForClass: "Class", termForSection: "Section" })).responsibilities;
+
+const page = readFileSync(path.join(here, "page.tsx"), "utf8");
 
 let n = 0;
 function teaching(subject: string, sections: [string, number][], extra: Partial<TeachingItem> = {}): TeachingItem {
@@ -37,7 +39,7 @@ function teaching(subject: string, sections: [string, number][], extra: Partial<
 
 function duty(code: string, label: string, where: string | null, extra: Partial<DutyItem> = {}): DutyItem {
   n += 1;
-  return { id: `d${n}`, code, label, where, sectionId: null, groupClosedOn: null, from: "2026-04-01", to: null, ...extra };
+  return { id: `d${n}`, code, label, where, sectionId: null, groupClosedOn: null, studentGroupId: null, from: "2026-04-01", to: null, ...extra };
 }
 
 describe("the owner's example: Class teacher of 8-B who teaches Mathematics and runs the Robotics Club", () => {
@@ -175,6 +177,18 @@ describe("other responsibilities", () => {
   });
 });
 
+describe("in charge of a house, a club or a team", () => {
+  it("Mrs Iyer's line for the Chess Club opens the club's page, and Head of department opens nothing", () => {
+    const work: StaffWork = {
+      teaching: [],
+      duties: [duty("club_in_charge", "Club or activity in-charge", "Chess Club", { studentGroupId: "chess" }), duty("head_of_department", "Head of department", "English")],
+    };
+    const lines = responsibilityLines(work, words, new Map([["club_in_charge", 1], ["head_of_department", 2]]), TODAY);
+    expect(lines.map((l) => [l.where, l.group])).toEqual([["Chess Club", "chess"], ["English", undefined]]);
+    expect(page).toContain("href={`/${school}/clubs/${r.group}`}");
+  });
+});
+
 describe("the person's role in the school comes first (#447)", () => {
   it("is their post title when the admin gave one, else their kind of account", () => {
     expect(roleInSchool({ designation: "Vice Principal", kind: "Principal" })).toBe("Vice Principal");
@@ -219,9 +233,18 @@ describe("departments (docs/departments.md)", () => {
   });
 });
 
-describe("the home page", () => {
-  const page = readFileSync(path.join(here, "page.tsx"), "utf8");
+describe("a teacher put on a bus (docs/transport.md, Driver and Marshal)", () => {
+  it("sees which bus, as driver or marshal, and for which days, and the line opens Your bus, which is in no menu of hers", () => {
+    const turn = { busId: "bus4", bus: "Bus 4", numberPlate: null, job: "marshal" as const, from: "2026-10-26", to: "2026-10-26" };
+    expect(busLines([turn, { ...turn, busId: "bus7", bus: "Bus 7", job: "driver", from: "2026-10-28", to: null }], words, "dev-school")).toEqual([
+      { key: "bus:bus4:marshal:2026-10-26", what: "Marshal of Bus 4", where: "26 October 2026", href: "/dev-school/your-bus" },
+      { key: "bus:bus7:driver:2026-10-28", what: "Driver of Bus 7", where: "From 28 October 2026", href: "/dev-school/your-bus" },
+    ]);
+    expect(busLines([], words, "dev-school")).toEqual([]);
+  });
+});
 
+describe("the home page", () => {
   it("reads the person's own work, as School set-up shows it, and nobody else's", () => {
     expect(page).toMatch(/readStaffWork\(supabase, schoolId, .*, actor\.staffId\);\n/);
     expect(page).toMatch(/responsibilityLines\(mine, words\.responsibilities/);
@@ -243,5 +266,11 @@ describe("the home page", () => {
       "Something missing or wrong? Ask admin. The admin updates it in School set-up.",
     );
     expect(askAdminHref("dev-school")).toBe("/dev-school/messages/new?setup=1");
+  });
+
+  it("reads the buses the person is put on, and shows them after everything else they hold", () => {
+    expect(page).toMatch(/busTurnsSoon\(\{ supabase, schoolId \}, today\)/);
+    expect(page).toMatch(/\[\.\.\.holds, \.\.\.busLines\(busTurns, words\.responsibilities, school\)\]/);
+    expect(page).toMatch(/r\.href \? \(\s*<a href=\{r\.href\}/);
   });
 });

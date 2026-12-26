@@ -47,6 +47,11 @@ describe("whether Mrs Sharma may write her notice again", () => {
     await expect(mayWriteAgain(actor(may([["section", "3-a"]])), { audience: "school", targets: [] })).resolves.toBe(false);
   });
 
+  it("yes for the families of the Chess Club while she is in charge of it, and no once somebody else is", async () => {
+    await expect(mayWriteAgain(actor({ ...may([["student_group", "chess-club"]]), ...reach(2) }), { audience: "student_group", targets: ["chess-club"] })).resolves.toBe(true);
+    await expect(mayWriteAgain(actor(may([["section", "3-a"]])), { audience: "student_group", targets: ["chess-club"] })).resolves.toBe(false);
+  });
+
   it("for one child's parents, no once the child is beyond her reach or the admission was taken back", async () => {
     const rows = may([["section", "3-a"]]);
     await expect(mayWriteAgain(actor({ ...rows, ...reach(1) }), { audience: "child", targets: ["aarav"] })).resolves.toBe(true);

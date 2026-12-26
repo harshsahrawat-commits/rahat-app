@@ -217,6 +217,7 @@ export async function saveHouses(
         return { ok: false, error: E.gone };
       case "student_group_child_gone":
         return { ok: false, error: E.childLeft };
+      case "student_group_not_yours":
       case "not_admin":
         return { ok: false, error: ADMIN_COPY.refusals.notAdmin };
       default:

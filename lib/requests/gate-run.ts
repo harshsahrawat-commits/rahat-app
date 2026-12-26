@@ -331,16 +331,17 @@ export async function runRequestsGate(db: GateDb, o: GateOptions): Promise<GateR
         )
       ).map((r) => r.id),
     );
-    const classTeachers = new Map<string, { staff: string; co: boolean; from: string }[]>();
-    for (const r of await q<{ section: string; staff: string; code: string; from: string }>(
-      `select ra.section_id::text as section, ra.staff_id::text as staff, ra.code, ra.valid_from::text as from
+    // A Section's Class teacher; there is no co-Class teacher (#198, #1567), as request_child_staff() reads it.
+    const classTeachers = new Map<string, { staff: string; from: string }[]>();
+    for (const r of await q<{ section: string; staff: string; from: string }>(
+      `select ra.section_id::text as section, ra.staff_id::text as staff, ra.valid_from::text as from
          from responsibility_assignments ra
-        where ra.school_id = $1 and ra.code in ('class_teacher', 'co_class_teacher')
+        where ra.school_id = $1 and ra.code = 'class_teacher'
           and ra.valid_from <= ${IST_TODAY} and (ra.valid_to is null or ra.valid_to >= ${IST_TODAY})`,
       [S],
     )) {
       if (!staff.has(r.staff)) continue;
-      classTeachers.set(r.section, [...(classTeachers.get(r.section) ?? []), { staff: r.staff, co: r.code === "co_class_teacher", from: r.from }]);
+      classTeachers.set(r.section, [...(classTeachers.get(r.section) ?? []), { staff: r.staff, from: r.from }]);
     }
     const subjectTeachers = new Map<string, Set<string>>();
     for (const r of await q<{ child: string; staff: string }>(
@@ -360,7 +361,7 @@ export async function runRequestsGate(db: GateDb, o: GateOptions): Promise<GateR
       subjectTeachers.set(r.child, (subjectTeachers.get(r.child) ?? new Set()).add(r.staff));
     }
     const ctOf = (child: Child) => child.sections.flatMap((s) => (classTeachers.get(s) ?? []).map((ct) => ({ ...ct, section: s })));
-    const primaryCt = (section: string) => (classTeachers.get(section) ?? []).filter((ct) => !ct.co);
+    const ctsOfSection = (section: string) => classTeachers.get(section) ?? [];
     const nameOf = (id: string | null) => (id === null ? "nobody" : (staff.get(id)?.name ?? id));
     const firstParent = (child: string) => (parents.get(child) ?? [])[0] ?? null;
     const parentCount = new Set([...parents.values()].flat()).size;
@@ -399,7 +400,7 @@ export async function runRequestsGate(db: GateDb, o: GateOptions): Promise<GateR
           }
           for (const p of gotCt) {
             const ct = cts.find((c) => c.staff === p.staff_id);
-            const want = ct ? `${ct.co ? "Co-" : ""}Class teacher of ${sectionLabel.get(ct.section)}` : null;
+            const want = ct ? `Class teacher of ${sectionLabel.get(ct.section)}` : null;
             if (want !== null && p.label !== want) {
               ctWrong += 1;
               miss({ child: child.name, section: where, what: "The words beside the Class teacher", expected: want, got: p.label ?? "none" });
@@ -421,7 +422,7 @@ export async function runRequestsGate(db: GateDb, o: GateOptions): Promise<GateR
             strangers += odd.length;
             miss({ child: child.name, section: where, what: "Someone offered who is not the school's staff on Rahat today", expected: "nobody", got: odd.map((p) => `${p.name} (${p.kind})`).join(", ") });
           }
-          const primary = child.sections.flatMap((s) => primaryCt(s).map((c) => c.staff));
+          const primary = child.sections.flatMap((s) => ctsOfSection(s).map((c) => c.staff));
           const expectedAbsence = primary.length > 0 ? primary : cts.length > 0 ? cts.map((c) => c.staff) : null;
           const to = absenceRecipient(people);
           const right =
@@ -489,7 +490,7 @@ export async function runRequestsGate(db: GateDb, o: GateOptions): Promise<GateR
         let familiesTried = 0;
         let familyReach = { tried: 0, wrong: 0 };
         for (const sec of sections) {
-          const ct = primaryCt(sec.id)[0];
+          const ct = ctsOfSection(sec.id)[0];
           if (!ct) continue;
           const teacher = staff.get(ct.staff)!;
           await as(teacher.user);
@@ -538,9 +539,9 @@ export async function runRequestsGate(db: GateDb, o: GateOptions): Promise<GateR
 
     /** A Section whose Class teacher hands over today with a family's request open. */
     async function handoverCase(): Promise<{ passed: boolean; saw: string; oldReads?: number }> {
-      const sec = sections.find((s) => primaryCt(s.id).some((ct) => ct.from < today) && kidsOf(s.id).some((c) => firstParent(c.id)));
+      const sec = sections.find((s) => ctsOfSection(s.id).some((ct) => ct.from < today) && kidsOf(s.id).some((c) => firstParent(c.id)));
       if (!sec) return { passed: false, saw: "no Section has a Class teacher since before today and a parent on Rahat" };
-      const ct = primaryCt(sec.id).find((c) => c.from < today)!;
+      const ct = ctsOfSection(sec.id).find((c) => c.from < today)!;
       const child = kidsOf(sec.id).find((c) => firstParent(c.id))!;
       const parent = firstParent(child.id)!;
       const next = [...staff.values()].find((s) => s.id !== ct.staff && s.role === "teacher" && s.user !== parent) ?? [...staff.values()].find((s) => s.id !== ct.staff && s.user !== parent);
@@ -571,13 +572,13 @@ export async function runRequestsGate(db: GateDb, o: GateOptions): Promise<GateR
     }
 
     // ─── The cast for the access cases and the rows after ─────────────────────
-    const castSections = sections.filter((s) => primaryCt(s.id).length > 0 && kidsOf(s.id).some((c) => firstParent(c.id)));
+    const castSections = sections.filter((s) => ctsOfSection(s.id).length > 0 && kidsOf(s.id).some((c) => firstParent(c.id)));
     const secA = castSections[0];
-    const teacherAId = secA ? primaryCt(secA.id)[0]!.staff : null;
+    const teacherAId = secA ? ctsOfSection(secA.id)[0]!.staff : null;
     let secB: Section | undefined;
     let childB: Child | undefined;
     for (const s of castSections.slice(1)) {
-      const ct = primaryCt(s.id)[0]!.staff;
+      const ct = ctsOfSection(s.id)[0]!.staff;
       if (ct === teacherAId) continue;
       const kid = kidsOf(s.id).find((c) => firstParent(c.id) && !kidsOf(secA!.id).some((k) => k.id === c.id));
       if (!kid) continue;
@@ -597,7 +598,7 @@ export async function runRequestsGate(db: GateDb, o: GateOptions): Promise<GateR
       secA && secB && childA && childB && teacherAId
         ? (() => {
             const teacherA = staff.get(teacherAId)!;
-            const teacherB = staff.get(primaryCt(secB.id)[0]!.staff)!;
+            const teacherB = staff.get(ctsOfSection(secB.id)[0]!.staff)!;
             const parentA = firstParent(childA.id)!;
             const parentB = (parents.get(childB.id) ?? []).find((u) => !(parents.get(childA.id) ?? []).includes(u)) ?? null;
             const pick = (f: (s: Staff) => boolean) => [...staff.values()].find((s) => s.id !== teacherA.id && s.id !== teacherB.id && f(s)) ?? null;
@@ -982,7 +983,7 @@ export async function runRequestsGate(db: GateDb, o: GateOptions): Promise<GateR
         async () => {
           const r = await within(async () => {
             const sec = castSections.find((s) => kidsOf(s.id).length >= 2) ?? A;
-            const ct = staff.get(primaryCt(sec.id)[0]!.staff)!;
+            const ct = staff.get(ctsOfSection(sec.id)[0]!.staff)!;
             const kids = kidsOf(sec.id);
             await as(null);
             // Today's register starts empty for the case, whatever the school's records hold.

@@ -99,7 +99,7 @@ const part = (p: string, issue: string | null, applies = true) => ({
   last_day: "2026-12-15",
   recorded: true,
 });
-const AARAV_PACKAGE = [part("transfer_certificate", TC), part("report_cards", null), part("progress_record", PR), part("character_certificate", null, false), part("cover_page", TP)];
+const AARAV_PACKAGE = [part("transfer_certificate", TC), part("report_cards", null), part("progress_record", PR), part("cover_page", TP)];
 const issueRow = (i: string, kind: string, number: string, title: string, at: string) => ({ id: i, kind, number, title, issued_at: at, pdf_file_id: `f-${i}` });
 const AARAV_ISSUES = [
   issueRow(TC, "certificate", "NGPS/CT/2026-27/0004", "Transfer Certificate", "2026-12-14T10:00:00Z"),
@@ -244,7 +244,7 @@ describe("Aarav's parents give the new school's email address and ask, and the o
   it("with nothing in the package ready, says so and sends nothing", async () => {
     sendSetup({
       "rpc.transfer_package": {
-        data: [part("transfer_certificate", null), part("report_cards", null, false), part("progress_record", null), part("character_certificate", null, false), part("cover_page", null)],
+        data: [part("transfer_certificate", null), part("report_cards", null, false), part("progress_record", null), part("cover_page", null)],
         error: null,
       },
     });
