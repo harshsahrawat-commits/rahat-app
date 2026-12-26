@@ -24943,7 +24943,7 @@
     },
     {
      "label": "Add (then the files chosen)",
-     "does": "Sends each PDF or photo straight to the person's own upload folder and has Rahat check it; it goes on the homework once the form is saved",
+     "does": "Sends each PDF or photo straight to Rahat, which checks it, takes the place out of a photo and keeps it in the person's own upload folder; it goes on the homework once the form is saved",
      "calls": "app/actions/homework.homeworkFileLink and app/actions/homework.keepHomeworkFile",
      "at": "components/documents/AddFiles.tsx:147"
     },
@@ -25077,7 +25077,7 @@
     },
     {
      "label": "Add (then the files chosen)",
-     "does": "Sends each PDF or photo straight to the person's own upload folder and has Rahat check it; it goes on the homework once the form is saved",
+     "does": "Sends each PDF or photo straight to Rahat, which checks it, takes the place out of a photo and keeps it in the person's own upload folder; it goes on the homework once the form is saved",
      "calls": "app/actions/homework.homeworkFileLink and app/actions/homework.keepHomeworkFile",
      "at": "components/documents/AddFiles.tsx:147"
     },

@@ -109,11 +109,13 @@ endpoint.
 
 `homework_files` holds what is on a piece now, with its name and place, and
 keeps the row of one taken off (`removed_at`). A worksheet goes on in two
-steps: `homeworkFileLink()` gives the browser a one-time link into the
-teacher's own upload folder, and `keepHomeworkFile()` then reads the stored
-bytes, checks they are the PDF or photo they claim to be, takes out of a photo
-what the camera wrote beside the picture, such as the place it was taken
-(`lib/documents/arrived-file.ts`), and records what is left. It reaches a
+steps: `homeworkFileLink()` gives the browser a one-time link into the folder
+where files come up (`arriving/` in the store), and `keepHomeworkFile()` then
+reads the stored bytes there, checks they are the PDF or photo they claim to
+be, takes out of a photo what the camera wrote beside the picture, such as the
+place it was taken, puts what is left in the teacher's own upload folder,
+never over a file that is there, takes out the one that came up
+(`lib/documents/arrived-file.ts`), and records the kept one. It reaches a
 family only when the form is saved with it. A change that adds and
 takes off no worksheet leaves them as they are, also one that another teacher
 of the class added while the form was open (`changedFiles()` in
@@ -128,7 +130,9 @@ teacher has just taken off, the new tab says why in words
 shared with whatever else staff add for families: `components/documents/AddFiles.tsx`,
 `lib/documents/staff-files.ts` and `lib/documents/serve-upload.ts`.
 
-The clock erases an upload no piece has used, 30 days after it arrived, and a
+A file that is refused leaves the store at once, and one that came up and was
+never kept, because the page was closed first, goes a day later. The clock
+erases an upload no piece has used, 30 days after it arrived, and a
 worksheet's bytes 30 days after it was taken off or its piece was deleted
 (`documents_file_in_use()`), as it does the Workspace's uploads.
 
