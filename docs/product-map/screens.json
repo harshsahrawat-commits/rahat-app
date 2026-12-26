@@ -3988,43 +3988,43 @@
      "label": "Give",
      "does": "Gives the book to that child or member of staff until the return date; a number or a title the library does not have yet is added to its books",
      "calls": "giveBook",
-     "at": "app/[school]/library/page.tsx:249"
+     "at": "app/[school]/library/page.tsx:252"
     },
     {
      "label": "Give (a copy asked about) / New copy",
      "does": "Says which copy of the title it is, or that it is another copy of it",
      "calls": "giveBook",
-     "at": "app/[school]/library/page.tsx:273"
+     "at": "app/[school]/library/page.tsx:276"
     },
     {
      "label": "Return",
      "does": "Takes the book back today",
      "calls": "returnBook",
-     "at": "app/[school]/library/page.tsx:67"
+     "at": "app/[school]/library/page.tsx:68"
     },
     {
      "label": "Return (under More)",
      "does": "Takes the book back on an earlier day",
      "calls": "returnBook",
-     "at": "app/[school]/library/page.tsx:138"
+     "at": "app/[school]/library/page.tsx:140"
     },
     {
      "label": "Renew",
      "does": "Moves the return date to the day chosen, as often as the school allows",
      "calls": "renewBook",
-     "at": "app/[school]/library/page.tsx:125"
+     "at": "app/[school]/library/page.tsx:127"
     },
     {
      "label": "Mark lost",
      "does": "Ends the loan, and the copy can't be given until it is found",
      "calls": "markBookLost",
-     "at": "app/[school]/library/page.tsx:79"
+     "at": "app/[school]/library/page.tsx:80"
     },
     {
      "label": "Found",
      "does": "Puts a lost copy back on the shelf",
      "calls": "markBookFound",
-     "at": "app/[school]/library/page.tsx:336"
+     "at": "app/[school]/library/page.tsx:340"
     }
    ],
    "leadsTo": [
@@ -4032,7 +4032,7 @@
      "label": "← Home",
      "to": "/[school]",
      "when": null,
-     "at": "app/[school]/library/page.tsx:353"
+     "at": "app/[school]/library/page.tsx:357"
     },
     {
      "label": "Opens this page again with what the save did, or the refusal",
@@ -4044,13 +4044,13 @@
      "label": "A book on the person's card",
      "to": "/[school]/library",
      "when": null,
-     "at": "app/[school]/library/page.tsx:108"
+     "at": "app/[school]/library/page.tsx:110"
     },
     {
      "label": "The person a book is with, a person or a book found, Late and All, and the books and people in the list",
      "to": "/[school]/library",
      "when": null,
-     "at": "app/[school]/library/page.tsx:307"
+     "at": "app/[school]/library/page.tsx:311"
     }
    ],
    "access": [
@@ -4070,7 +4070,7 @@
      ],
      "result": "opens",
      "note": "Whoever keeps the library at this school today (the Library and laboratory kind by default, anyone in the Library department, anyone given 'Keep the library'), and the admin, while the school uses Rahat's library. The page asks the database's own schools_i_keep_library() before it reads anything.",
-     "at": "app/[school]/library/page.tsx:168",
+     "at": "app/[school]/library/page.tsx:170",
      "text": "const actor = await libraryForPage(school);"
     },
     {
@@ -4083,7 +4083,7 @@
      ],
      "result": "not-found",
      "note": "Everyone else of the school, and everyone while the school does not use Rahat's library: 'This page doesn't exist.' beside the side menu.",
-     "at": "app/[school]/library/page.tsx:169",
+     "at": "app/[school]/library/page.tsx:171",
      "text": "if (!actor) notFound();"
     },
     {
