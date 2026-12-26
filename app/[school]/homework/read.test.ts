@@ -149,6 +149,10 @@ describe("a Section's homework in Your Class", () => {
       ["Mathematics, 4-A", "2027-01-08", "Ravi Iyer"],
     ]);
     // In the order the teacher put them, whatever order the rows came in.
-    expect(read.find((p) => p.title === "Hindi, 4-A")!.files.map((f) => f.name)).toEqual(["Page 12.pdf", "photo.jpg"]);
+    // Each opens by the id of its row, which homework_file() looks up, and a change names it by its upload's.
+    expect(read.find((p) => p.title === "Hindi, 4-A")!.files).toEqual([
+      { id: "w1", name: "Page 12.pdf", fileId: "f1" },
+      { id: "w2", name: "photo.jpg", fileId: "f2" },
+    ]);
   });
 });

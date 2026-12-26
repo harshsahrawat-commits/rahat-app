@@ -2,9 +2,9 @@
  * A PDF or photo a member of staff adds for families to open: a worksheet on
  * homework, or a file on a notice (the owner, 22 December 2026). It arrives in
  * two steps, as other uploads do: a one-time link takes it from the browser to
- * the person's own upload folder, then Rahat's server reads the stored bytes,
- * checks their size and that they are the PDF or photo they claim to be, and
- * fingerprints them, so none of it is the browser's word.
+ * the person's own upload folder, then Rahat's server checks the stored bytes
+ * and takes out of a photo the place it was taken (arrived-file.ts), and
+ * fingerprints what is left.
  *
  * Who may add one, and in which words a refusal is said, is the caller's: a
  * server action that has already checked the person. One that is never sent
@@ -17,10 +17,10 @@ import { createHash, randomUUID } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { Database } from "@/lib/supabase/database.types";
+import { arrivedFile } from "./arrived-file";
 import { recordUpload } from "./operations";
 import { cleanFileName, uploadPath, WORKSPACE_BUCKET } from "./rules";
-import { FAMILY_FILE_MAX_BYTES, type FamilyFileType } from "./signing/family-file-rules";
-import { looksLikeFamilyFile } from "./signing/family-files";
+import type { FamilyFileType } from "./signing/family-file-rules";
 
 /** The person whose upload folder it goes to. */
 type Uploader = { schoolId: string; userId: string };
@@ -46,23 +46,14 @@ export async function keepStaffFile(
   file: { fileId: string; type: FamilyFileType; name: string },
 ): Promise<{ ok: true; fileId: string; name: string } | { ok: false; why: "failed" | "size" | "notThat" }> {
   const fileId = file.fileId.toLowerCase();
-  let bytes: Uint8Array;
-  try {
-    const got = await createAdminClient().storage.from(WORKSPACE_BUCKET).download(uploadPath(who.schoolId, who.userId, fileId, file.type));
-    if (got.error || !got.data) throw got.error ?? new Error("nothing there");
-    bytes = new Uint8Array(await got.data.arrayBuffer());
-  } catch (error) {
-    console.error("[staff-files] the upload did not arrive:", error);
-    return { ok: false, why: "failed" };
-  }
-  if (bytes.length > FAMILY_FILE_MAX_BYTES) return { ok: false, why: "size" };
-  if (!looksLikeFamilyFile(bytes, file.type)) return { ok: false, why: "notThat" };
+  const arrived = await arrivedFile(uploadPath(who.schoolId, who.userId, fileId, file.type), file.type);
+  if (!arrived.ok) return arrived;
   const name = cleanFileName(file.name);
   const recorded = await recordUpload(db, {
     schoolId: who.schoolId,
     fileId,
     originalName: name,
-    sha256: createHash("sha256").update(bytes).digest("hex"),
+    sha256: createHash("sha256").update(arrived.bytes).digest("hex"),
   });
   return recorded.ok ? { ok: true, fileId, name } : { ok: false, why: "failed" };
 }

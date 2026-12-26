@@ -1,4 +1,7 @@
+import { createHash } from "node:crypto";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import sharp from "sharp";
+import { serveUpload } from "@/lib/documents/serve-upload";
 import { createMockSupabase, type MockResponses } from "@/lib/test-utils/supabase-mock";
 
 /**
@@ -8,16 +11,17 @@ import { createMockSupabase, type MockResponses } from "@/lib/test-utils/supabas
  * first, which function is called with what, and the refusals in words.
  */
 
-const { mockStaffForAction, mockRevalidatePath, mockUploadUrl, mockDownload } = vi.hoisted(() => ({
+const { mockStaffForAction, mockRevalidatePath, mockUploadUrl, mockDownload, mockUpload } = vi.hoisted(() => ({
   mockStaffForAction: vi.fn(),
   mockRevalidatePath: vi.fn(),
   mockUploadUrl: vi.fn(),
   mockDownload: vi.fn(),
+  mockUpload: vi.fn(),
 }));
 vi.mock("@/lib/school/staff-actor", () => ({ staffForAction: mockStaffForAction }));
 vi.mock("next/cache", () => ({ revalidatePath: mockRevalidatePath }));
 vi.mock("@/lib/supabase/admin", () => ({
-  createAdminClient: () => ({ storage: { from: () => ({ createSignedUploadUrl: mockUploadUrl, download: mockDownload }) } }),
+  createAdminClient: () => ({ storage: { from: () => ({ createSignedUploadUrl: mockUploadUrl, download: mockDownload, upload: mockUpload }) } }),
 }));
 
 import { changeHomework, deleteHomework, homeworkFileLink, keepHomeworkFile, markHomeworkNotDone, setHomework } from "./homework";
@@ -243,6 +247,7 @@ describe("Adding a worksheet or photo", () => {
       ok: false,
       error: "That file is larger than 10 MB. Choose a smaller one.",
     });
+    expect(await homeworkFileLink("sunrise", { type: "application/pdf", size: 0 })).toEqual({ ok: false, error: "That file is empty." });
     expect(mockUploadUrl).not.toHaveBeenCalled();
   });
 
@@ -275,7 +280,9 @@ describe("Adding a worksheet or photo", () => {
       fileId: WORKSHEET,
       name: "Page 12.pdf",
     });
-    expect(mockDownload).toHaveBeenCalledWith(`${SCHOOL}/uploads/user-1/${WORKSHEET}.pdf`);
+    // Read past the store's cache, which would else go on handing out the file as it came.
+    expect(mockDownload).toHaveBeenCalledWith(`${SCHOOL}/uploads/user-1/${WORKSHEET}.pdf`, { cacheNonce: expect.any(String) });
+    expect(mockUpload).not.toHaveBeenCalled();
     expect(supabase.callsFor("rpc.record_upload")[0]!.args[0]).toEqual({
       p_school_id: SCHOOL,
       p_file_id: WORKSHEET,
@@ -297,6 +304,104 @@ describe("Adding a worksheet or photo", () => {
       error: "Couldn't add that file. Try again.",
     });
     expect(supabase.callsFor("rpc.record_upload")).toHaveLength(0);
+  });
+
+  it("when Rahat can't read whose homework she sets, nobody gets a place to put a file", async () => {
+    const unread = { "rpc.groups_i_set_homework": { data: null, error: { code: "57014", message: "timeout" } } };
+    const supabase = setup(unread, "clerk");
+    const refused = { ok: false, error: "Couldn't reach Rahat just now. Try again." };
+    expect(await homeworkFileLink("sunrise", { type: "image/png", size: 100 })).toEqual(refused);
+    expect(await keepHomeworkFile("sunrise", { fileId: WORKSHEET, type: "application/pdf", name: "x.pdf" })).toEqual(refused);
+    expect(mockUploadUrl).not.toHaveBeenCalled();
+    expect(mockDownload).not.toHaveBeenCalled();
+    expect(supabase.callsFor("rpc.record_upload")).toHaveLength(0);
+  });
+
+  it("an id that is no id never becomes part of an address in the store", async () => {
+    const supabase = setup(teaches);
+    for (const fileId of ["../../other-school/uploads/user-2/x", `${WORKSHEET}/..`, ""]) {
+      expect(await keepHomeworkFile("sunrise", { fileId, type: "application/pdf", name: "page12.pdf" }), fileId).toEqual({ ok: false, error: "Couldn't add that file. Try again." });
+    }
+    expect(mockDownload).not.toHaveBeenCalled();
+    expect(supabase.callsFor("rpc.record_upload")).toHaveLength(0);
+  });
+
+  it("a worksheet the database will not record is not shown to Mrs Rao as kept", async () => {
+    setup({ ...teaches, "rpc.record_upload": { data: null, error: { code: "42501", message: "no", hint: "documents_file" } } });
+    expect(await keepHomeworkFile("sunrise", { fileId: WORKSHEET, type: "application/pdf", name: "page12.pdf" })).toEqual({
+      ok: false,
+      error: "Couldn't add that file. Try again.",
+    });
+  });
+
+  it("a file that said it was small and arrives over 10 MB is refused and never recorded; one of exactly 10 MB is kept", async () => {
+    const supabase = setup(teaches);
+    const arrives = (size: number) => {
+      const bytes = new Uint8Array(size);
+      bytes.set(PDF);
+      mockDownload.mockResolvedValueOnce({ data: new Blob([bytes]), error: null });
+      return keepHomeworkFile("sunrise", { fileId: WORKSHEET, type: "application/pdf", name: "page12.pdf" });
+    };
+    expect(await arrives(10 * 1024 * 1024 + 1)).toEqual({ ok: false, error: "That file is larger than 10 MB. Choose a smaller one." });
+    expect(supabase.callsFor("rpc.record_upload")).toHaveLength(0);
+    expect(await arrives(10 * 1024 * 1024)).toMatchObject({ ok: true });
+  });
+
+  describe("a photo of page 12, taken at Mrs Rao's kitchen table with the place switched on in her phone", () => {
+    /** The store: what was put at each address, and what is there now. */
+    const store = new Map<string, Uint8Array>();
+    const ADDRESS = `${SCHOOL}/uploads/user-1/${PHOTO}.jpg`;
+    const keep = () => keepHomeworkFile("sunrise", { fileId: PHOTO, type: "image/jpeg", name: "page12.jpg" });
+    const sha256 = (bytes: Uint8Array) => createHash("sha256").update(bytes).digest("hex");
+    let taken: Uint8Array<ArrayBuffer>;
+    beforeEach(async () => {
+      taken = new Uint8Array(
+        await sharp({ create: { width: 40, height: 30, channels: 3, background: "#f4f1e8" } })
+          .withExif({ IFD3: { GPSLatitudeRef: "N", GPSLatitude: "28/1 36/1 50/1" } })
+          .withMetadata({ orientation: 6 })
+          .jpeg()
+          .toBuffer(),
+      );
+      store.clear();
+      store.set(ADDRESS, taken);
+      mockDownload.mockImplementation(async (path: string) => ({ data: new Blob([new Uint8Array(store.get(path)!)]), error: null }));
+      mockUpload.mockImplementation(async (path: string, bytes: Uint8Array) => {
+        store.set(path, bytes);
+        return { data: { path }, error: null };
+      });
+    });
+
+    it("the one Aarav's mother opens has no place in it and stands upright, and Rahat's fingerprint is of that one", async () => {
+      expect(Buffer.from((await sharp(taken).metadata()).exif!).toString("latin1")).toContain("N\0");
+      const supabase = setup(teaches);
+      expect(await keep()).toMatchObject({ ok: true, fileId: PHOTO });
+      expect(mockUpload).toHaveBeenCalledWith(ADDRESS, expect.anything(), { contentType: "image/jpeg", upsert: true });
+
+      const served = await serveUpload({ data: [{ storage_path: ADDRESS, content_type: "image/jpeg", original_name: "page12.jpg" }], error: null });
+      if (!served.ok) throw new Error(served.why);
+      const opened = new Uint8Array(await served.response.arrayBuffer());
+      const [before, after] = [await sharp(taken).metadata(), await sharp(opened).metadata()];
+      expect(after.orientation).toBe(6);
+      expect(after.exif!.length).toBeLessThan(before.exif!.length);
+      expect(await sharp(opened).raw().toBuffer()).toEqual(await sharp(taken).raw().toBuffer());
+      expect((supabase.callsFor("rpc.record_upload")[0]!.args[0] as { p_sha256: string }).p_sha256).toBe(sha256(opened));
+    });
+
+    it("sent again because the first answer was lost, the kept photo is not touched and its fingerprint is the same", async () => {
+      const supabase = setup(teaches);
+      await keep();
+      await keep();
+      expect(mockUpload).toHaveBeenCalledTimes(1);
+      const [first, second] = supabase.callsFor("rpc.record_upload").map((c) => (c.args[0] as { p_sha256: string }).p_sha256);
+      expect(second).toBe(first);
+    });
+
+    it("when the clean photo can't be put in its place, the photo is not recorded and Mrs Rao is asked to add it again", async () => {
+      const supabase = setup(teaches);
+      mockUpload.mockResolvedValue({ data: null, error: { message: "store down" } });
+      expect(await keep()).toEqual({ ok: false, error: "Couldn't add that file. Try again." });
+      expect(supabase.callsFor("rpc.record_upload")).toHaveLength(0);
+    });
   });
 });
 

@@ -223,7 +223,7 @@ export async function homeworkFileLink(
   input: { type: string; size: number },
 ): Promise<{ ok: true; fileId: string; path: string; token: string } | { ok: false; error: string }> {
   const problem = familyFileProblem(input?.type, input?.size);
-  if (problem) return { ok: false, error: problem === "type" ? words.fileType : words.fileSize };
+  if (problem) return { ok: false, error: problem === "type" ? words.fileType : input.size === 0 ? words.fileEmpty : words.fileSize };
   const g = await uploader(slug);
   if (!g.ok) return g;
   const link = await staffFileLink({ schoolId: g.actor.schoolId, userId: g.userId }, input.type as FamilyFileType);

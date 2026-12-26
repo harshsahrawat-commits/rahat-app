@@ -39,6 +39,7 @@ export type AddFilesWords = {
   tooMany: string;
   type: string;
   size: string;
+  empty: string;
   /** The file never arrived, or couldn't be checked. */
   failed: string;
 };
@@ -87,7 +88,8 @@ export default function AddFiles({
   async function send(file: File): Answer<{ file: AddedFile }> {
     const type = familyFileTypeOf(file);
     const problem = familyFileProblem(type, file.size);
-    if (type === null || problem) return { ok: false, error: problem === "size" ? words.size : words.type };
+    if (type === null || problem === "type") return { ok: false, error: words.type };
+    if (problem) return { ok: false, error: file.size === 0 ? words.empty : words.size };
     try {
       const to = await link({ type, size: file.size });
       if (!to.ok) return to;

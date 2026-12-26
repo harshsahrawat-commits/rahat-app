@@ -111,8 +111,10 @@ endpoint.
 keeps the row of one taken off (`removed_at`). A worksheet goes on in two
 steps: `homeworkFileLink()` gives the browser a one-time link into the
 teacher's own upload folder, and `keepHomeworkFile()` then reads the stored
-bytes, checks they are the PDF or photo they claim to be, and records them. It
-reaches a family only when the form is saved with it. A change that adds and
+bytes, checks they are the PDF or photo they claim to be, takes out of a photo
+what the camera wrote beside the picture, such as the place it was taken
+(`lib/documents/arrived-file.ts`), and records what is left. It reaches a
+family only when the form is saved with it. A change that adds and
 takes off no worksheet leaves them as they are, also one that another teacher
 of the class added while the form was open (`changedFiles()` in
 `lib/homework/rules.ts`).

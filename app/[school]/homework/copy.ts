@@ -121,6 +121,7 @@ export const HOMEWORK_COPY = {
     notInClass: "That child was not in the class on the day it was due. Reload the page.",
     fileType: "Choose a PDF or a photo (JPEG or PNG).",
     fileSize: "That file is larger than 10 MB. Choose a smaller one.",
+    fileEmpty: "That file is empty.",
     fileNotThat: "That file isn't the PDF or photo it says it is. Choose it again.",
     fileFailed: "Couldn't add that file. Try again.",
     fileNotKept: "One of the worksheets is no longer there. Remove it, then add it again.",
