@@ -105,6 +105,32 @@ describe("the page of the Chess Club", () => {
     expect((await read({ "rpc.student_groups_i_lead": { data: [] } }, "admin").page)!.mayChange).toBe(true);
   });
 
+  it("tells Sunita, House mistress of Udaigiri, its 35 points and nothing of Nilgiri's, and shows a teacher who leads no house none", async () => {
+    const house = (id: string, name: string) => ({ "student_groups.select": { data: { id, kind: "house", name, colour: "green", note: null, closed_on: null } } });
+    // As house_points_totals() answers Sunita: her own house alone.
+    const sunitas = { "rpc.house_points_totals": { data: [{ group_id: "udaigiri", points: 35 }] } };
+    expect((await read({ ...house("udaigiri", "Udaigiri"), ...sunitas }).page)!.points).toBe(35);
+    expect((await read({ ...house("nilgiri", "Nilgiri"), ...sunitas }).page)!.points).toBeNull();
+    expect((await read({ ...house("udaigiri", "Udaigiri"), "rpc.house_points_totals": { data: [] } }).page)!.points).toBeNull();
+    // A house nobody has given points yet stands at 0, which is not the same as not being told.
+    expect((await read({ ...house("udaigiri", "Udaigiri"), "rpc.house_points_totals": { data: [{ group_id: "udaigiri", points: 0 }] } }).page)!.points).toBe(0);
+    await expect(read({ ...house("udaigiri", "Udaigiri"), "rpc.house_points_totals": { error: { message: "down" } } }).page).rejects.toThrow();
+  });
+
+  it("tells the principal every house's points, Udaigiri's 35 and Nilgiri's 10, with nothing on its page to change", async () => {
+    const house = (id: string, name: string) => ({ "student_groups.select": { data: { id, kind: "house", name, colour: "green", note: null, closed_on: null } } });
+    const every = { "rpc.house_points_totals": { data: [{ group_id: "nilgiri", points: 10 }, { group_id: "udaigiri", points: 35 }] }, "rpc.student_groups_i_lead": { data: [] } };
+    const udaigiri = (await read({ ...house("udaigiri", "Udaigiri"), ...every }, "principal").page)!;
+    expect([udaigiri.points, udaigiri.mayChange]).toEqual([35, false]);
+    expect((await read({ ...house("nilgiri", "Nilgiri"), ...every }, "principal").page)!.points).toBe(10);
+  });
+
+  it("has no points for a club, and asks for none", async () => {
+    const { supabase, page } = read();
+    expect((await page)!.points).toBeNull();
+    expect(supabase.callsFor("rpc.house_points_totals")).toHaveLength(0);
+  });
+
   it("lets nobody name a captain of a club that is closed", async () => {
     const closed = { "student_groups.select": { data: { ...chess, closed_on: "2026-12-01" } } };
     expect((await read(closed, "admin").page)!.mayChange).toBe(false);
