@@ -235,6 +235,10 @@ end;
 $$;
 comment on function public.left_child_leaves_groups(uuid, uuid, date) is
   'Ends, on a child''s last day at the school, every subject group of that day''s session that runs past it: those the admin ticked them into, those of a whole Section (#1838), and one that was to end by itself later. One that began after the day is removed. Refused when a mark in the group would be stranded: a test held from its first day on (hint membership_would_strand_marks), or a test with no date that only this membership explains (hint membership_has_undated_marks, #1063). Called only by the admission''s trigger (#981).';
+-- What runs it, the admission's trigger, is the one it was; only its words told
+-- the old rule.
+comment on function public.student_admissions_left_ends_groups() is
+  'A child''s last day at the school ends every subject group of theirs that runs past it, as it ends their place (#981, #1838): left_child_leaves_groups().';
 
 create or replace function public.child_leaving_stands(p_school uuid, p_student uuid, p_day date)
 returns table (item text, ref uuid, on_day date, title text, group_id uuid)

@@ -133,6 +133,7 @@ export const LEAVING_COPY = {
     saving: "Saving…",
     cancel: "Cancel",
     saved: (day: string) => `The last day is now ${day}.`,
+    notListed: (child: string) => `Something could not be given back, and Rahat couldn't list what just now. Look at ${child}'s groups, clubs, bus and any planned move to another Section.`,
     done: "Done",
   },
   tc: {

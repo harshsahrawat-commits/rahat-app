@@ -126,7 +126,8 @@ export async function previewLastDay(
 /**
  * For whoever admits the child: their recorded last day (`from`, the one the
  * page showed) moves to `lastDay`. Answers with what changed and what could
- * not come back; null when it was saved and only the names could not be read.
+ * not come back; null when it was saved, something could not come back and Rahat
+ * could not read its name.
  */
 export async function correctLastDay(
   slug: string,
@@ -148,6 +149,9 @@ export async function correctLastDay(
     return { ok: true, change: await readLastDayChange(office.supabase, office.schoolId, data) };
   } catch (e) {
     console.error("[leaving] the names of a corrected last day failed:", e);
-    return { ok: true, change: null };
+    // It is saved. Null says that something could not be given back and has no
+    // name here; with everything given back, nobody is sent to look for it.
+    const nothingMissing = (data as { missing?: unknown[] } | null)?.missing?.length === 0;
+    return { ok: true, change: nothingMissing ? { changes: [], missing: [] } : null };
   }
 }

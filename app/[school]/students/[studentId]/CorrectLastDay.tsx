@@ -11,7 +11,8 @@
  * does not: "Try again" reads it once more.
  *
  * Whatever could not be given back never stops the correction, so it is named
- * once more after Save, until "Done".
+ * once more after Save, until "Done". When Rahat couldn't list it, the box says
+ * where to look instead.
  */
 
 import { useEffect, useState } from "react";
@@ -63,7 +64,8 @@ export default function CorrectLastDay({
   const [preview, setPreview] = useState<Preview>(null);
   // Counts the "Try again" presses after a list that could not be read.
   const [tries, setTries] = useState(0);
-  const [saved, setSaved] = useState<{ day: string; notBack: LastDayChange } | null>(null);
+  // After Save: what could not be given back, or null when Rahat couldn't list it.
+  const [saved, setSaved] = useState<{ day: string; notBack: LastDayChange | null } | null>(null);
 
   const wanted = open && !saved && lastDay !== recorded && isIsoDay(lastDay) ? lastDay : null;
   useEffect(() => {
@@ -90,8 +92,8 @@ export default function CorrectLastDay({
     setError(null);
     const done = await correctLastDay(school, { studentId, from: recorded, lastDay, why }).catch(() => null);
     if (done?.ok) {
-      if (done.change && done.change.missing.length > 0) {
-        setSaved({ day: lastDay, notBack: { changes: [], missing: done.change.missing } });
+      if (done.change === null || done.change.missing.length > 0) {
+        setSaved({ day: lastDay, notBack: done.change ? { changes: [], missing: done.change.missing } : null });
         setBusy(false);
         return;
       }
@@ -115,7 +117,7 @@ export default function CorrectLastDay({
     return (
       <div role="status" className="mt-3 flex max-w-[44rem] flex-col gap-3 rounded-md border border-edge bg-bg p-4">
         <p className="text-[15px] font-medium text-text">{w.saved(dayWithWeekday(saved.day) ?? saved.day)}</p>
-        <Lines lines={changeLines(saved.notBack)} />
+        {saved.notBack ? <Lines lines={changeLines(saved.notBack)} /> : <p className="text-[15px] leading-[1.5] text-text">{w.notListed(first)}</p>}
         <div>
           <Button type="button" onClick={() => window.location.reload()}>
             {w.done}

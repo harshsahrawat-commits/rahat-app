@@ -82,6 +82,8 @@ $$;
 
 comment on function public.left_child_leaves_groups(uuid, uuid, date) is
   'Ends, on a child''s last day at the school, their open memberships of groups the admin ticked them into (source chosen) in that day''s session; one that began after the day is removed. Refused when a mark in the group would be stranded: a test held from its first day on (hint membership_would_strand_marks), or a test with no date that only this membership explains (hint membership_has_undated_marks, #1063). Called only by the admission''s trigger (#981).';
+comment on function public.student_admissions_left_ends_groups() is
+  'A child''s last day at the school ends their memberships of the groups the admin ticked them into, as it ends their place (#981).';
 
 create or replace function public.child_leaving_stands(p_school uuid, p_student uuid, p_day date)
 returns table (item text, ref uuid, on_day date, title text, group_id uuid)

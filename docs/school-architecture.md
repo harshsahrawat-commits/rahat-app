@@ -529,9 +529,9 @@ still to come may be brought earlier, never later and never taken away, an
 exception to "ended once" for a ticked membership (`subject_enrollments_guard()`).
 Only a corrected last day moves an end later: what the old day ended runs to
 the new one, or to its own end where that is sooner (`correct_last_day()`,
-migration `20261226210000`). An end already
-past stays as it is, and so does the end of an exemption or of a choice with
-no group, whatever its day. A group that closes before the child's last day
+migration `20261226210000`), also one already past. The admin's own changes
+leave an end already past as it is, and the end of an exemption or of a choice
+with no group, whatever its day. A group that closes before the child's last day
 takes them out on its closing day, as it does everyone else
 (`teaching_groups_closed_ends_memberships()`), and so does a whole Section's
 own subject group (migration `20261124200000`, #1006): the end Rahat gave

@@ -117700,12 +117700,12 @@
     },
     {
      "action": "leaving.correctLastDay",
-     "at": "app/[school]/students/[studentId]/CorrectLastDay.tsx:18",
+     "at": "app/[school]/students/[studentId]/CorrectLastDay.tsx:19",
      "from": "screen"
     },
     {
      "action": "leaving.previewLastDay",
-     "at": "app/[school]/students/[studentId]/CorrectLastDay.tsx:18",
+     "at": "app/[school]/students/[studentId]/CorrectLastDay.tsx:19",
      "from": "screen"
     },
     {

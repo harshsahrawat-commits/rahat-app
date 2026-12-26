@@ -157,6 +157,9 @@ describe("correctLastDay and previewLastDay (#1871)", () => {
   it("a correction that was saved is said to be saved, even when the names could not be read after it", async () => {
     setup({ "rpc.correct_last_day": { data: ANSWER, error: null }, "sections.select": { data: null, error: { message: "connection lost", code: "08006" } } });
     expect(await correctLastDay("sunrise", CORRECTION)).toEqual({ ok: true, change: null });
+    // With everything given back there is nothing to look after, so nobody is asked to.
+    setup({ "rpc.correct_last_day": { data: { ...ANSWER, missing: [] }, error: null }, "sections.select": { data: null, error: { message: "connection lost", code: "08006" } } });
+    expect(await correctLastDay("sunrise", CORRECTION)).toEqual({ ok: true, change: { changes: [], missing: [] } });
     expect(mockRevalidatePath).toHaveBeenCalledWith(`/sunrise/students/${CHILD}`);
   });
 

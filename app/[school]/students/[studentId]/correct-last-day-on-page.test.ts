@@ -39,6 +39,11 @@ describe("Correct beside a child's last day", () => {
     expect(box).toMatch(/disabled=\{why\.trim\(\) === "" \|\| lastDay === "" \|\| lastDay === recorded \|\| \(shown !== null && "error" in shown && !notRead\)\}/);
   });
 
+  it("keeps the box open after Save when something was not given back, also when Rahat couldn't list what", () => {
+    expect(box).toMatch(/if \(done\.change === null \|\| done\.change\.missing\.length > 0\) \{\s*setSaved\(\{ day: lastDay, notBack: done\.change \? \{ changes: \[\], missing: done\.change\.missing \} : null \}\);/);
+    expect(box).toMatch(/\{saved\.notBack \? <Lines lines=\{changeLines\(saved\.notBack\)\} \/> : <p [^>]*>\{w\.notListed\(first\)\}<\/p>\}/);
+  });
+
   it("shows each correction with the day only to whoever may read the leaving itself", () => {
     expect(page).toMatch(/leaving\?\.leftOn && !takenBack \? await readLastDayCorrections\(/);
     expect(part).toMatch(/\{left \? \([\s\S]*corrections\.map[\s\S]*\) : mayRecord \? \(/);
