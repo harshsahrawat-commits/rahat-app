@@ -4049,6 +4049,250 @@ export type Database = {
         }
         Relationships: []
       }
+      club_choice_answers: {
+        Row: {
+          chosen_at: string
+          chosen_by: string | null
+          chosen_by_name: string
+          chosen_by_relation: string | null
+          clubs: string[]
+          id: string
+          round_id: string
+          school_id: string
+          student_id: string
+          turn_since: string
+        }
+        Insert: {
+          chosen_at?: string
+          chosen_by?: string | null
+          chosen_by_name: string
+          chosen_by_relation?: string | null
+          clubs: string[]
+          id?: string
+          round_id: string
+          school_id: string
+          student_id: string
+          turn_since: string
+        }
+        Update: {
+          chosen_at?: string
+          chosen_by?: string | null
+          chosen_by_name?: string
+          chosen_by_relation?: string | null
+          clubs?: string[]
+          id?: string
+          round_id?: string
+          school_id?: string
+          student_id?: string
+          turn_since?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "club_choice_answers_round_id_school_id_fkey"
+            columns: ["round_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "club_choice_rounds"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "club_choice_answers_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "club_choice_answers_student_id_school_id_fkey"
+            columns: ["student_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id", "school_id"]
+          },
+        ]
+      }
+      club_choice_places: {
+        Row: {
+          choice: number | null
+          group_id: string | null
+          round_id: string
+          school_id: string
+          student_id: string
+          turn: number | null
+        }
+        Insert: {
+          choice?: number | null
+          group_id?: string | null
+          round_id: string
+          school_id: string
+          student_id: string
+          turn?: number | null
+        }
+        Update: {
+          choice?: number | null
+          group_id?: string | null
+          round_id?: string
+          school_id?: string
+          student_id?: string
+          turn?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "club_choice_places_group_id_school_id_fkey"
+            columns: ["group_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "student_groups"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "club_choice_places_round_id_school_id_fkey"
+            columns: ["round_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "club_choice_rounds"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "club_choice_places_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "club_choice_places_student_id_school_id_fkey"
+            columns: ["student_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id", "school_id"]
+          },
+        ]
+      }
+      club_choice_round_clubs: {
+        Row: {
+          group_id: string
+          round_id: string
+          school_id: string
+        }
+        Insert: {
+          group_id: string
+          round_id: string
+          school_id: string
+        }
+        Update: {
+          group_id?: string
+          round_id?: string
+          school_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "club_choice_round_clubs_group_id_school_id_fkey"
+            columns: ["group_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "student_groups"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "club_choice_round_clubs_round_id_school_id_fkey"
+            columns: ["round_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "club_choice_rounds"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "club_choice_round_clubs_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      club_choice_rounds: {
+        Row: {
+          asked_at: string
+          asked_by: string | null
+          drawn_at: string | null
+          drawn_by: string | null
+          id: string
+          last_day: string
+          placed_at: string | null
+          placed_by: string | null
+          places_by: string
+          school_id: string
+          seed: string | null
+          stopped_at: string | null
+          stopped_by: string | null
+          take_turns: boolean
+        }
+        Insert: {
+          asked_at?: string
+          asked_by?: string | null
+          drawn_at?: string | null
+          drawn_by?: string | null
+          id?: string
+          last_day: string
+          placed_at?: string | null
+          placed_by?: string | null
+          places_by?: string
+          school_id: string
+          seed?: string | null
+          stopped_at?: string | null
+          stopped_by?: string | null
+          take_turns?: boolean
+        }
+        Update: {
+          asked_at?: string
+          asked_by?: string | null
+          drawn_at?: string | null
+          drawn_by?: string | null
+          id?: string
+          last_day?: string
+          placed_at?: string | null
+          placed_by?: string | null
+          places_by?: string
+          school_id?: string
+          seed?: string | null
+          stopped_at?: string | null
+          stopped_by?: string | null
+          take_turns?: boolean
+        }
+        Relationships: [
+          {
+            foreignKeyName: "club_choice_rounds_asked_by_school_id_fkey"
+            columns: ["asked_by", "school_id"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "club_choice_rounds_drawn_by_school_id_fkey"
+            columns: ["drawn_by", "school_id"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "club_choice_rounds_placed_by_school_id_fkey"
+            columns: ["placed_by", "school_id"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "club_choice_rounds_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "club_choice_rounds_stopped_by_school_id_fkey"
+            columns: ["stopped_by", "school_id"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id", "school_id"]
+          },
+        ]
+      }
       consents: {
         Row: {
           captured_by: string | null
@@ -14602,6 +14846,46 @@ export type Database = {
           },
         ]
       }
+      student_group_classes: {
+        Row: {
+          class_level_id: string
+          group_id: string
+          school_id: string
+        }
+        Insert: {
+          class_level_id: string
+          group_id: string
+          school_id: string
+        }
+        Update: {
+          class_level_id?: string
+          group_id?: string
+          school_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "student_group_classes_class_level_id_school_id_fkey"
+            columns: ["class_level_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "class_levels"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "student_group_classes_group_id_school_id_fkey"
+            columns: ["group_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "student_groups"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "student_group_classes_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       student_group_members: {
         Row: {
           created_at: string
@@ -14707,38 +14991,50 @@ export type Database = {
       }
       student_groups: {
         Row: {
+          about: string | null
+          all_classes: boolean
           closed_on: string | null
           colour: string | null
           created_at: string
           id: string
           kind: string
           last_closed_on: string | null
+          learns: string | null
           name: string
           note: string | null
+          places: number | null
           school_id: string
           updated_at: string
         }
         Insert: {
+          about?: string | null
+          all_classes?: boolean
           closed_on?: string | null
           colour?: string | null
           created_at?: string
           id?: string
           kind: string
           last_closed_on?: string | null
+          learns?: string | null
           name: string
           note?: string | null
+          places?: number | null
           school_id: string
           updated_at?: string
         }
         Update: {
+          about?: string | null
+          all_classes?: boolean
           closed_on?: string | null
           colour?: string | null
           created_at?: string
           id?: string
           kind?: string
           last_closed_on?: string | null
+          learns?: string | null
           name?: string
           note?: string | null
+          places?: number | null
           school_id?: string
           updated_at?: string
         }
@@ -16236,6 +16532,10 @@ export type Database = {
         Args: { p_code_hash: string; p_question: string; p_reference: string; p_slug: string }
         Returns: string
       }
+      ask_club_choices: {
+        Args: { p_clubs: string[]; p_last_day: string; p_places_by?: string; p_school: string; p_take_turns?: boolean }
+        Returns: string
+      }
       ask_families_to_confirm: {
         Args: { p_reason?: string; p_students: string[] }
         Returns: number
@@ -16918,6 +17218,7 @@ export type Database = {
       children_i_may_read: { Args: Record<PropertyKey, never>; Returns: string[] }
       children_i_read_leave_of: { Args: Record<PropertyKey, never>; Returns: string[] }
       children_in_scope: { Args: { p_code: string }; Returns: string[] }
+      choose_clubs: { Args: { p_clubs: string[]; p_round: string; p_student: string }; Returns: undefined }
       // Kept by hand: a notice's text can be empty and the reminder not yet
       // sent; Postgres records no nullability for a RETURNS TABLE column.
       class_family_notices: {
@@ -16959,6 +17260,31 @@ export type Database = {
       close_notice: { Args: { p_notice_id: string }; Returns: undefined }
       close_memory: { Args: { p_entry: string; p_until: string }; Returns: undefined }
       close_record_note: { Args: { p_note: string; p_until: string }; Returns: undefined }
+      // Kept by hand: a child may be in no Section, his family may not have
+      // answered, and he may have been given no club; Postgres records no
+      // nullability for a RETURNS TABLE column.
+      club_round_children: {
+        Args: { p_round: string }
+        Returns: {
+          admission_no: string | null
+          answered: boolean
+          choice: number | null
+          chosen_at: string | null
+          chosen_by_name: string | null
+          chosen_by_relation: string | null
+          clubs: string[] | null
+          full_name: string
+          now_in: string[]
+          offered: string[]
+          on_rahat: boolean
+          place: string | null
+          placed: boolean
+          roll_no: string | null
+          section_id: string | null
+          student_id: string
+          turn: number | null
+        }[]
+      }
       codes_for_child: { Args: { p_student: string; s: string }; Returns: string[] }
       codes_for_section: { Args: { p_section: string; s: string }; Returns: string[] }
       comment_on_document: {
@@ -17372,6 +17698,7 @@ export type Database = {
       documents_staff_check: { Args: { s: string }; Returns: string }
       // Rahat's server only (the service role).
       documents_uploads_erased: { Args: { p_files: string[] }; Returns: number }
+      draw_club_round: { Args: { p_round: string }; Returns: boolean }
       drop_file_piece: {
         Args: { p_drop?: boolean; p_piece: string; p_school: string }
         Returns: undefined
@@ -18796,6 +19123,7 @@ export type Database = {
         Args: { p_limit?: number }
         Returns: { entry: Json; rahat_table: string }[]
       }
+      move_club_round: { Args: { p_last_day: string; p_round: string }; Returns: undefined }
       move_preview: {
         Args: { p_enrollment_id: string; p_on: string; p_to_section_id: string }
         Returns: Json
@@ -19484,6 +19812,42 @@ export type Database = {
           student_id: string
         }[]
       }
+      // Kept by hand: a club's lines may be empty, and the family may not have
+      // chosen yet; Postgres records no nullability for a RETURNS TABLE column.
+      parent_club_choices: {
+        Args: { stu: string }
+        Returns: {
+          about: string | null
+          answered: boolean
+          choice: number | null
+          chosen_at: string | null
+          chosen_by_name: string | null
+          chosen_by_relation: string | null
+          group_id: string
+          in_charge: string[]
+          is_new: boolean
+          last_day: string
+          learns: string | null
+          name: string
+          note: string | null
+          places: number | null
+          places_by: string
+          round_id: string
+          take_turns: boolean
+        }[]
+      }
+      // Kept by hand: no club when there was no place in any the family chose.
+      parent_club_places: {
+        Args: { stu: string }
+        Returns: {
+          choice: number | null
+          group_id: string | null
+          name: string | null
+          note: string | null
+          placed_at: string
+          round_id: string
+        }[]
+      }
       parent_confirm_child: { Args: { sch: string; stu: string }; Returns: boolean }
       parent_deny_links: { Args: { sch: string }; Returns: boolean }
       // Kept by hand as nullable: a meeting held in person has no link, one
@@ -19669,6 +20033,7 @@ export type Database = {
         }
         Returns: undefined
       }
+      place_club_children: { Args: { p_places: Json; p_round: string }; Returns: undefined }
       place_student: {
         Args: { p_from: string; p_roll_no?: string; p_section_id: string; p_student_id: string }
         Returns: string
@@ -20251,6 +20616,11 @@ export type Database = {
       save_calendar_week: {
         Args: { p_class_level: string | null; p_saturdays: string; p_session: string }
         Returns: string
+      }
+      // Kept by hand: a club may have no line yet, and no limit of places.
+      save_club_details: {
+        Args: { p_about: string | null; p_classes: string[]; p_club: string; p_learns: string | null; p_places: number | null }
+        Returns: undefined
       }
       save_document: {
         Args: { p_body: Json; p_document: string; p_name?: string; p_seen_version: number }
@@ -20892,6 +21262,7 @@ export type Database = {
         Returns: string
       }
       stop_changing_my_screens: { Args: { p_school_id: string }; Returns: undefined }
+      stop_club_round: { Args: { p_round: string }; Returns: undefined }
       stops_i_ride: { Args: Record<PropertyKey, never>; Returns: string[] }
       subject_department_staff: {
         Args: { s: string }
