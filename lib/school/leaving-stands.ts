@@ -17,6 +17,9 @@ import type { CrewJob } from "@/lib/transport/form";
 import { dayInWords, dayWithWeekday } from "./dates";
 import type { StudentGroupKind } from "./student-groups";
 
+/** A library book someone who is leaving still has: its title, the copy's accession number, when it has one, and the day it is due. */
+export type LibraryBookItem = { kind: "book"; title: string; number: string | null; due: string };
+
 /** One thing that stands on a person after their last day, with names already read. */
 export type StandItem =
   | { kind: "substitution"; on: string; lesson: string; takers: readonly string[] }
@@ -36,6 +39,8 @@ export type StandItem =
   | { kind: "signature"; title: string; takers: readonly string[] }
   /** A notice of hers still collecting answers after the day; `takers` hold it besides the admin. */
   | { kind: "notice"; title: string; due: string; takers: readonly string[] }
+  /** A library book they still have (library_leaving_books(), docs/library.md). */
+  | LibraryBookItem
   /** Her working files, counted, with whom a file with no part passes to. */
   | { kind: "files"; count: number; takers: readonly string[] };
 
@@ -54,6 +59,7 @@ export const STAND_ORDER: readonly StandItem["kind"][] = [
   "head",
   "signature",
   "notice",
+  "book",
   "files",
 ];
 
@@ -109,6 +115,12 @@ export function standsHeading(name: string, leftOn: string, count: number): stri
 
 export const STANDS_INTRO =
   "Each moves on by itself the day after their last day. Nothing needs doing unless a line says so; moving the last day later, or clearing it, keeps them with this person.";
+
+/** A library book on either list: it never refuses the save, and stays the library's to ask for. */
+const bookLine = (item: LibraryBookItem) => ({
+  what: `“${item.title}”, ${item.number ? `library copy ${item.number}` : "a library book with no number"}, is still out, due back on ${dayOfWeek(item.due)}`,
+  then: "Nobody takes it over, so ask for it back. The last day can be saved all the same, and the book stays on the library's list until it comes back.",
+});
 
 /** One line of the list: what it is, and what happens to it after their last day. */
 export function standLine(item: StandItem): { what: string; then: string } {
@@ -224,6 +236,8 @@ export function standLine(item: StandItem): { what: string; then: string } {
               : `The day after their last day Rahat sends each to whoever takes the part of their work it belongs to, and any with no part to ${andNames(item.takers)}. Their diary and their chats with Rahat never pass.`
             : `Nobody is there to receive ${item.count === 1 ? "it" : "them"}: the school has no admin.`,
       };
+    case "book":
+      return bookLine(item);
   }
 }
 
@@ -237,10 +251,11 @@ export type ChildStandItem =
   | { kind: "notice"; title: string; due: string }
   | { kind: "signing"; title: string }
   | { kind: "meeting"; title: string; next: string }
-  | { kind: "request"; title: string };
+  | { kind: "request"; title: string }
+  | LibraryBookItem;
 
 /** The order the child's list shows them in: what refuses the save first, then what ends, then what goes on. */
-export const CHILD_STAND_ORDER: readonly ChildStandItem["kind"][] = ["test", "group", "studentGroup", "notice", "signing", "meeting", "request"];
+export const CHILD_STAND_ORDER: readonly ChildStandItem["kind"][] = ["test", "group", "studentGroup", "book", "notice", "signing", "meeting", "request"];
 
 /** "Three things depend on Aarav after Monday, 30 November 2026". */
 export function childStandsHeading(first: string, lastDay: string, count: number): string {
@@ -273,6 +288,8 @@ export function childStandLine(item: ChildStandItem): { what: string; then: stri
       return { what: `${item.title}, next on ${dayOfWeek(item.next)}, invites them by name`, then: "Their family stays invited." };
     case "request":
       return { what: `“${item.title}”, an open request`, then: "It stays open after their last day." };
+    case "book":
+      return bookLine(item);
   }
 }
 

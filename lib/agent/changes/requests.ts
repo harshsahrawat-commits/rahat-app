@@ -77,8 +77,9 @@ export const ReplyDraft = z.object({
   /**
    * Rahat's one line on what the reply still needs from the person and why,
    * when it drafted around something its reads didn't find: "Your records
-   * don't say which chapters Friday's test covers." (#727). Absent on a
-   * reply the person dictated, and on cards made before it existed.
+   * don't say which chapters Friday's test covers." (#727), or on what a
+   * reply Rahat prepared left out of what the message asked. Absent when
+   * there is nothing to say, and on cards made before it existed.
    */
   needs: z.string().trim().min(1).max(REPLY_NEEDS_MAX).regex(/^[^\r\n]*$/, "one line").nullish(),
 });
