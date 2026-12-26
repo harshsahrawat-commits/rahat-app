@@ -11,12 +11,14 @@ const limiter = createRateLimiter({ windowMs: 60_000, max: 60 });
 
 /**
  * GET /api/parent/children/[studentId]/groups — the house, the clubs and the
- * teams the child is in today, with who is in charge of each
- * (docs/school-architecture.md, "Houses, clubs and teams").
+ * teams the child is in today, with who is in charge of each, and their own
+ * house's points this year (docs/school-architecture.md, "Houses, clubs and
+ * teams").
  *
- * The boundary is `parent_child_groups()` (migration 20261223080000), gated by
- * is_guardian_of(): the caller's own child alone, and no other child of the
- * same house or club.
+ * The boundary is `parent_child_groups()` (migration 20261223080000) and, for
+ * the points, `parent_child_house_points()` (20261224020000), both gated by
+ * is_guardian_of(): the caller's own child alone, no other child of the same
+ * house or club, and no other house's points.
  *
  * 404, NEVER 403, and never an empty list for a child who is not the caller's.
  * The function answers "not yours" and "in none" identically — zero rows — so
@@ -48,16 +50,17 @@ export async function GET(
     return json({ ok: false, error: "That child isn't on your list." }, 404);
   }
 
-  const [{ data: own, error: ownError }, { data: rows, error: rowsError }] = await Promise.all([
+  const [{ data: own, error: ownError }, { data: rows, error: rowsError }, { data: points, error: pointsError }] = await Promise.all([
     session.supabase.rpc("parent_children_display"),
     session.supabase.rpc("parent_child_groups", { stu: studentId }),
+    session.supabase.rpc("parent_child_house_points", { stu: studentId }),
   ]);
 
-  if (ownError || rowsError) {
+  if (ownError || rowsError || pointsError) {
     // Never the parent's fault — give the rate slot back so a genuine retry
     // isn't locked out behind a transient database hiccup.
     limiter.forget(session.user.id);
-    console.error("[parent/children/:id/groups] read failed:", ownError ?? rowsError);
+    console.error("[parent/children/:id/groups] read failed:", ownError ?? rowsError ?? pointsError);
     return json({ ok: false, error: "Couldn't load right now. Try again in a moment." }, 502);
   }
 
@@ -65,7 +68,7 @@ export async function GET(
     return json({ ok: false, error: "That child isn't on your list." }, 404);
   }
 
-  return json({ ok: true, groups: toFamilyGroups(rows ?? []) });
+  return json({ ok: true, groups: toFamilyGroups(rows ?? [], points ?? null) });
 }
 
 const UUID_RE =

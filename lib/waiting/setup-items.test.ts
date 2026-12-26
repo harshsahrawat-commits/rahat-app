@@ -14,6 +14,7 @@ function facts(over: Partial<SetupFacts> = {}): SetupFacts {
     leaving: [],
     noCalendar: [],
     alone: [],
+    clubPlaces: null,
     ...over,
   };
 }
@@ -188,5 +189,24 @@ describe("the buttons on Anita's set-up cards in Waiting for you", () => {
     for (const words of buttons) expect(words.split(/\s+/).length, words).toBeLessThanOrEqual(2);
     expect(copy.openSession).toBe("Open");
     expect(copy.openTeaching).toBe("Open");
+  });
+});
+
+describe("the places of the clubs families chose (the owner, 22 December 2026)", () => {
+  it("once families have chosen their clubs, asks for the places until they are given, in the bell from that day, opening the list of who gets which club", () => {
+    const [item, ...rest] = items({ clubPlaces: { round: "r1", lastDay: "2026-10-28" } });
+    expect(rest).toEqual([]);
+    expect(item).toEqual({
+      key: "setup:club-places:r1",
+      what: "Give the clubs their places",
+      detail: "Families chose until 28 Oct 2026. They read their child's club once you give the places.",
+      dueOn: TODAY,
+      arrivedOn: TODAY,
+      arrived: null,
+      urgent: false,
+      href: "/dev-school/admin/clubs/choices/places",
+      action: "Give places",
+    });
+    expect(inBell(item!, TODAY)).toBe(true);
   });
 });

@@ -268,10 +268,10 @@ export type ParentPlace =
 
 /**
  * Which place in the side menu (ParentSideMenu.tsx) the page at this address
- * belongs to, so the menu can raise it as the current page. A child's page
- * belongs to that child, by the id in its address; a notice's page belongs to
- * Notices, and a conversation and New message to Messages. A page that
- * belongs to no place raises none.
+ * belongs to, so the menu can raise it as the current page. A child's page,
+ * and the one where his clubs are chosen, belong to that child, by the id in
+ * the address; a notice's page belongs to Notices, and a conversation and New
+ * message to Messages. A page that belongs to no place raises none.
  */
 export function parentPlace(pathname: string): ParentPlace | null {
   const path = pathname.length > 1 && pathname.endsWith("/") ? pathname.slice(0, -1) : pathname;
@@ -285,7 +285,7 @@ export function parentPlace(pathname: string): ParentPlace | null {
   if (path === FEEDBACK_PATH) return { kind: "feedback" };
   if (path === FEES_PATH) return { kind: "fees" };
   if (path === "/parent/me") return { kind: "me" };
-  const child = /^\/parent\/children\/([^/]+)$/.exec(path);
+  const child = /^\/parent\/children\/([^/]+)(?:\/clubs)?$/.exec(path);
   if (child) {
     try {
       return { kind: "child", id: decodeURIComponent(child[1]!) };

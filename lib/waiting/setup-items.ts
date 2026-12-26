@@ -23,6 +23,9 @@
  *     (docs/departments.md, "The heads-up when one is down to one person"). No deadline, so it waits in the list
  *     without ringing the bell: the database already refuses any change that
  *     would leave a switched-on department with nobody (docs/departments.md).
+ *   - Families have chosen their children's clubs and the last day is over
+ *     (docs/school-architecture.md, "Families choose the clubs"): due today,
+ *     since every one of them waits to read which club their child is in.
  *
  * What only completes the set-up (Classes without subjects, the welcome
  * guide, book lists, settings) stays as a line on the overview's cards, so the
@@ -79,6 +82,8 @@ export type SetupFacts = {
   noCalendar: readonly { name: string; startsOn: string; current: boolean }[];
   /** The switched-on departments with one person in it today, in the school's order. */
   alone: readonly AloneInDepartment[];
+  /** The choice of clubs whose last day is over and whose places nobody has given yet. */
+  clubPlaces: { round: string; lastDay: string } | null;
 };
 
 /** How many names a card lists before "and 3 more". */
@@ -138,6 +143,11 @@ export function setupCopy(terms: Terms) {
       what: (a: AloneInDepartment) =>
         `${a.name} is the only one in ${a.department === "Office" ? "the Office" : a.department} who can sign in`,
       detail: "If they are away, its work waits. Put in a second person who can sign in.",
+    },
+    clubPlaces: {
+      what: "Give the clubs their places",
+      detail: (lastDay: string) => `Families chose until ${formatDate(lastDay)}. They read their child's club once you give the places.`,
+      action: "Give places",
     },
     // One or two words, as every button (the owner, 8 December 2026; #1387):
     // the card's own words already say which page it opens.
@@ -255,6 +265,18 @@ export function setupItems(slug: string, facts: SetupFacts, today: string, terms
       ...(l.kind === "class_teacher"
         ? { href: classTeachers, action: copy.openStaff }
         : { href: teaching, action: copy.openTeaching }),
+    });
+  }
+
+  if (facts.clubPlaces) {
+    items.push({
+      ...base,
+      key: `setup:club-places:${facts.clubPlaces.round}`,
+      what: copy.clubPlaces.what,
+      detail: copy.clubPlaces.detail(facts.clubPlaces.lastDay),
+      dueOn: today,
+      href: `/${slug}/admin/clubs/choices/places`,
+      action: copy.clubPlaces.action,
     });
   }
 

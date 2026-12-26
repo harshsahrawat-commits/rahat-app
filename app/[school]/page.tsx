@@ -39,7 +39,7 @@
  *     First "Find child", a search box with how many children the school has
  *     under it, opening the Students page's answer (lib/school/find-child-tile.ts;
  *     audit F-160, Harsh's choice (a) of 22 December 2026, with no tile that
- *     repeats a row of the side menu). Then up to eight tiles, numbers only: "58 of 60 staff paid for October 2026"
+ *     repeats a row of the side menu). Then up to nine tiles, numbers only: "58 of 60 staff paid for October 2026"
  *     (lib/pay/tile.ts; docs/pay.md; the owner's decision 3a of 15 November
  *     2026), and "Substitutions this month", "14 covers in November 2026, by 6
  *     teachers", with the way to each teacher's count (./cover/month-read.ts;
@@ -55,7 +55,8 @@
  *     "Fees", "₹38.2 lakh of ₹41 lakh paid of what has fallen due, 46
  *     families late", once the school keeps fees in Rahat
  *     (lib/fees/not-paid-read.ts; docs/fees.md, part 8; the fees plan's
- *     check 9).
+ *     check 9), and "House points", every house's points this year by name,
+ *     once a house has any (lib/school/house-points-tile.ts).
  * For whoever is in the Office department, "The office today" under that:
  *   each family's open message to the office and who is handling it,
  *   applications to decide, children joining in the next week, each opening
@@ -149,6 +150,8 @@ import { COVER_MONTH_WORDS, coverTileWords } from "./cover/month-copy";
 import { readCircularsTile } from "./circulars-tile-read";
 import { CIRCULARS_TILE_WORDS, circularsTileWords, type CircularsTile } from "@/lib/board-circulars/tile";
 import { DIRECT_SENDING_WORDS, directSendingTileWords, readDirectSendingTile, type DirectSendingTile } from "@/lib/memory/direct-sending";
+import { readHousePointsTile } from "@/lib/school/house-points-tile";
+import HousePointsTileCard from "./HousePointsTileCard";
 import { OFFICE_TODAY_WORDS, officeTodayLines } from "@/lib/school/office-today";
 import { readOfficeToday, type OfficeTodayTile } from "./office-today-read";
 import { HANDOVER_WORDS } from "@/lib/leaving/handover-package";
@@ -195,7 +198,7 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
   // responsibilities once nothing waits; the principal and the admin open
   // each Section's cards from its page under Classes.
   const issuesReportCards = !admin && !seesClasses(actor.role) && issuesCards(actor);
-  const [settings, kinds, schoolRow, waiting, information, notices, changes, hidesNews, calendarNews, me, habitsNotice, rahatDid, myAbsences, arranged, payTile, coversTile, leave, myDepartments, departmentsTile, rulesTile, attendanceTile, circularsTile, directSendingTile, officeToday, beforeLastDay, handovers, feesTile, childrenTile, busTurns] = await Promise.all([
+  const [settings, kinds, schoolRow, waiting, information, notices, changes, hidesNews, calendarNews, me, habitsNotice, rahatDid, myAbsences, arranged, payTile, coversTile, leave, myDepartments, departmentsTile, rulesTile, attendanceTile, circularsTile, directSendingTile, officeToday, beforeLastDay, handovers, feesTile, childrenTile, housePointsTile, busTurns] = await Promise.all([
     readSchoolSettings(supabase, schoolId),
     readResponsibilityKinds(supabase, schoolId),
     teacher ? supabase.from("schools").select("current_session_id").eq("id", schoolId).maybeSingle() : null,
@@ -276,6 +279,9 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
     // "Find child" for the principal and the admin: a search box that opens any child, with how many
     // children the school has (lib/school/find-child-tile.ts; F-160); null for everyone else.
     readChildrenTile(actor),
+    // Every house's points this year for the principal and the admin (lib/school/house-points-tile.ts);
+    // null for everyone else, and while no house has any.
+    readHousePointsTile(actor),
     // A bus the person is put on today or within a week, for "Your responsibilities": the way to Your bus.
     busTurnsSoon({ supabase, schoolId }, today),
   ]);
@@ -382,7 +388,7 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
       ) : null}
       {habitsNotice ? <HabitsNotice className="mt-6" slug={school} schoolId={schoolId} /> : null}
 
-      {childrenTile || attendanceTile || payTile || feesTile || coversTile || leave.tile || departmentsTile || rulesTile || circularsTile || directSendingTile ? (
+      {childrenTile || attendanceTile || payTile || feesTile || coversTile || leave.tile || departmentsTile || rulesTile || circularsTile || housePointsTile || directSendingTile ? (
         <section aria-labelledby="at-a-glance" className="mt-10">
           <h2 id="at-a-glance" className="font-heading font-semibold text-text text-[26px]">
             {words.glance.heading}
@@ -398,6 +404,7 @@ export default async function DashboardPage({ params }: { params: Promise<{ scho
             {departmentsTile ? <DepartmentsTileCard tile={departmentsTile} now={drawnAt} /> : null}
             {rulesTile ? <RulesTileCard tile={rulesTile} school={school} /> : null}
             {circularsTile ? <CircularsTileCard tile={circularsTile} school={school} /> : null}
+            {housePointsTile ? <HousePointsTileCard tile={housePointsTile} school={school} /> : null}
             {directSendingTile ? <DirectSendingTileCard tile={directSendingTile} school={school} /> : null}
           </ul>
         </section>
