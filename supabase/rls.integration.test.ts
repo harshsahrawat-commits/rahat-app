@@ -64,6 +64,7 @@ import { familyPackage, transferClockState, type PackageRow } from "../lib/leavi
 import { speaksFor } from "../lib/parent/details";
 import { dueByAsk } from "../lib/parent/confirmation";
 import { confirmationBox, sessionBegun } from "../app/[school]/students/confirmation";
+import { cardFinished, readAreas } from "../lib/progress-card/areas";
 import { claimLines, linesPaise } from "../lib/parent/fees";
 import { upiPayeeFrom } from "../lib/fees/upi";
 import { daysOver, familyReadsUntil } from "../lib/leaving/leaver-days";
@@ -22703,6 +22704,37 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect(
           (await client.query("select payload from events where action = 'progress_cards.shared' and entity_id = $1 order by created_at, id", [u.section])).rows,
         ).toEqual([{ payload: { term_id: u.term2, count: 1 } }, { payload: { term_id: u.term2, count: 1 } }]);
+      });
+    });
+
+    it("the progress card page counts as ready to share exactly the cards Share sends: each saved card of UKG-A reads back finished on the page only where the database finds it finished", async () => {
+      await inTx(async (as) => {
+        await as(null);
+        const u = await ukgA();
+        await switchOn();
+        const children = [u.aarav];
+        for (const name of ["Meera", "Kabir", "Riya", "Ishaan"]) {
+          const child = await insStudent(S1, name);
+          await admitAndPlace(child, u.section);
+          children.push(child);
+        }
+        const fiveAreas = Object.fromEntries(Object.entries(FULL).filter(([key]) => key !== "aesthetic"));
+        const plain = Object.fromEntries(Object.keys(FULL).map((k) => [k, { level: "beginner" }]));
+        // Aarav every area with remarks, Meera every area with none, Kabir five areas, Riya three, Ishaan none yet.
+        const cards = [FULL, plain, fiveAreas, AREAS, {}];
+        await as(TPRI);
+        for (const [i, child] of children.entries()) await write(child, u.term2, cards[i]);
+        const saved = (
+          await client.query<{ areas: unknown; db: boolean }>(
+            "select areas, progress_card_finished(areas) as db from progress_cards where term_id = $1 and shared_at is null",
+            [u.term2],
+          )
+        ).rows;
+        expect(saved).toHaveLength(5);
+        for (const r of saved) expect(cardFinished(readAreas(r.areas)), JSON.stringify(r.areas)).toBe(r.db);
+        const onThePage = saved.filter((r) => cardFinished(readAreas(r.areas))).length;
+        expect(onThePage).toBe(2);
+        expect(one(await client.query<{ n: number }>("select share_progress_cards($1, $2) as n", [u.section, u.term2])).n).toBe(onThePage);
       });
     });
 
