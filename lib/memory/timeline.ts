@@ -31,7 +31,11 @@ export type TimelineEvent = {
   day_filled_in?: boolean;
 };
 
-/** Said beside an admission whose day Rahat filled in, as "First admission" says it. */
+/**
+ * Said beside an admission whose day Rahat filled in. "First admission" puts
+ * " (filled in by Rahat)" after the day itself; a line here names no day field,
+ * so it says which part Rahat filled in.
+ */
 const DAY_FILLED_IN = " (day filled in by Rahat)";
 
 export type TimelineLine = {
