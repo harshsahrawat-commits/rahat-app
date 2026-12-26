@@ -274,15 +274,19 @@ describe("A worksheet that was put in Mrs Rao's folder and never written down, b
     expect(JSON.stringify(vi.mocked(console.error).mock.calls)).not.toContain("uploads/");
   });
 
-  it("waits for the next hour when the run has no time left to take it out", async () => {
-    let t = 0;
-    const late = dbAnswering({ ...nothingElse, documents_unrecorded_uploads: { data: lost, error: null } }, [], () => {
-      t += 10_000;
-    });
+  it("waits for the next hour when the run has no time left to look for it, or to take it out", async () => {
     // The Deleted list, the claim, the folder and this list each take ten seconds.
-    const counts = await runDocumentsClock(late.db, { now: () => t, stopBy: 40_000 });
-    expect(late.rpc).toHaveBeenCalledTimes(3);
-    expect(late.remove).not.toHaveBeenCalled();
-    expect(counts).toMatchObject({ neverKept: 0, calls: 4, callsFailed: 0 });
+    const run = async (stopBy: number) => {
+      let t = 0;
+      const late = dbAnswering({ ...nothingElse, documents_unrecorded_uploads: { data: lost, error: null } }, [], () => {
+        t += 10_000;
+      });
+      const counts = await runDocumentsClock(late.db, { now: () => t, stopBy });
+      expect(late.remove).not.toHaveBeenCalled();
+      expect(counts).toMatchObject({ neverKept: 0, callsFailed: 0 });
+      return late.rpc.mock.calls.map(([name]) => name);
+    };
+    expect(await run(30_000)).toEqual(["documents_purge_deleted", "documents_claim_unused_uploads"]);
+    expect(await run(40_000)).toEqual(["documents_purge_deleted", "documents_claim_unused_uploads", "documents_unrecorded_uploads"]);
   });
 });
