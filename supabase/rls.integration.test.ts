@@ -15353,6 +15353,46 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           });
         });
 
+        it("The school links a second sign-in to Kabir by mistake: that person reads no visit before answering, nor after saying he is not their child; one who confirms him reads it", async () => {
+          for (const [answer, reads] of [["denied", 0], ["confirmed", 1]] as const) {
+            await inTx(async (as) => {
+              await ready();
+              const other = (await rowOf<{ id: string }>("select id from guardians where school_id = $1 and user_id = $2", [S1, GPAR2])).id;
+              await client.query("insert into student_guardians (school_id, student_id, guardian_id, relation) values ($1, $2, $3, 'guardian')", [S1, s.stuPriA, other]);
+              await as(MED);
+              await visit(s.stuPriA, { outcome: "back_to_class" });
+              await as(GPAR2);
+              // The link is there, so only its state keeps the visit from this person.
+              expect((await rowOf<{ linked: boolean }>("select linked_to_child($1, $2) as linked", [S1, s.stuPriA])).linked).toBe(true);
+              expect(await familyReads(s.stuPriA), "not answered yet").toEqual([]);
+              if (answer === "denied") await client.query("select parent_deny_links($1)", [S1]);
+              else await client.query("select parent_confirm_child($1, $2)", [S1, s.stuPriA]);
+              await as(null);
+              expect(await rowOf("select denied_at is not null as denied, confirmed_at is not null as confirmed from student_guardians where student_id = $1 and guardian_id = $2", [s.stuPriA, other])).toEqual({ denied: answer === "denied", confirmed: answer === "confirmed" });
+              await as(GPAR2);
+              expect(await familyReads(s.stuPriA), answer).toHaveLength(reads);
+              await as(GPAR);
+              expect(await familyReads(s.stuPriA), "his mother").toHaveLength(1);
+            });
+          }
+        });
+
+        it("Sunrise School keeps families 30 days: Kabir's mother reads his visits on the 30th day after his last day, and none on the 31st (#1187)", async () => {
+          for (const [daysAgo, reads] of [[30, 1], [31, 0]] as const) {
+            await inTx(async (as) => {
+              await ready();
+              await client.query("insert into school_settings (school_id, key, value) values ($1, 'family_leaver_access_days', '30'::jsonb)", [S1]);
+              await as(MED);
+              await visit(s.stuPriA, { reason: "fever", outcome: "sent_home" });
+              await as(null);
+              await client.query(`update enrollments set valid_to = ${TODAY} - ${daysAgo}, status = 'withdrawn' where student_id = $1 and valid_to is null`, [s.stuPriA]);
+              await client.query(`update student_admissions set left_on = ${TODAY} - ${daysAgo}, leaving_reason = 'Moved city' where student_id = $1`, [s.stuPriA]);
+              await as(GPAR);
+              expect(await familyReads(s.stuPriA), `${daysAgo} days after`).toHaveLength(reads);
+            });
+          }
+        });
+
         it("Only 3-A's Class teacher of today is told: not one whose time ended yesterday though she still teaches Kabir, not one whose time begins tomorrow, not one who holds the school's own post of co-Class teacher, not an admin who is his Class teacher, not a nurse who is and wrote the visit herself", async () => {
           const visitOfKabir = async (as: (uid: string | null) => Promise<void>) => {
             await ready();

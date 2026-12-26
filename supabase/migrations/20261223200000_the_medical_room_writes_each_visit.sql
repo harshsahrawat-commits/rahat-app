@@ -181,7 +181,7 @@ comment on function public.staff_may_add_medical_visit(uuid) is
   'Whether the signed-in person may write a visit to the medical room for this child: only the medical room (schools_i_record_health(), never the admin; audit F-003), while he is on the roll and at the school. add_medical_visit() checks it and the Medical room page asks it; 20261223200000.';
 
 -- The age from which a child may keep a visit between him and the medical room,
--- one more setting of the school's; the others as 20261209183000 left them.
+-- one more setting of the school's; the others as 20261223140000 left them.
 create or replace function public.school_setting_is_valid(setting text, value jsonb)
   returns boolean
   language sql immutable set search_path = '' as $$
