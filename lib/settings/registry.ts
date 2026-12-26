@@ -71,6 +71,11 @@
  * (lib/calendar/ptm-times.ts). No default: until the admin sets them, a
  * parent-teacher meeting shows no times.
  *
+ * How finished homework comes back (migration 20261224180000; the owner, 22
+ * December 2026; docs/homework.md): "in_class" on paper, as every school
+ * starts, or "online_too", on paper or as photos and PDFs a family hands in
+ * through Rahat. Every family has the homework itself in Rahat either way.
+ *
  * Pure: no Supabase, no React, so the pages, the actions and the tests share it.
  */
 
@@ -105,6 +110,7 @@ export const SETTING_KEYS = [
   "private_visits_from_age",
   "progress_card_up_to",
   "ptm_times",
+  "homework_hand_in",
 ] as const;
 export type SettingKey = (typeof SETTING_KEYS)[number];
 
@@ -171,6 +177,10 @@ export type PtmTimes = { from: string; per_slot: number; minutes: number };
 export const PTM_PER_SLOT_RANGE = { min: 1, max: 100 } as const;
 export const PTM_MINUTES_RANGE = { min: 5, max: 240 } as const;
 
+/** How finished homework comes back: on paper in class, or through Rahat too. */
+export const HOMEWORK_HAND_IN = ["in_class", "online_too"] as const;
+export type HomeworkHandIn = (typeof HOMEWORK_HAND_IN)[number];
+
 /** Settings as the app uses them, defaults filled in. */
 export type SchoolSettings = {
   termForClass: ClassWord;
@@ -209,6 +219,8 @@ export type SchoolSettings = {
   progressCardUpTo: number;
   /** When each roll number's families come to a parent-teacher meeting; null until the admin sets it. */
   ptmTimes: PtmTimes | null;
+  /** How finished homework comes back. */
+  homeworkHandIn: HomeworkHandIn;
 };
 
 export const DEFAULT_SETTINGS: SchoolSettings = {
@@ -231,6 +243,7 @@ export const DEFAULT_SETTINGS: SchoolSettings = {
   privateVisitsFromAge: null,
   progressCardUpTo: 0,
   ptmTimes: null,
+  homeworkHandIn: "in_class",
 };
 
 function isWholePercent(value: unknown): value is number {
@@ -351,6 +364,8 @@ export function isValidSettingValue(key: string, value: unknown): boolean {
       return (EARLY_COLLECTION as readonly unknown[]).includes(value);
     case "ptm_times":
       return isPtmTimes(value);
+    case "homework_hand_in":
+      return (HOMEWORK_HAND_IN as readonly unknown[]).includes(value);
     default:
       return false;
   }
@@ -387,6 +402,7 @@ export function settingsFromRows(
     else if (key === "private_visits_from_age") out.privateVisitsFromAge = value as number;
     else if (key === "progress_card_up_to") out.progressCardUpTo = value as number;
     else if (key === "ptm_times") out.ptmTimes = value as PtmTimes;
+    else if (key === "homework_hand_in") out.homeworkHandIn = value as HomeworkHandIn;
   }
   return out;
 }

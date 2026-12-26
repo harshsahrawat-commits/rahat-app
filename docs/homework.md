@@ -2,7 +2,7 @@
 purpose: Homework as built. A teacher sets a class homework with the day it is due and up to five worksheets or photos, and every family of the class has one notification for it and reads it on their child's page. The tables and functions, who sets, changes, deletes, marks and reads what, how long it shows, the screens, and what is not built
 read_when: Changing the homework, homework_files or homework_not_done tables, set_homework(), change_homework(), delete_homework(), mark_homework_not_done(), homework_class(), groups_i_set_homework(), parent_child_homework(), child_homework(), homework_file(), who sets or reads homework, a homework notification or Clear all, the Homework page or its side-menu row, the Homework part of a child's page or of Your Class, or the homework endpoints
 kind: living
-verified: 2026-12-26 at 27476cc
+verified: 2026-12-26 at 0ebb44ad
 ---
 # Homework
 
@@ -35,7 +35,7 @@ screens say the same thing earlier and in words.
 | **Who changes or deletes it:** any teacher of the class today, its substitute today, and the admin. So homework stays with the class when a teacher leaves, and the next teacher takes it over. | `homework_to_change()` |
 | **A change is marked** ("Changed on 5 January"), and families read the new words at once. The worksheets stay as they are unless the change names a new list of them; an empty list takes them all off. A piece somebody changed since the page opened is refused, so a corrected page number does not take back a new day a colleague gave it, unless the piece says already what is sent (a Save whose answer was lost). The look comes just before the change, not with it, so two saves in the same moment can still pass each other (#1860). | `change_homework()`, `changed_at`; the refusal is `changeHomework()`'s (`app/actions/homework.ts`) |
 | **Delete asks first,** then takes the piece off every page. Its row stays, read by nobody signed in. | `delete_homework()` |
-| **"Not done"** is the teacher's own tap beside a child, from the due day on, by whoever could change the piece. Rahat never marks a child by itself. A second tap takes it back. Moving the due day to a later one takes every mark off, since the homework is no longer due. | `mark_homework_not_done()` |
+| **"Not done"** is the teacher's own tap beside a child, from the due day on, by whoever could change the piece. Rahat never marks a child by itself. A second tap takes it back. Moving the due day to a later one takes every mark off, since the homework is no longer due; a new photo or PDF his family hands in through Rahat takes his own off, since there is new work to look at. | `mark_homework_not_done()`, `change_homework()`, `hand_in_homework()` |
 | **Worksheets and photos:** up to five, each a PDF, JPEG or PNG of up to 10 MB, uploaded by the person who puts it on, so never a document Rahat printed. | `homework_keep_files()`, `lib/documents/signing/family-file-rules.ts` |
 
 ## Who reads it
@@ -110,7 +110,10 @@ worksheet's bytes 30 days after it was taken off or its piece was deleted
   (`homework_files`, `homework_file()`), and the screens come next.
 - The teacher's tap "Not done" beside a child: the database keeps a mark and
   the pages that would show one are ready, and the tap itself comes next.
-- Handing homework in through Rahat, or marking it.
+- Handing finished homework in through Rahat, where a school takes it online
+  too: the database keeps it (`homework_hand_in`, `hand_in_homework()`,
+  migration 20261224180000) and the screens come next.
+- Marking homework.
 - Asking Rahat about homework in the bar, beyond opening the page ("open
   homework").
 - A stop for Classes 1 and 2, for which the national School Bag Policy 2020

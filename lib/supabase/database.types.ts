@@ -8610,6 +8610,116 @@ export type Database = {
           },
         ]
       }
+      homework_handed_in: {
+        Row: {
+          changed_at: string | null
+          handed_in_at: string
+          handed_in_by: string | null
+          homework_id: string
+          school_id: string
+          student_id: string
+        }
+        Insert: {
+          changed_at?: string | null
+          handed_in_at?: string
+          handed_in_by?: string | null
+          homework_id: string
+          school_id: string
+          student_id: string
+        }
+        Update: {
+          changed_at?: string | null
+          handed_in_at?: string
+          handed_in_by?: string | null
+          homework_id?: string
+          school_id?: string
+          student_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "homework_handed_in_homework_id_school_id_fkey"
+            columns: ["homework_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "homework"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "homework_handed_in_student_id_school_id_fkey"
+            columns: ["student_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id", "school_id"]
+          },
+        ]
+      }
+      homework_handed_in_files: {
+        Row: {
+          added_at: string
+          content_type: string
+          file_id: string
+          homework_id: string
+          id: string
+          name: string
+          position: number
+          removed_at: string | null
+          school_id: string
+          student_id: string
+        }
+        Insert: {
+          added_at?: string
+          content_type: string
+          file_id: string
+          homework_id: string
+          id?: string
+          name: string
+          position: number
+          removed_at?: string | null
+          school_id: string
+          student_id: string
+        }
+        Update: {
+          added_at?: string
+          content_type?: string
+          file_id?: string
+          homework_id?: string
+          id?: string
+          name?: string
+          position?: number
+          removed_at?: string | null
+          school_id?: string
+          student_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "homework_handed_in_files_file_id_school_id_fkey"
+            columns: ["file_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "files"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "homework_handed_in_files_homework_id_school_id_fkey"
+            columns: ["homework_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "homework"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "homework_handed_in_files_homework_id_student_id_fkey"
+            columns: ["homework_id", "student_id"]
+            isOneToOne: false
+            referencedRelation: "homework_handed_in"
+            referencedColumns: ["homework_id", "student_id"]
+          },
+          {
+            foreignKeyName: "homework_handed_in_files_student_id_school_id_fkey"
+            columns: ["student_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id", "school_id"]
+          },
+        ]
+      }
       homework_not_done: {
         Row: {
           homework_id: string
@@ -17831,6 +17941,16 @@ export type Database = {
           storage_path: string
         }[]
       }
+      child_handed_in: {
+        Args: { stu: string }
+        Returns: {
+          // Kept by hand as nullable: work handed in once carries none.
+          changed_at: string | null
+          files: Json
+          handed_in_at: string
+          homework_id: string
+        }[]
+      }
       child_homework: {
         Args: { stu: string }
         Returns: {
@@ -19023,6 +19143,7 @@ export type Database = {
       }
       // Called only inside the habits functions (no grant to anyone).
       habits_window: { Args: { p_night: string; p_school: string; p_user: string }; Returns: string[] }
+      hand_in_homework: { Args: { p_files: string[]; p_homework: string; p_shown: string[]; p_student: string }; Returns: boolean }
       hand_on_admin_account: {
         Args: { p_email: string; p_name: string; p_school: string; p_staff: string }
         Returns: Json
@@ -19128,6 +19249,16 @@ export type Database = {
           student_id: string
         }[]
       }
+      homework_class_handed_in: {
+        Args: { p_homework: string }
+        Returns: {
+          // Kept by hand as nullable: work handed in once carries none.
+          changed_at: string | null
+          files: Json
+          handed_in_at: string
+          student_id: string
+        }[]
+      }
       homework_due_day_open: { Args: { p_day: string; p_group: string }; Returns: boolean }
       homework_file: {
         Args: { p_file: string; p_student?: string }
@@ -19155,12 +19286,31 @@ export type Database = {
           teaching_group_id: string
         }[]
       }
+      homework_handed_in_file: {
+        Args: { p_file: string; p_student?: string }
+        Returns: {
+          content_type: string
+          original_name: string
+          storage_path: string
+        }[]
+      }
+      // Called only inside the three reads of handed-in work (no grant to anyone).
+      homework_handed_in_of: {
+        Args: { p_homework: string; p_student: string }
+        Returns: {
+          changed_at: string | null
+          files: Json
+          handed_in_at: string
+        }[]
+      }
       // Called only inside set_homework() and change_homework() (no grant to anyone).
       homework_has_children: { Args: { p_day: string; p_group: string }; Returns: boolean }
       // Called only inside mark_homework_not_done(), homework_class() and homework_for_child() (no grant to anyone).
       homework_is_childs: { Args: { p_due_on: string; p_group: string; p_school: string; p_student: string }; Returns: boolean }
       // Called only inside set_homework() and change_homework() (no grant to anyone).
       homework_keep_files: { Args: { p_files: string[]; p_homework: string; p_school: string }; Returns: boolean }
+      // Called only inside the homework functions (no grant to anyone).
+      homework_online: { Args: { p_school: string }; Returns: boolean }
       // Called only inside change_homework(), delete_homework() and mark_homework_not_done() (no grant to anyone).
       homework_to_change: {
         Args: { p_homework: string }
@@ -20555,6 +20705,17 @@ export type Database = {
           name: string
           note: string | null
           post: string | null
+        }[]
+      }
+      parent_child_handed_in: {
+        Args: { stu: string }
+        Returns: {
+          can_hand_in: boolean
+          // Kept by hand as nullable, as is handed_in_at: most pieces were not handed in through Rahat.
+          changed_at: string | null
+          files: Json
+          handed_in_at: string | null
+          homework_id: string
         }[]
       }
       parent_child_homework: {

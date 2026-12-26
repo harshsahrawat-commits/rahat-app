@@ -642,6 +642,9 @@ A family's "90 days" in the rows below are the school's own number of days after
 | homework | set_by | staff | kept | Homework she set stays with its class, and its next teacher changes or deletes it (20261223110000). |  |
 | homework | changed_by | staff | kept | A record of who did it, kept with their name. |  |
 | homework | deleted_by | staff | kept | A record of who did it, kept with their name. |  |
+| homework_handed_in | student_id | child | kept | Finished work his family handed in through Rahat is kept; nothing more can be handed in for him after his last day (20261224180000). | `hand_in_homework()` |
+| homework_handed_in | handed_in_by | account | kept | A record of who did it, kept with their name. |  |
+| homework_handed_in_files | student_id | child | kept | The photos and PDFs of that work, kept with it until 30 days after the family replaced them or the homework was deleted. | `documents_file_in_use()` |
 | homework_not_done | student_id | child | kept | That a piece was not done stays with it; his family reads it for as long as it reads his homework, the last 30 days before his last day. | `homework_for_child()` |
 | homework_not_done | marked_by | staff | kept | A record of who did it, kept with their name. |  |
 | house_points | given_by | staff | kept | A record of who did it, kept with their name. |  |

@@ -12,7 +12,7 @@ import {
 } from "./registry";
 
 describe("the settings registry", () => {
-  it("has the three settings step 3 builds, the Rahat bar's quiet hours, requests' two, substitution's three, late work's step, the notice period's three, a family's days after their child leaves (#1187), a long leave's plan, who may collect a child early, private visits to the medical room and the parent-teacher meeting times (audit F-286)", () => {
+  it("has the three settings step 3 builds, the Rahat bar's quiet hours, requests' two, substitution's three, late work's step, the notice period's three, a family's days after their child leaves (#1187), a long leave's plan, who may collect a child early, private visits to the medical room, the parent-teacher meeting times (audit F-286) and how homework comes back", () => {
     expect(SETTING_KEYS).toEqual([
       "term_for_class",
       "term_for_section",
@@ -33,6 +33,7 @@ describe("the settings registry", () => {
       "private_visits_from_age",
       "progress_card_up_to",
       "ptm_times",
+      "homework_hand_in",
     ]);
   });
 
@@ -41,7 +42,7 @@ describe("the settings registry", () => {
     expect(SECTION_WORDS).toEqual(["Section", "Division"]);
   });
 
-  it("defaults to Rahat's words, to no pass mark, to quiet hours from 9 pm to 6 am, to parents writing to any member of staff, to answers kept 36 hours, and to a substitute suggested twice a day at most, never the principal, those who know the class first, to late work moving up a step each school day, and to 30 days' notice from staff and from families, two days for a leaver and 90 for a family whose child has left (#1187), and to a plan for a leave of 15 days or more, to early collection off until the school names who may collect, to a family told of every visit to the medical room, to a progress card, once switched on, from Nursery to UKG, and to no parent-teacher meeting times until the admin sets them", () => {
+  it("defaults to Rahat's words, to no pass mark, to quiet hours from 9 pm to 6 am, to parents writing to any member of staff, to answers kept 36 hours, and to a substitute suggested twice a day at most, never the principal, those who know the class first, to late work moving up a step each school day, and to 30 days' notice from staff and from families, two days for a leaver and 90 for a family whose child has left (#1187), and to a plan for a leave of 15 days or more, to early collection off until the school names who may collect, to a family told of every visit to the medical room, to a progress card, once switched on, from Nursery to UKG, to no parent-teacher meeting times until the admin sets them, and to finished homework handed in on paper in class", () => {
     expect(DEFAULT_SETTINGS).toEqual({
       termForClass: "Class",
       termForSection: "Section",
@@ -62,6 +63,7 @@ describe("the settings registry", () => {
       privateVisitsFromAge: null,
       progressCardUpTo: 0,
       ptmTimes: null,
+      homeworkHandIn: "in_class",
     });
   });
 });
@@ -172,6 +174,13 @@ describe("isValidSettingValue (the same rule as school_setting_is_valid)", () =>
     }
   });
 
+  it("accepts how homework comes back only as one of its two words", () => {
+    for (const v of ["in_class", "online_too"]) expect(isValidSettingValue("homework_hand_in", v)).toBe(true);
+    for (const v of ["online", "On paper", "", null, true, ["online_too"]]) {
+      expect(isValidSettingValue("homework_hand_in", v), JSON.stringify(v)).toBe(false);
+    }
+  });
+
   it("accepts the standing-answer hours only as a whole number from 0 to 168", () => {
     for (const v of [0, 1, 36, 168]) expect(isValidSettingValue("standing_answer_hours", v)).toBe(true);
     for (const v of [-1, 169, 36.5, "36", null, Number.NaN]) {
@@ -279,6 +288,7 @@ describe("settingsFromRows", () => {
         { key: "private_visits_from_age", value: 13 },
         { key: "progress_card_up_to", value: 2 },
         { key: "ptm_times", value: { from: "09:00", per_slot: 15, minutes: 60 } },
+        { key: "homework_hand_in", value: "online_too" },
       ]),
     ).toEqual({
       termForClass: "Grade",
@@ -300,6 +310,7 @@ describe("settingsFromRows", () => {
       privateVisitsFromAge: 13,
       progressCardUpTo: 2,
       ptmTimes: { from: "09:00", per_slot: 15, minutes: 60 },
+      homeworkHandIn: "online_too",
     });
   });
 
