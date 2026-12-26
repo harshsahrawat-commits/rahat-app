@@ -364,6 +364,17 @@ export function staffCopy(t: Terms) {
       approving: "Approving…",
       approved: (name: string) => `Added ${name}. You can now put staff on it.`,
       neverProposed: "Rahat never suggests School set-up or managing staff: those stay with the Admin.",
+      /**
+       * A kind's own notice days (Harsh, 5 December 2026, audit F-153: "This
+       * number can be the same for every employee of the school or even might
+       * vary"). Empty is the school's notice, on School set-up.
+       */
+      noticeLabel: "Notice period",
+      noticeHint:
+        "Days' notice someone on this kind gives before their last day. A whole number from 0 to 180. Leave it empty for the school's notice, set in School set-up.",
+      noticeSuffix: "days",
+      /** The kind's card, when it has notice days of its own. */
+      noticeMark: (n: number) => (n === 0 ? "No notice" : n === 1 ? "1 day's notice" : `${n} days' notice`),
     },
 
     /** Who is Class teacher of each Section (docs/school-architecture.md, part 7). */
@@ -523,6 +534,7 @@ export function staffCopy(t: Terms) {
       descriptionRequired: "Say in a sentence or two what this person does.",
       descriptionTooLong: `Keep the description under ${FIELD_LIMITS.kindDescription} characters.`,
       codesInvalid: "One of those isn't something a kind can do.",
+      kindNoticeDays: "A kind's notice is a whole number of days from 0 to 180. Leave it empty for the school's notice.",
       /** Keeping fees or transport reads every child's, so a kind that reaches only its own children cannot (Permission.everyChild). */
       needsEveryChild: (sentence: string) =>
         `"${sentence}" is for a kind that reaches every child. Choose "Every child in the school", or untick it.`,

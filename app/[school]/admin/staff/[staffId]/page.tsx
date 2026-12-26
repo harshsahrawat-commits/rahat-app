@@ -13,6 +13,7 @@ import { readSessions } from "../../structure-reads";
 import { staffCopy } from "../copy";
 import { readOpenNotices, readResponsibilityKinds } from "../read";
 import { todayInIndia } from "@/lib/attendance/register";
+import { kindNoticeDays } from "@/lib/leaving/notice";
 import { readRolesContext } from "../roles-read";
 import type { KindOption, DesignationOption, StaffView } from "../StaffManager";
 import { doesLine, readStaffWork } from "../work-read";
@@ -67,7 +68,7 @@ export default async function PersonPage({ params }: { params: Promise<{ school:
       .eq("id", staffId)
       .eq("school_id", found.id)
       .maybeSingle(),
-    supabase.from("staff_kinds").select("id, name, built_in_key, no_sign_in, status").eq("school_id", found.id).order("name"),
+    supabase.from("staff_kinds").select("id, name, built_in_key, no_sign_in, status, notice_days").eq("school_id", found.id).order("name"),
     supabase
       .from("staff_designations")
       .select("id, name, kind_id, archived_at")
@@ -201,7 +202,7 @@ export default async function PersonPage({ params }: { params: Promise<{ school:
         school={found.slug}
         terms={terms}
         person={view}
-        noticeRule={{ days: settings.staffNoticeDays, today }}
+        noticeRule={{ days: settings.staffNoticeDays, byKind: kindNoticeDays(kinds.map((k) => ({ id: k.id, noticeDays: k.notice_days }))), today }}
         kinds={kindOptions}
         designations={designationOptions}
         kindKey={kind?.built_in_key ?? null}
