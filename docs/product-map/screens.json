@@ -15510,25 +15510,31 @@
      "label": "\u2190 Clubs, houses and teams",
      "to": "/[school]/admin/clubs",
      "when": "the admin",
-     "at": "app/[school]/clubs/[studentGroupId]/page.tsx:68"
+     "at": "app/[school]/clubs/[studentGroupId]/page.tsx:71"
+    },
+    {
+     "label": "Write notice",
+     "to": "/[school]/notices/new",
+     "when": "whoever may write to its families: its teacher in charge with 'Send notices to parents', the admin, the principal and the office, while a child is in it today",
+     "at": "app/[school]/clubs/[studentGroupId]/page.tsx:86"
     },
     {
      "label": "A child's name",
      "to": "/[school]/students/[studentId]",
      "when": null,
-     "at": "app/[school]/clubs/[studentGroupId]/page.tsx:129"
+     "at": "app/[school]/clubs/[studentGroupId]/page.tsx:139"
     },
     {
      "label": "Choose children",
      "to": "/[school]/clubs/[studentGroupId]/children",
      "when": "a club or a team that runs, for the admin and whoever is in charge of it",
-     "at": "app/[school]/clubs/[studentGroupId]/page.tsx:100"
+     "at": "app/[school]/clubs/[studentGroupId]/page.tsx:110"
     },
     {
      "label": "Give houses",
      "to": "/[school]/admin/clubs/houses",
      "when": "a house, for the admin",
-     "at": "app/[school]/clubs/[studentGroupId]/page.tsx:95"
+     "at": "app/[school]/clubs/[studentGroupId]/page.tsx:105"
     }
    ],
    "access": [
@@ -15552,7 +15558,7 @@
      ],
      "result": "opens",
      "note": "Every member of staff opens it, as they may see who is in which Section. Only the admin and whoever is in charge today have Add and Remove. An address that is not one of this school's groups is 'not found'.",
-     "at": "app/[school]/clubs/[studentGroupId]/page.tsx:56",
+     "at": "app/[school]/clubs/[studentGroupId]/page.tsx:59",
      "text": "const actor = await staffForPage(school);"
     },
     {
@@ -15566,7 +15572,7 @@
      ],
      "result": "not-found",
      "note": "When the address is not one of this school's houses, clubs or teams: 'This page doesn't exist.' beside the side menu",
-     "at": "app/[school]/clubs/[studentGroupId]/page.tsx:59",
+     "at": "app/[school]/clubs/[studentGroupId]/page.tsx:62",
      "text": "if (!group) notFound();"
     },
     {
@@ -19807,8 +19813,8 @@
    "purpose": "Lets a member of staff write one notice to a group Rahat records that they may write to, see how many it reaches today, and send it. A notice is never edited once sent.",
    "shows": [
     "'Notices' (back), the heading 'Write notice', and 'Write it once, for everyone you choose. Once it's sent it can't be changed, only withdrawn.' (after 'Withdraw & edit': 'This is the notice you withdrew. Correct it, then send it again.')",
-    "'Who is it for?': the person's choices under 'Parents' ('Parents of the whole school', 'Parents of some Classes', 'Parents of a Section', 'Parents of a teaching group', 'One child's parents') and 'Staff' ('All staff', 'Teachers of some Classes', 'Teachers of a subject', 'A department'), only those their work gives them (a department for the admin and the principal, and their own for its head), in the school's own words for Class and Section",
-    "Then the second question: 'Which Classes?' (ticks), 'Which Section?', 'Which teaching group?', 'Which subject?', 'Which department?' ('Everyone in it today.') (menus), or 'Find the child' (type two letters of the name or the admission number; up to 20 children within reach, each with their Section)",
+    "'Who is it for?': the person's choices under 'Parents' ('Parents of the whole school', 'Parents of some Classes', 'Parents of a Section', 'Parents of a teaching group', 'Parents of a house, club or team', 'One child's parents') and 'Staff' ('All staff', 'Teachers of some Classes', 'Teachers of a subject', 'A department'), only those their work gives them (a department for the admin and the principal, and their own for its head), in the school's own words for Class and Section",
+    "Then the second question: 'Which Classes?' (ticks), 'Which Section?', 'Which teaching group?', 'Which one?' ('The parents of the children in it today.') for a house, club or team, already chosen when the form was opened from its own page, 'Which subject?', 'Which department?' ('Everyone in it today.') (menus), or 'Find the child' (type two letters of the name or the admission number; up to 20 children within reach, each with their Section)",
     "'Reaches 34 families today.' (or '12 members of staff'), with '2 of them have no parent on Rahat yet, so they won't see it until they sign in.'; 'Counting who it reaches\u2026' while counting, and 'Nobody is in this group today.'",
     "'Title', 'The notice', 'Deadline' (optional), 'Days needed' once there is a deadline, and 'Urgent', with where it will land: 'It goes to their \"For your information\"\u2026', '\u2026their \"Waiting for you\"\u2026', or '\u2026top of their \"Waiting for you\", marked Urgent\u2026'",
     "On a server where voice is on (Sarvam's key is set), above 'The notice': 'Speak', which listens until 'Stop listening' and adds what is said at the end of the notice's words, as on a remark; Send waits for words still being written down",
@@ -19824,25 +19830,25 @@
      "label": "Send now",
      "does": "Sends the notice to everyone in the group today, once even if pressed twice (the form's own key), and decides how urgent it is from the Urgent tick and the deadline",
      "calls": "app/actions/notices.sendNotice",
-     "at": "app/[school]/notices/new/NoticeForm.tsx:297"
+     "at": "app/[school]/notices/new/NoticeForm.tsx:307"
     },
     {
      "label": "Speak / Stop listening",
      "does": "Listens through the microphone and sends each piece said between pauses to the speech route, which has Sarvam write it down; the words are added at the end of the box for the teacher to read and change, and nothing is saved until she saves. Starting it stops any other microphone listening on the page",
      "calls": "POST /api/speech",
-     "at": "app/[school]/notices/new/NoticeForm.tsx:430"
+     "at": "app/[school]/notices/new/NoticeForm.tsx:440"
     },
     {
      "label": "Find the child (typing)",
      "does": "Looks for children within the person's reach by name or admission number",
      "calls": "app/api/notices/children",
-     "at": "app/[school]/notices/new/NoticeForm.tsx:824"
+     "at": "app/[school]/notices/new/NoticeForm.tsx:834"
     },
     {
      "label": "Who it reaches (as the choice changes)",
      "does": "Counts the families or staff the choice reaches today, before Send",
      "calls": "app/api/notices/reach",
-     "at": "app/[school]/notices/new/NoticeForm.tsx:209"
+     "at": "app/[school]/notices/new/NoticeForm.tsx:219"
     }
    ],
    "leadsTo": [
@@ -19850,26 +19856,26 @@
      "label": "Notices (back)",
      "to": "/[school]/notices",
      "when": null,
-     "at": "app/[school]/notices/new/page.tsx:99"
+     "at": "app/[school]/notices/new/page.tsx:100"
     },
     {
      "label": "Cancel",
      "to": "/[school]/notices",
      "when": null,
-     "at": "app/[school]/notices/new/NoticeForm.tsx:633"
+     "at": "app/[school]/notices/new/NoticeForm.tsx:643"
     },
     {
      "label": "Send now",
      "to": "/[school]/notices/[noticeId]",
      "when": "Once the notice is sent",
-     "at": "app/[school]/notices/new/NoticeForm.tsx:299",
+     "at": "app/[school]/notices/new/NoticeForm.tsx:309",
      "toNote": "/[school]/notices/<the new notice>?sent=<how many it reached>"
     },
     {
      "label": "Ask family",
      "to": "/[school]/messages/new",
      "when": "One child chosen whose parent is on Rahat",
-     "at": "app/[school]/notices/new/NoticeForm.tsx:714",
+     "at": "app/[school]/notices/new/NoticeForm.tsx:724",
      "toNote": "/[school]/messages/new?child=<the child>&from=notice, with the words typed so far"
     },
     {
@@ -19927,8 +19933,8 @@
       "office"
      ],
      "result": "opens",
-     "note": "Whoever may write a notice to anyone (notice_audiences(), migration 20261029180000): the admin (the whole school's parents and all staff, since #1051), and by default the Principal kind (the whole school's parents and all staff), the office (the whole school's parents) and a teacher (the parents of their teaching groups, and of their Section as its Class teacher). A teacher with no group, Section or responsibility today is refused like the row below",
-     "at": "app/[school]/notices/new/page.tsx:59",
+     "note": "Whoever may write a notice to anyone (notice_audiences(), migration 20261029180000): the admin (the whole school's parents and all staff, since #1051), and by default the Principal kind (the whole school's parents and all staff), the office (the whole school's parents) and a teacher (the parents of their teaching groups, of their Section as its Class teacher, and of a house, club or team they are in charge of). A teacher with no group, Section or responsibility today is refused like the row below",
+     "at": "app/[school]/notices/new/page.tsx:60",
      "text": "if (kinds.length === 0) {"
     },
     {
@@ -19938,7 +19944,7 @@
      ],
      "result": "refused",
      "note": "Unless the admin gives their kind 'Send notices to parents', or a responsibility lets them write to staff (in-charge, head of department, subject coordinator): 'This page is for the staff who send notices.' and who they are signed in as, with 'Home', beside the side menu (#228)",
-     "at": "app/[school]/notices/new/page.tsx:61",
+     "at": "app/[school]/notices/new/page.tsx:62",
      "text": "return <RefusalView words={refusalWords({ why: \"notice_senders_only\" }, who)} />;"
     }
    ],
@@ -19959,7 +19965,7 @@
     "'How it's going': 'Urgent', 'Needs them' or 'For information'; 'Sent to 34 families.'; '2 of them have no parent on Rahat yet, so they can't see it yet.'; '30 of 34 done.' when there is a deadline; and 'Rahat doesn't show who has read a notice.'",
     "For the sender, while it stands: 'Withdraw' and 'Withdraw & edit', each asking once before anything happens. A colleague who took it over after its sender's last day, or the admin (L7a), gets 'Withdraw' alone, which returns them to Notices; a reminder they or she sent reads 'The families who hadn't done it were reminded on \u2026'",
     "For the sender of a notice to staff with a deadline not yet done by everyone (requests, R10): 'Remind staff (5)', asking once ('Remind the 5 who haven't done it yet? It comes back into their \"Waiting for you\" and their bell today. You can remind them once, and Rahat won't show you who they are.', 'Not now', 'Remind them'), never naming them; once pressed, 'You reminded everyone who hadn't done it on 12 November 2026.' under the counts",
-    "For a notice to parents with a deadline (requests, R10; decisions 11 and 19), to its sender, the principal and the admin: under the text, 'Families who haven't done it' with '4 families haven't done it yet.', each child by name, headed by Section ('3-A \u00b7 2 families') when it reached several, 'No parent on Rahat yet' beside a family with none, and, for the sender, 'Message family'; once all have, 'Every family it reached has done it.'; and 'Rahat shows who hasn't done a notice to families so you can follow up. Notices to staff show counts only.'",
+    "For a notice to parents with a deadline (requests, R10; decisions 11 and 19), to its sender, the principal and the admin: under the text, 'Families who haven't done it' with '4 families haven't done it yet.', each child by name, headed by Section ('3-A \u00b7 2 families') when it reached several, 'No parent on Rahat yet' beside a family with none, and, for the sender, 'Message family' (on a notice to a house, club or team, only beside a child whose family the sender may write to in any case, as its Class teacher, a teacher of a group or the office); once all have, 'Every family it reached has done it.'; and 'Rahat shows who hasn't done a notice to families so you can follow up. Notices to staff show counts only.'",
     "For its sender, while some of those families have a parent on Rahat: 'Remind families (4)', asking once ('Remind the 4 families who haven't done it yet? It comes back into their \"Waiting for you\" and their bell today. You can remind them once.', adding '2 more families have no parent on Rahat yet, so they won't see it.' when so); once pressed, 'You reminded the families who hadn't done it on 12 November 2026.'",
     "The side menu, where 'Notices' is marked as the current place",
     "For a member of staff it reached: 'Home' (back), the title, 'From Ritu Sharma, to All staff \u00b7 29 October 2026 at 4:10 pm', the deadline, and the text; beside it 'Urgent', 'Needs you' or 'For information', and, while it stands, 'Done' with 'Press Done once you've done what it asks. It then leaves your list.' for a notice with a deadline (nothing to press without one, or on one for information); once pressed, 'You marked it done on 30 October 2026.'",
@@ -20008,19 +20014,19 @@
      "label": "Notices (back)",
      "to": "/[school]/notices",
      "when": null,
-     "at": "app/[school]/notices/[noticeId]/page.tsx:158"
+     "at": "app/[school]/notices/[noticeId]/page.tsx:160"
     },
     {
      "label": "Notices to 4-A's families (back)",
      "to": "/[school]/classes/sections/[sectionId]/notices",
      "when": "The principal or the admin, opened from a Section's notices in Classes",
-     "at": "app/[school]/notices/[noticeId]/page.tsx:158"
+     "at": "app/[school]/notices/[noticeId]/page.tsx:160"
     },
     {
      "label": "Home (back)",
      "to": "/[school]",
      "when": "A member of staff it reached, or any member of staff for a notice to the whole school's parents",
-     "at": "app/[school]/notices/[noticeId]/page.tsx:409"
+     "at": "app/[school]/notices/[noticeId]/page.tsx:411"
     },
     {
      "label": "Withdraw",
@@ -20039,7 +20045,7 @@
      "label": "Reply (spoken as Reply to Ritu Sharma)",
      "to": "/[school]/messages/new",
      "when": "A member of staff a notice from another member of staff reached, while it stands (requests, R10)",
-     "at": "app/[school]/notices/[noticeId]/page.tsx:370",
+     "at": "app/[school]/notices/[noticeId]/page.tsx:372",
      "toNote": "/[school]/messages/new?notice=<the notice>"
     },
     {
@@ -25499,7 +25505,7 @@
     "The box 'Your Mathematics remark about Aarav' (or '\u2026 about Aarav as a whole'), with 'Strengths, what to work on, and how home can help.', '312 of 2,000 characters', 'Your unsaved words are back in the box. Save to keep them.' when it opens with words she left there unsaved,; above the box, when words she left unsaved are for a remark shared since or no longer hers to change, 'These words weren't saved before their remark was shared or stopped being yours to change, so they are not in it. Copy them if you still need them.' with the words and 'Done' (#1647); and 'You can change it until the Class teacher shares the meeting's remarks.'; 'Save', which writes a new remark or changes the one open, and 'Delete' for a remark already written, which asks 'You are about to delete this remark. It hasn't been shared, so nobody else will see it again. Do you still want to delete it?' with Cancel and Delete first",
     "On a server where voice is on (Sarvam's key is set), above the box: 'Speak', which listens ('Listening. What you say is added at the end of the box.') until 'Stop listening'; 'Writing down what you said\u2026' while the last words are on their way; Save then says 'Your last words are still being written down. Try again once they are in the box.' instead of saving; a full box stops it with 'The box is full, so Rahat stopped listening.'",
     "Refusals beside the box: 'Write the remark first.', 'A remark never says where a child stands in the class. Reword \"first in the class\".' and the like",
-    "'About Aarav' with 'To jog your memory: the child compared only with themselves, never with other children.': 'Results' by year and subject ('In the subjects you teach this child.' for a subject teacher; every subject for the Class teacher, the principal and the counsellor), each test's mark or 'Absent' and its day, or 'No published results yet.'; 'Attendance this year': 'Present 112 days, away 6 days, on leave 2 days.' with 'Away 12 Aug 2026 to 16 Aug 2026 (4 school days)' for three or more days away in a row (for staff who see the register); 'What you wrote before', each shared remark of hers with the day she wrote it and the day it was shared, 'Written 10 Dec 2026, English \u00b7 Shared 20 Dec 2026', the latest meeting first and one meeting's remarks in the order written (audit F-267), or 'Nothing of yours has been shared about this child yet.'; 'Your notes' with 'Only you see these.': the person's own notes and promises about the child that are still true, newest first, each with 'Noted Thursday, 29 October 2026' (and 'Promise, by \u2026' for a promise), or 'You haven't written any notes about Aarav.'; never the notes on the child's record (the memory plan, Q4); and, for the child's Class teacher, the principal and the admin only, 'Brothers and sisters': 'Riya Sharma, 6-B' by name and Class today, and one who has left with the last day and the reason the office recorded, 'Riya Sharma, left on 31 Mar 2026: Passed Class XII', after those at school (never for a subject teacher or the counsellor; audit F-013; Harsh, 8 December 2026, #1250)",
+    "'About Aarav' with 'To jog your memory: the child compared only with themselves, never with other children.': 'Results' by year and subject ('In the subjects you teach this child.' for a subject teacher; every subject for the Class teacher, the principal and the counsellor), each test's mark or 'Absent' and its day, or 'No published results that you can see yet.'; 'Attendance this year': 'Present 112 days, away 6 days, on leave 2 days.' with 'Away 12 Aug 2026 to 16 Aug 2026 (4 school days)' for three or more days away in a row (for staff who see the register); 'What you wrote before', each shared remark of hers with the day she wrote it and the day it was shared, 'Written 10 Dec 2026, English \u00b7 Shared 20 Dec 2026', the latest meeting first and one meeting's remarks in the order written (audit F-267), or 'Nothing of yours has been shared about this child yet.'; 'Your notes' with 'Only you see these.': the person's own notes and promises about the child that are still true, newest first, each with 'Noted Thursday, 29 October 2026' (and 'Promise, by \u2026' for a promise), or 'You haven't written any notes about Aarav.'; never the notes on the child's record (the memory plan, Q4); and, for the child's Class teacher, the principal and the admin only, 'Brothers and sisters': 'Riya Sharma, 6-B' by name and Class today, and one who has left with the last day and the reason the office recorded, 'Riya Sharma, left on 31 Mar 2026: Passed Class XII', after those at school (never for a subject teacher or the counsellor; audit F-013; Harsh, 8 December 2026, #1250)",
     "For someone who does not write remarks about the child: 'You don't write remarks about this child.' and 'A teacher writes remarks about the children they teach or look after.'",
     "The side menu, with 'Remarks' as the current place"
    ],

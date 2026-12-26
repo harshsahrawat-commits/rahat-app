@@ -2,7 +2,7 @@
 purpose: How Rahat models a school (sessions, Classes, Sections, subjects, teaching groups, staff accounts and the admin) and the steps of the rebuild
 read_when: Changing sessions, Classes, Sections, subjects, teaching groups, staff accounts or the admin, or planning a rebuild step
 kind: living
-verified: 2026-12-26 at 27476cc0
+verified: 2026-12-26 at 9f28bdc1
 ---
 
 # How Rahat understands a school
@@ -769,16 +769,20 @@ in.
   children, on its own page), by the admin or the teacher in charge: a tick
   for each child of the Section, saved together or not at all. A house has no
   such page; the admin gives houses.
-- **A notice may go to one** (the database since `20261223095000`; the screens
-  follow): to the families of the children in it that day, never to one who has
-  left it. Whoever writes to the whole school's families may write to any with
-  a child in it, and a teacher in charge who holds "Send notices to parents" to
-  her own, unless a child in it is of a Class or a Section the school has taken
-  that away from her for. One that shares its name with one of another kind says
+- **A notice may go to one** (migration `20261223095000`), written on "Write
+  notice" or opened from its own page with it already chosen: to the families
+  of the children in it that day, never to one who has left it. Whoever writes
+  to the whole school's families may write to any with a child in it, and a
+  teacher in charge who holds "Send notices to parents" to her own, unless a
+  child in it is of a Class or a Section the school has taken that away from
+  her for. One that shares its name with one of another kind says
   its kind, "Football (team)". The notice keeps which one it went to and its
   name on the day; once its sender has left the school, whoever is then in
   charge can remind about it or withdraw it, and only the admin closes it, as
-  for any notice. A meeting is not called with one.
+  for any notice. She messages one child's family only where her own reach goes
+  (its Class teacher, a subject teacher, the office): being in charge of the
+  club opens none. A meeting is not called with
+  one.
 - **Endings.** Closing a group ends its places, posts and teachers' time in
   charge the day before; opened again, it starts empty. A child's last day ends
   his places and posts (`docs/leaving.md`), and the list before Save names them.

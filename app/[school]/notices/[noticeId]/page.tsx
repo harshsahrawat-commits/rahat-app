@@ -21,7 +21,7 @@ import type { StaffNoticeRow } from "@/lib/notices/staff-items";
 import { classesWords } from "../../classes/copy";
 import { seesClasses } from "../../classes/read";
 import { readSectionLabel } from "../../marks/results";
-import { mayWriteAgain, readNotice, readWaitingFamilies } from "../read";
+import { familiesIMayWriteTo, mayWriteAgain, readNotice, readWaitingFamilies } from "../read";
 import { staffNotices } from "../received";
 import WaitingFamilies from "../WaitingFamilies";
 import NoticeConsents from "./NoticeConsents";
@@ -142,6 +142,8 @@ export default async function NoticePage({
   ]);
   // "Withdraw & edit" only while the corrected notice could be sent (#1683).
   const rewritable = n.mine && !n.takenOver && !n.withdrawnAt && (await mayWriteAgain(actor, n));
+  // A teacher in charge of a club writes to its families together, and to one family only where her own reach goes.
+  const mayWrite = n.mine && n.audience === "student_group" ? await familiesIMayWriteTo(actor, waiting.map((f) => f.studentId)) : null;
   const reachable = onRahatCount(waiting);
   // The sender's one nudge, on a notice with a deadline not yet done by everyone (R10).
   const remindable = remindableCount({ ...n, familiesOnRahat: reachable });
@@ -201,7 +203,7 @@ export default async function NoticePage({
               school={school}
               waiting={waiting}
               grouped={n.audience !== "child" && n.audience !== "section"}
-              canMessage={n.mine}
+              canMessage={(f) => n.mine && (mayWrite === null || mayWrite.has(f.studentId))}
               paper={paper.has(n.id) ? { noticeId: n.id, families: paper.get(n.id)! } : null}
             />
           ) : null}
@@ -273,7 +275,7 @@ function WaitingOnFamilies({
   school: string;
   waiting: WaitingFamily[];
   grouped: boolean;
-  canMessage: boolean;
+  canMessage: (family: WaitingFamily) => boolean;
   paper: { noticeId: string; families: PaperFamilies } | null;
 }) {
   return (
