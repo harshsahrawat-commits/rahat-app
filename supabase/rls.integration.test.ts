@@ -7381,6 +7381,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           "attendance",
           // A warning the school gave a family about the child's attendance (20261122100000).
           "attendance_warnings",
+          // A certificate a family asked the school for (20261223100000).
+          "certificate_requests",
           // A family's notice that the child is leaving (20261130120000).
           "child_leaving_notices",
           "enrollments",
@@ -51530,6 +51532,790 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
     });
   });
 
+  describe("a family asks the school for a certificate (20261223100000)", () => {
+    // Mr Khan is GPAR (Zoya's father, Zoya is stuPriA), Mrs Gupta OFF (the office), the principal P1.
+    const PAGE = { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Zoya studies in Class 3." }] }] };
+    const sha = (text: string) => createHash("sha256").update(text).digest("hex");
+    const ASK = "select ask_for_certificate($1, $2, $3, $4, $5) as id";
+    type Asked = { child?: string; certificate?: string | null; purpose?: string | null; key?: string | null; school?: string };
+    const askArgs = (o: Asked) => [
+      o.school ?? S1,
+      o.child ?? s.stuPriA,
+      o.certificate === undefined ? "Bonafide certificate" : o.certificate,
+      o.purpose === undefined ? "her passport" : o.purpose,
+      o.key === undefined ? randomUUID() : o.key,
+    ];
+    /** Inside inTx, signed in as a parent. */
+    const ask = async (o: Asked = {}) => one(await client.query<{ id: string }>(ASK, askArgs(o))).id;
+    const askHint = (o: Asked = {}) => hintFrom(ASK, askArgs(o));
+    const BACK = "select take_back_certificate_request($1)";
+    const MAKE = "select make_requested_certificate($1, $2, $3, $4::jsonb, $5) as id";
+    const makeArgs = (request: string, layout: string | null, insteadOf: string | null = null) => [
+      request,
+      layout,
+      "Bonafide certificate, Zoya",
+      JSON.stringify(PAGE),
+      insteadOf,
+    ];
+    /** Inside inTx, signed in as the office: the certificate is started for the request. */
+    const make = async (request: string, layout: string | null, insteadOf: string | null = null) =>
+      one(await client.query<{ id: string }>(MAKE, makeArgs(request, layout, insteadOf))).id;
+    const makeHint = (request: string, layout: string | null, insteadOf: string | null = null) => hintFrom(MAKE, makeArgs(request, layout, insteadOf));
+    const ANSWER = "select answer_certificate_request($1, $2, $3)";
+    const answerHint = (request: string, outcome: string | null, reply: string | null = null) => hintFrom(ANSWER, [request, outcome, reply]);
+    const SEND = "select send_document_to_be_issued($1, 'certificate', $2, 'Bonafide certificate', null) as id";
+    const START = "select id, number from start_issue($1, 'certificate', 'Bonafide certificate', $2, null, $3, null, $4)";
+    /** Inside inTx, signed in as whoever issues: Issue, part one. */
+    const issueFrom = async (doc: string, child: string = s.stuPriA) =>
+      one(await client.query<{ id: string; number: string }>(START, [S1, child, doc, sha(randomUUID())]));
+    /** On the owner connection: a PDF Rahat's server made and filed. */
+    const pdf = async () => {
+      const id = randomUUID();
+      await client.query("select record_server_file($1, $2, $3, 'application/pdf', 52000, $4, 'made.pdf', null)", [S1, id, `${S1}/issued/${id}.pdf`, sha(id)]);
+      return id;
+    };
+    /** On the owner connection: Issue, part two, as Rahat's server does it. */
+    const print = async (issue: string) => client.query("select finish_issue($1, $2)", [issue, await pdf()]);
+    const prefix = () =>
+      client.query(
+        "insert into document_settings (school_id, number_prefix) values ($1, 'NGPS') on conflict (school_id) do update set number_prefix = 'NGPS'",
+        [S1],
+      );
+    /** Inside inTx, signed in as the admin: one of the school's certificates, in use unless said otherwise. */
+    const certificateInUse = async (name: string, use = true) => {
+      const id = await insId("select save_layout_draft($1, 'certificate', $2, $3::jsonb, 'blank', null, '[]'::jsonb, null) as id", [
+        S1,
+        name,
+        JSON.stringify({ type: "layout", content: [] }),
+      ]);
+      if (use) await client.query("select activate_layout($1)", [id]);
+      return id;
+    };
+    type OfficeRow = {
+      id: string; child_name: string; certificate: string; purpose: string; asked_by_name: string; document_id: string | null;
+      document_state: string; document_opens: boolean; made_by_name: string | null; outcome: string | null; reply: string | null; issued_document_id: string | null;
+    };
+    /** What the signed-in member of staff reads: the school's open requests, or every one of a child. */
+    const office = async (child: string | null = null, school = S1) =>
+      (await client.query<OfficeRow>("select * from certificate_requests_for_office($1, $2)", [school, child])).rows;
+    type FamilyRow = {
+      id: string; certificate: string; purpose: string; asked_by_name: string; being_made: boolean; taken_back_at: Date | null; closed_at: Date | null;
+      outcome: string | null; reply: string | null; issued_number: string | null;
+    };
+    const family = async (child: string = s.stuPriA) =>
+      (await client.query<FamilyRow>("select * from parent_child_certificate_requests($1)", [child])).rows;
+    const actions = async (request: string) =>
+      (await client.query<{ action: string }>("select action from events where entity_type = 'certificate_request' and entity_id = $1 order by id", [request])).rows.map(
+        (r) => r.action,
+      );
+    /** On the owner connection: Zoya's mother, confirmed. */
+    const mother = async () => {
+      const uid = "00000000-9898-9898-9898-000000000001";
+      await addParentUser(uid, "second-parent-certificate");
+      const guardian = await insId("insert into guardians (school_id, full_name, user_id) values ($1, 'Farah Khan', $2) returning id", [S1, uid]);
+      await client.query(
+        `insert into student_guardians (school_id, student_id, guardian_id, relation, confirmed_at, confirmed_by)
+         values ($1, $2, $3, 'mother', now(), $4)`,
+        [S1, s.stuPriA, guardian, uid],
+      );
+      return uid;
+    };
+
+    it("check 1: Mr Khan asks for Zoya's bonafide certificate for her passport, it is in the office's list, and once the principal issues it he sees it in Zoya's Documents", async () => {
+      await inTx(async (as) => {
+        await as(null);
+        await prefix();
+        await as(ADM);
+        const bonafide = await certificateInUse("Bonafide certificate");
+        await as(GPAR);
+        const request = await ask({ certificate: "  Bonafide   certificate ", purpose: " her passport " });
+        expect(await family()).toMatchObject([
+          { id: request, certificate: "Bonafide certificate", purpose: "her passport", being_made: false, outcome: null, issued_number: null },
+        ]);
+        // Mrs Gupta finds it in the office's list and starts it from the school's certificate, for Zoya.
+        await as(OFF);
+        const zoya = one(await client.query<{ n: string }>("select full_name as n from students where id = $1", [s.stuPriA])).n;
+        expect(await office()).toMatchObject([
+          { id: request, child_name: zoya, certificate: "Bonafide certificate", purpose: "her passport", document_id: null, document_state: "none", document_opens: false },
+        ]);
+        const doc = await make(request, bonafide);
+        expect(one(await client.query("select owner_id, layout_id, student_id from workspace_documents where id = $1", [doc]))).toEqual({
+          owner_id: OFF,
+          layout_id: bonafide,
+          student_id: s.stuPriA,
+        });
+        expect(await office()).toMatchObject([{ id: request, document_id: doc, document_state: "making", document_opens: true }]);
+        await as(GPAR);
+        expect(await family()).toMatchObject([{ id: request, being_made: true }]);
+        await as(OFF);
+        await client.query(SEND, [doc, s.stuPriA]);
+        expect(await office()).toMatchObject([{ id: request, document_state: "waiting" }]);
+        // The principal issues it. Until its PDF is filed the request stays open.
+        await as(P1);
+        const issue = await issueFrom(doc);
+        await as(OFF);
+        expect((await office()).map((r) => r.id)).toEqual([request]);
+        await as(null);
+        await print(issue.id);
+        await as(OFF);
+        expect(await office()).toEqual([]);
+        expect(await office(s.stuPriA)).toMatchObject([{ id: request, outcome: "issued", issued_document_id: issue.id }]);
+        // Mr Khan reads that it is issued, and its number once it is shown to the family: then it is in Zoya's Documents.
+        await as(GPAR);
+        expect(await family()).toMatchObject([{ id: request, outcome: "issued", being_made: false, issued_number: null }]);
+        await as(P1);
+        await client.query("select release_issued_document($1)", [issue.id]);
+        await as(GPAR);
+        expect(await family()).toMatchObject([{ id: request, outcome: "issued", issued_number: issue.number }]);
+        const documents = (await client.query<{ id: string }>("select id from parent_child_documents($1)", [s.stuPriA])).rows.map((r) => r.id);
+        expect(documents).toContain(issue.id);
+        await as(null);
+        expect(await actions(request)).toEqual(["certificate_request.asked", "certificate_request.started", "certificate_request.issued"]);
+        const by = one(await client.query("select closed_by_staff_id, (select id from staff where user_id = $2 and school_id = $3) as principal from certificate_requests where id = $1", [request, P1, S1]));
+        expect(by.closed_by_staff_id).toBe(by.principal);
+      });
+    });
+
+    it("a certificate sent for signing closes the family's request only once everyone has signed", async () => {
+      await inTx(async (as) => {
+        await as(null);
+        await prefix();
+        await as(GPAR);
+        const request = await ask();
+        await as(OFF);
+        const doc = await make(request, null);
+        await client.query(SEND, [doc, s.stuPriA]);
+        await as(P1);
+        const issue = await issueFrom(doc);
+        await client.query("select send_for_signing($1, $2::jsonb, 'issuer_taps', true)", [issue.id, JSON.stringify([{ user_id: TPRI, role: "Class teacher" }])]);
+        await as(OFF);
+        // Mrs Gupta clears the working copy out of her Workspace: the certificate is still out for signing.
+        await as(OFF);
+        await client.query("select delete_document($1)", [doc]);
+        await as(GPAR);
+        expect(await family()).toMatchObject([{ id: request, being_made: true }]);
+        await as(OFF);
+        expect(await office()).toMatchObject([{ id: request, document_state: "signing", outcome: null }]);
+        // While it is out for signing nothing else happens to the request in the office.
+        expect(await makeHint(request, null, doc)).toBe("certificate_on_its_way");
+        expect(await answerHint(request, "declined", "Please ask again.")).toBe("certificate_on_its_way");
+        // Mrs Sharma signs and the principal completes it: the request closes with the signed certificate.
+        await as(null);
+        const signing = one(
+          await client.query<{ id: string; signer: string }>(
+            "select g.id, x.id as signer from document_signings g join document_signers x on x.signing_id = g.id where g.issue_id = $1",
+            [issue.id],
+          ),
+        );
+        const printed = await pdf();
+        const signed = await pdf();
+        const final = await pdf();
+        const code = randomUUID();
+        const hash = sha(`${code}:246810`);
+        const server = async () => {
+          await as(null);
+          await client.query("set local role service_role");
+        };
+        await server();
+        await client.query("select signing_printed($1, $2, $3::jsonb)", [signing.id, printed, JSON.stringify([{ position: 1, page: 1, x: 72, y: 90, w: 160, h: 48 }])]);
+        await client.query("select signing_code_make($1, $2, $3, null, $4)", [code, TPRI, signing.signer, hash]);
+        expect(one(await client.query<{ outcome: string }>("select outcome from signing_code_check($1, $2, null, '246810')", [TPRI, signing.signer])).outcome).toBe("ok");
+        await client.query("select record_signature($1, 'Asha Rao', 'I sign this certificate as Class teacher.', null, '10.0.0.7', 'Chrome on a laptop', null, $2)", [code, signed]);
+        await as(OFF);
+        expect(await office()).toMatchObject([{ id: request, document_state: "signing", outcome: null }]);
+        await as(P1);
+        await client.query("select tap_to_complete($1)", [signing.id]);
+        await server();
+        await client.query("select complete_signing($1, $2)", [signing.id, final]);
+        await as(OFF);
+        expect(await office()).toEqual([]);
+        expect(await office(s.stuPriA)).toMatchObject([{ id: request, outcome: "issued", issued_document_id: issue.id }]);
+      });
+    });
+
+    it("a parent chooses from the school's certificates in use, by name, never a draft, a retired one or another kind of document", async () => {
+      await inTx(async (as) => {
+        await as(ADM);
+        await certificateInUse("Character certificate");
+        await certificateInUse("Bonafide certificate");
+        await certificateInUse("Sports certificate", false);
+        const letter = await insId("select save_layout_draft($1, 'letter', 'Letter to a family', $2::jsonb, 'blank', null, '[]'::jsonb, null) as id", [
+          S1,
+          JSON.stringify({ type: "layout", content: [] }),
+        ]);
+        await client.query("select activate_layout($1)", [letter]);
+        // Zoya's transfer certificate starts from telling the school she is leaving, never from here.
+        await certificateInUse("Transfer certificate");
+        await certificateInUse("School Leaving Certificate");
+        const names = async () =>
+          (await client.query<{ name: string }>("select name from certificates_a_family_may_ask_for($1)", [s.stuPriA])).rows.map((r) => r.name);
+        await as(GPAR);
+        expect(await names()).toEqual(["Bonafide certificate", "Character certificate"]);
+        for (const uid of [GPAR2, GPAR3, TPRI, OFF, P2]) {
+          await as(uid);
+          expect(await names(), uid).toEqual([]);
+        }
+      });
+    });
+
+    it("only Zoya's own confirmed parents ask, and only for her: not another child's parent, an unconfirmed one, the staff or another school", async () => {
+      await inTx(async (as) => {
+        for (const uid of [GPAR2, GPAR3, TPRI, OFF, P1, ADM, P2]) {
+          await as(uid);
+          expect(await askHint(), uid).toBe("certificate_not_yours");
+          expect(await family(), uid).toEqual([]);
+        }
+        await as(GPAR);
+        expect(await askHint({ child: s.stuPriB })).toBe("certificate_not_yours");
+        expect(await askHint({ school: S2 })).toBe("certificate_not_yours");
+      });
+    });
+
+    it("a request names one certificate and what it is for, in a line each", async () => {
+      await inTx(async (as) => {
+        await as(GPAR);
+        for (const certificate of [null, "   ", "x".repeat(101)]) expect(await askHint({ certificate })).toBe("certificate_name");
+        for (const purpose of [null, "   ", "x".repeat(201)]) expect(await askHint({ purpose })).toBe("certificate_purpose");
+        for (const certificate of ["Transfer certificate", "school LEAVING certificate", "her T.C."]) {
+          expect(await askHint({ certificate }), certificate).toBe("certificate_transfer");
+        }
+        expect(await askHint({ key: null })).toBe("certificate_key");
+        expect(await askHint({ certificate: "x".repeat(100), purpose: "y".repeat(200) })).toBe("no error");
+      });
+    });
+
+    it("a second press sends one request, the same certificate is asked for once at a time, and at most ten wait for a child", async () => {
+      await inTx(async (as) => {
+        await as(null);
+        const mrsKhan = await mother();
+        await as(GPAR);
+        const key = randomUUID();
+        const first = await ask({ key });
+        expect(await ask({ key })).toBe(first);
+        expect(await family()).toHaveLength(1);
+        // Her mother asks for the same one, in other capitals: it is already with the school.
+        await as(mrsKhan);
+        expect(await askHint({ certificate: "BONAFIDE certificate", purpose: "a bank account" })).toBe("certificate_open");
+        expect(await family()).toMatchObject([{ id: first }]);
+        for (let i = 2; i <= 10; i++) await ask({ certificate: `Certificate ${i}` });
+        expect(await askHint({ certificate: "Certificate 11" })).toBe("certificate_too_many");
+        // Taken back, it may be asked for again.
+        expect(await hintFrom(BACK, [first])).toBe("no error");
+        expect(await askHint()).toBe("no error");
+      });
+    });
+
+    it("the same key for another child is refused, never answered with the first child's request", async () => {
+      await inTx(async (as) => {
+        await as(null);
+        const guardian = one(await client.query<{ g: string }>("select id as g from guardians where user_id = $1 and school_id = $2", [GPAR, S1])).g;
+        await client.query(
+          `insert into student_guardians (school_id, student_id, guardian_id, relation, confirmed_at, confirmed_by) values ($1, $2, $3, 'father', now(), $4)`,
+          [S1, s.stuSec, guardian, GPAR],
+        );
+        await as(GPAR);
+        const key = randomUUID();
+        await ask({ key });
+        expect(await askHint({ child: s.stuSec, key })).toBe("certificate_key");
+      });
+    });
+
+    it("either parent takes the request back while the school has not answered it, twice does nothing more, and no one else can", async () => {
+      await inTx(async (as) => {
+        await as(null);
+        const mrsKhan = await mother();
+        await as(GPAR);
+        const request = await ask();
+        const other = await ask({ certificate: "Character certificate" });
+        for (const uid of [GPAR2, OFF, P1, ADM, P2]) {
+          await as(uid);
+          expect(await hintFrom(BACK, [request]), uid).toBe("certificate_not_yours");
+        }
+        await as(mrsKhan);
+        await client.query(BACK, [request]);
+        await client.query(BACK, [request]);
+        expect(await hintFrom(BACK, [randomUUID()])).toBe("certificate_not_yours");
+        // It leaves the office's list and stays on Zoya's record; the office can no longer act on it.
+        await as(OFF);
+        expect((await office()).map((r) => r.id)).toEqual([other]);
+        expect((await office(s.stuPriA)).map((r) => r.id).sort()).toEqual([request, other].sort());
+        expect(await makeHint(request, null)).toBe("certificate_closed");
+        expect(await answerHint(request, "given")).toBe("certificate_closed");
+        await client.query(ANSWER, [other, "given", null]);
+        await as(GPAR);
+        expect(await hintFrom(BACK, [other])).toBe("certificate_closed");
+        await as(null);
+        expect(await actions(request)).toEqual(["certificate_request.asked", "certificate_request.taken_back"]);
+      });
+    });
+
+    it("the office and the admin read and answer the requests; a teacher, the principal without the office's ability, a parent and another school read none", async () => {
+      await inTx(async (as) => {
+        await as(GPAR);
+        const request = await ask();
+        for (const uid of [OFF, ADM]) {
+          await as(uid);
+          expect((await office()).map((r) => r.id), uid).toEqual([request]);
+        }
+        for (const uid of [P1, TPRI, TSEC, GPAR, P2]) {
+          await as(uid);
+          expect(await office(), uid).toEqual([]);
+          expect(await office(s.stuPriA), uid).toEqual([]);
+          expect(await makeHint(request, null), uid).toBe("certificate_not_office");
+          expect(await answerHint(request, "given"), uid).toBe("certificate_not_office");
+        }
+        await as(OFF);
+        expect(await answerHint(randomUUID(), "given")).toBe("certificate_not_office");
+      });
+    });
+
+    /** On the owner connection: "Admit children" given to a colleague, or taken away, for one Class only. */
+    const admitsForClass = (uid: string, level: string, given = true) =>
+      client.query(
+        `insert into staff_abilities (school_id, staff_id, code, given, scope, class_level_ids, valid_from)
+         values ($1, (select id from staff where school_id = $1 and user_id = $2), 'pupils.admit', $4, 'classes', array[$3::uuid], '2020-04-01')`,
+        [S1, uid, level, given],
+      );
+    const holdsItSomewhere = async () => one(await client.query<{ held: boolean }>("select has_ability($1, 'pupils.admit') as held", [S1])).held;
+    const refusedZoyasRequest = async (request: string) => {
+      expect(await office()).toEqual([]);
+      expect(await office(s.stuPriA)).toEqual([]);
+      expect(await makeHint(request, null)).toBe("certificate_not_office");
+      expect(await answerHint(request, "given")).toBe("certificate_not_office");
+      expect(await answerHint(request, "declined", "Please ask again.")).toBe("certificate_not_office");
+    };
+
+    it("a teacher who admits children for Class 7 only reads, starts and answers no request of Zoya's, of Class 3", async () => {
+      await inTx(async (as) => {
+        await as(null);
+        await admitsForClass(TSEC, s.lvl7);
+        await as(GPAR);
+        const request = await ask();
+        await as(TSEC);
+        expect(await holdsItSomewhere()).toBe(true);
+        await refusedZoyasRequest(request);
+      });
+    });
+
+    it("a teacher who admits children for Class 3 only reads Zoya's request, starts it and answers it", async () => {
+      await inTx(async (as) => {
+        await as(null);
+        await admitsForClass(TSEC, s.lvl3);
+        await as(GPAR);
+        const request = await ask();
+        await as(TSEC);
+        expect((await office()).map((r) => r.id)).toEqual([request]);
+        const doc = await make(request, null);
+        expect(await office()).toMatchObject([{ id: request, document_id: doc, document_state: "making" }]);
+        await client.query(ANSWER, [request, "declined", "Please ask again."]);
+        expect(await office(s.stuPriA)).toMatchObject([{ id: request, outcome: "declined" }]);
+      });
+    });
+
+    it("someone in the office who no longer admits children for Class 3 reads, starts and answers no request of Zoya's; the admin still does", async () => {
+      await inTx(async (as) => {
+        await as(null);
+        await admitsForClass(OFF, s.lvl3, false);
+        await as(GPAR);
+        const request = await ask();
+        await as(OFF);
+        expect(await holdsItSomewhere()).toBe(true);
+        await refusedZoyasRequest(request);
+        await as(ADM);
+        expect((await office()).map((r) => r.id)).toEqual([request]);
+        await client.query(ANSWER, [request, "given", null]);
+      });
+    });
+
+    it("the office gives a certificate on paper, or declines it with a reason the family reads", async () => {
+      await inTx(async (as) => {
+        await as(GPAR);
+        const paper = await ask();
+        const no = await ask({ certificate: "Sports certificate", purpose: "a club trial" });
+        await as(OFF);
+        expect(await answerHint(no, "declined")).toBe("certificate_reply");
+        for (const blank of ["  ", "\n\n", " \t\r\n "]) expect(await answerHint(no, "declined", blank), JSON.stringify(blank)).toBe("certificate_reply");
+        expect(await answerHint(no, "declined", "x".repeat(501))).toBe("certificate_reply");
+        expect(await answerHint(paper, "given", "Collected")).toBe("certificate_reply");
+        for (const outcome of ["issued", null]) expect(await answerHint(paper, outcome)).toBe("certificate_outcome");
+        await client.query(ANSWER, [paper, "given", null]);
+        await client.query(ANSWER, [no, "declined", "\n Zoya played for no school team this year.\n"]);
+        expect(await answerHint(paper, "given")).toBe("certificate_closed");
+        expect(await office()).toEqual([]);
+        await as(GPAR);
+        const rows = Object.fromEntries((await family()).map((r) => [r.id, [r.outcome, r.reply]]));
+        expect(rows).toEqual({ [paper]: ["given", null], [no]: ["declined", "Zoya played for no school team this year."] });
+        await as(null);
+        expect(await actions(no)).toEqual(["certificate_request.asked", "certificate_request.declined"]);
+      });
+    });
+
+    it("two people in the office never start the same certificate unseen; one deleted is started again; one on its way to the principal is left alone", async () => {
+      await inTx(async (as) => {
+        await as(ADM);
+        const bonafide = await certificateInUse("Bonafide certificate");
+        await as(GPAR);
+        const request = await ask();
+        await as(OFF);
+        const first = await make(request, bonafide);
+        // The admin's screen still showed none started.
+        await as(ADM);
+        expect(await makeHint(request, bonafide)).toBe("certificate_started");
+        expect(await makeHint(request, bonafide, randomUUID())).toBe("certificate_started");
+        // Having seen hers, the admin starts his own in its place.
+        const second = await make(request, bonafide, first);
+        expect(await office()).toMatchObject([{ document_id: second, document_state: "making", document_opens: true }]);
+        // Mrs Gupta sees that he started it, and is not offered to open a page of his Workspace.
+        await as(OFF);
+        expect(await office()).toMatchObject([{ document_id: second, document_state: "making", document_opens: false }]);
+        await as(ADM);
+        await client.query("select delete_document($1)", [second]);
+        await as(OFF);
+        expect(await office()).toMatchObject([{ document_state: "none" }]);
+        await as(GPAR);
+        expect(await family()).toMatchObject([{ being_made: false }]);
+        await as(OFF);
+        const third = await make(request, bonafide);
+        await client.query(SEND, [third, s.stuPriA]);
+        expect(await makeHint(request, bonafide, third)).toBe("certificate_on_its_way");
+        expect(await answerHint(request, "given")).toBe("certificate_on_its_way");
+        // Sent back to be corrected, it is the office's again.
+        await as(P1);
+        await client.query("select send_back_issue_request((select id from issue_requests_waiting($1)), 'Add the date of birth')", [S1]);
+        await as(OFF);
+        expect(await office()).toMatchObject([{ document_id: third, document_state: "making" }]);
+        expect(await answerHint(request, "given")).toBe("no error");
+        // A refused start leaves no document behind.
+        await as(null);
+        expect((await client.query("select 1 from workspace_documents where school_id = $1 and student_id = $2", [S1, s.stuPriA])).rowCount).toBe(3);
+      });
+    });
+
+    /** On the owner connection: Mrs Gupta may issue certificates herself. */
+    const officeIssues = () =>
+      client.query(
+        `insert into staff_abilities (school_id, staff_id, code, given, scope, valid_from)
+         values ($1, (select id from staff where user_id = $2 and school_id = $1), 'documents.issue_certificates', true, 'school', '2026-04-01')`,
+        [S1, OFF],
+      );
+
+    it("a certificate numbered but still printing is left alone, and one whose printing failed is started again after ten minutes", async () => {
+      await inTx(async (as) => {
+        await as(null);
+        await prefix();
+        await officeIssues();
+        await as(GPAR);
+        const request = await ask();
+        await as(OFF);
+        const doc = await make(request, null);
+        const issue = await issueFrom(doc);
+        expect(await office()).toMatchObject([{ id: request, document_state: "waiting" }]);
+        expect(await answerHint(request, "given")).toBe("certificate_on_its_way");
+        expect(await makeHint(request, null, doc)).toBe("certificate_on_its_way");
+        await as(null);
+        await client.query("alter table issued_documents disable trigger user");
+        await client.query("update issued_documents set issued_at = now() - interval '10 minutes' where id = $1", [issue.id]);
+        await client.query("alter table issued_documents enable trigger user");
+        await as(OFF);
+        expect(await office()).toMatchObject([{ id: request, document_state: "making" }]);
+        expect(await makeHint(request, null, doc)).toBe("no error");
+      });
+    });
+
+    it("the certificate Mrs Gupta started still answers the family when she issues it after the admin started another", async () => {
+      await inTx(async (as) => {
+        await as(null);
+        await prefix();
+        await officeIssues();
+        await as(GPAR);
+        const request = await ask();
+        await as(OFF);
+        const hers = await make(request, null);
+        // A page of her own is Zoya's too, as one made from the school's certificate is.
+        expect(one(await client.query("select layout_id, student_id from workspace_documents where id = $1", [hers]))).toEqual({ layout_id: null, student_id: s.stuPriA });
+        await as(ADM);
+        const his = await make(request, null, hers);
+        // Hers goes to the principal: nobody declines the request meanwhile, though his is the one on the list.
+        await as(OFF);
+        await client.query(SEND, [hers, s.stuPriA]);
+        expect(await office()).toMatchObject([{ id: request, document_id: his, document_state: "waiting" }]);
+        expect(await answerHint(request, "declined", "Please ask again.")).toBe("certificate_on_its_way");
+        const issue = await issueFrom(hers);
+        await as(null);
+        await print(issue.id);
+        await as(OFF);
+        expect(await office()).toEqual([]);
+        expect(await office(s.stuPriA)).toMatchObject([{ id: request, outcome: "issued", issued_document_id: issue.id }]);
+      });
+    });
+
+    it("a certificate out for signing holds the request though a colleague started a newer one, and frees it once its signing is withdrawn", async () => {
+      await inTx(async (as) => {
+        await as(null);
+        await prefix();
+        await officeIssues();
+        await as(GPAR);
+        const request = await ask();
+        await as(OFF);
+        const hers = await make(request, null);
+        await as(ADM);
+        const his = await make(request, null, hers);
+        await as(OFF);
+        const issue = await issueFrom(hers);
+        await client.query("select send_for_signing($1, $2::jsonb, 'issuer_taps', true)", [issue.id, JSON.stringify([{ user_id: TPRI, role: "Class teacher" }])]);
+        expect(await office()).toMatchObject([{ id: request, document_id: his, document_state: "signing" }]);
+        expect(await answerHint(request, "given")).toBe("certificate_on_its_way");
+        await client.query("select withdraw_signing((select id from document_signings where issue_id = $1))", [issue.id]);
+        expect(await office()).toMatchObject([{ id: request, document_id: his, document_state: "making" }]);
+        expect(await answerHint(request, "given")).toBe("no error");
+      });
+    });
+
+    it("once Zoya's certificate is corrected, her request names the copy that stands, as soon as the family may see it", async () => {
+      for (const firstWasShown of [false, true]) {
+        await inTx(async (as) => {
+          const which = firstWasShown ? "the first copy was shown" : "the first copy was never shown";
+          await as(null);
+          await prefix();
+          await officeIssues();
+          await as(GPAR);
+          const request = await ask();
+          await as(OFF);
+          const doc = await make(request, null);
+          const first = await issueFrom(doc);
+          await as(null);
+          await print(first.id);
+          await as(OFF);
+          if (firstWasShown) await client.query("select release_issued_document($1)", [first.id]);
+          const seen = async () => {
+            await as(GPAR);
+            const row = one({ rows: await family() } as QueryResult<FamilyRow>);
+            const shown = (await client.query<{ number: string }>("select number from parent_child_documents($1)", [s.stuPriA])).rows.map((r) => r.number);
+            if (row.issued_number !== null) expect(shown, which).toContain(row.issued_number);
+            return row.issued_number;
+          };
+          const officeSees = async () => {
+            await as(OFF);
+            return (await office(s.stuPriA)).map((r) => r.issued_document_id);
+          };
+          // The date of birth was wrong: numbered again, and until its PDF is filed the first copy still stands.
+          await as(OFF);
+          const second = one(await client.query<{ id: string; number: string }>("select id, number from start_issue($1, 'certificate', 'Bonafide certificate', $2, null, $3, $4, $5)", [S1, s.stuPriA, doc, first.id, sha(randomUUID())]));
+          expect(await officeSees(), which).toEqual([first.id]);
+          await as(null);
+          await print(second.id);
+          expect(await officeSees(), which).toEqual([second.id]);
+          // Not shown yet: the family still has the first copy, or none.
+          expect(await seen(), which).toBe(firstWasShown ? first.number : null);
+          await as(OFF);
+          await client.query("select release_issued_document($1)", [second.id]);
+          expect(await seen(), which).toBe(second.number);
+        });
+      }
+    });
+
+    it("a child whose admission was entered in error leaves the office's list, and no certificate is asked for, started or answered for them", async () => {
+      await inTx(async (as) => {
+        await as(null);
+        const today = one(await client.query<{ d: string }>("select to_char(now() at time zone 'Asia/Kolkata', 'YYYY-MM-DD') as d")).d;
+        const child = await insId("insert into students (school_id, full_name) values ($1, 'Aarav Mehta') returning id", [S1]);
+        const guardian = one(await client.query<{ g: string }>("select id as g from guardians where user_id = $1 and school_id = $2", [GPAR, S1])).g;
+        await client.query(
+          `insert into student_guardians (school_id, student_id, guardian_id, relation, confirmed_at, confirmed_by) values ($1, $2, $3, 'father', now(), $4)`,
+          [S1, child, guardian, GPAR],
+        );
+        await as(OFF);
+        await client.query("select admit_student($1, $2, $3::date)", [child, s.lvl3, today]);
+        await as(GPAR);
+        const request = await ask({ child });
+        const zoyas = await ask();
+        await as(OFF);
+        expect((await office()).map((r) => r.id).sort()).toEqual([request, zoyas].sort());
+        await client.query("select enter_admission_in_error($1, null)", [child]);
+        expect((await office()).map((r) => r.id)).toEqual([zoyas]);
+        expect(await office(child)).toEqual([]);
+        expect(await makeHint(request, null)).toBe("certificate_closed");
+        expect(await answerHint(request, "given")).toBe("certificate_closed");
+        await as(GPAR);
+        expect(await askHint({ child, certificate: "Character certificate" })).toBe("certificate_not_yours");
+        expect(await hintFrom(BACK, [request])).toBe("certificate_not_yours");
+      });
+    });
+
+    it("a request taken back while its certificate was with the principal stays taken back when it is issued, and one issued for another child closes nothing", async () => {
+      await inTx(async (as) => {
+        await as(null);
+        await prefix();
+        await as(GPAR);
+        const back = await ask();
+        const other = await ask({ certificate: "Character certificate" });
+        await as(OFF);
+        const doc = await make(back, null);
+        const wrong = await make(other, null);
+        await client.query(SEND, [doc, s.stuPriA]);
+        await as(GPAR);
+        await client.query(BACK, [back]);
+        await as(ADM);
+        const issue = await issueFrom(doc);
+        await as(null);
+        await print(issue.id);
+        // Mrs Gupta, given certificates to issue, issues the other page for another child by mistake.
+        await officeIssues();
+        await as(OFF);
+        const stray = await issueFrom(wrong, s.stuPriB);
+        await as(null);
+        await print(stray.id);
+        const rows = await client.query("select id, outcome, taken_back_at is not null as back from certificate_requests order by asked_at, certificate");
+        expect(rows.rows).toEqual(expect.arrayContaining([
+          { id: back, outcome: null, back: true },
+          { id: other, outcome: null, back: false },
+        ]));
+      });
+    });
+
+    it("Zoya's family still asks on the 90th day after her last day, and not from the 91st", async () => {
+      for (const [daysAgo, asks] of [[90, true], [91, false]] as const) {
+        await inTx(async (as) => {
+          await as(GPAR);
+          const earlier = await ask({ certificate: "Bonafide certificate" });
+          await as(OFF);
+          await client.query("select withdraw_student($1, (now() at time zone 'Asia/Kolkata')::date - $2::integer, 'Moving to Pune')", [s.stuPriA, daysAgo]);
+          await as(GPAR);
+          expect(await askHint({ certificate: "Character certificate" }), `${daysAgo} days after`).toBe(asks ? "no error" : "certificate_not_yours");
+          expect(await hintFrom(BACK, [earlier]), `${daysAgo} days after`).toBe(asks ? "no error" : "certificate_not_yours");
+          expect((await family()).length > 0, `${daysAgo} days after`).toBe(asks);
+          // The office still has the open ones to answer.
+          await as(OFF);
+          expect((await office()).length, `${daysAgo} days after`).toBe(1);
+        });
+      }
+    });
+
+    it("both parents pressing Ask at once make one request, and a take back while the office is answering waits for the answer", async () => {
+      // Committed for real, on two connections, then removed, with a child of their own.
+      const other = new Client({ connectionString: DB_URL });
+      assertLocalDatabase(other);
+      await other.connect();
+      const signIn = async (c: Client, uid: string) => {
+        await c.query("begin");
+        await c.query("set local role authenticated");
+        await c.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify({ sub: uid, role: "authenticated" })]);
+      };
+      /** Starts a call and says, 300 ms on, whether it is still waiting. */
+      const started = async (call: Promise<QueryResult>) => {
+        let done = false;
+        const result = call.then(
+          (r) => {
+            done = true;
+            return (r.rows[0]?.id as string | undefined) ?? "no error";
+          },
+          (e: { hint?: string }) => {
+            done = true;
+            return e.hint ?? "no hint";
+          },
+        );
+        await new Promise((resolve) => setTimeout(resolve, 300));
+        return { waiting: !done, result };
+      };
+      const parentUid = randomUUID();
+      const lastEvent = one(await client.query<{ n: string }>("select coalesce(max(id), 0)::text as n from events")).n;
+      let child = "";
+      let guardian = "";
+      try {
+        await addParentUser(parentUid, `certificate-race-${randomUUID().slice(0, 8)}`);
+        guardian = await insId("insert into guardians (school_id, full_name, user_id) values ($1, 'Sunita Mehta', $2) returning id", [S1, parentUid]);
+        child = await insId("insert into students (school_id, full_name) values ($1, 'Aarav Mehta') returning id", [S1]);
+        await client.query(
+          `insert into student_guardians (school_id, student_id, guardian_id, relation, confirmed_at, confirmed_by)
+           values ($1, $2, $3, 'mother', now(), $4)`,
+          [S1, child, guardian, parentUid],
+        );
+        const key = randomUUID();
+        await signIn(client, parentUid);
+        const id = await ask({ child, key });
+        await signIn(other, parentUid);
+        const twice = await started(other.query(ASK, askArgs({ child, key })));
+        expect(twice.waiting).toBe(true);
+        await client.query("commit");
+        expect(await twice.result).toBe(id);
+        await other.query("rollback");
+
+        await signIn(client, parentUid);
+        await ask({ child, certificate: "Character certificate" });
+        await signIn(other, parentUid);
+        const same = await started(other.query(ASK, askArgs({ child, certificate: "character certificate" })));
+        expect(same.waiting).toBe(true);
+        await client.query("commit");
+        expect(await same.result).toBe("certificate_open");
+        await other.query("rollback");
+
+        await signIn(client, OFF);
+        await client.query(ANSWER, [id, "given", null]);
+        await signIn(other, parentUid);
+        const back = await started(other.query(BACK, [id]));
+        expect(back.waiting).toBe(true);
+        await client.query("commit");
+        expect(await back.result).toBe("certificate_closed");
+      } finally {
+        await client.query("rollback").catch(() => undefined);
+        await other.query("rollback").catch(() => undefined);
+        await other.end();
+        await client.query("reset role");
+        if (child) {
+          await client.query("delete from certificate_requests where student_id = $1", [child]);
+          await client.query("delete from student_guardians where student_id = $1", [child]);
+          await client.query("delete from students where id = $1", [child]);
+        }
+        if (guardian) await client.query("delete from guardians where id = $1", [guardian]);
+        await client.query("begin");
+        await client.query("set local session_replication_role = replica");
+        await client.query("delete from events where id > $1::bigint", [lastEvent]);
+        await client.query("commit");
+        await client.query("delete from auth.users where id = $1", [parentUid]);
+      }
+    });
+
+    it("nobody reads or changes a request around the functions, and nobody signed out reaches them", async () => {
+      await inTx(async (as) => {
+        await as(GPAR);
+        await ask();
+        for (const uid of [GPAR, OFF, ADM]) {
+          await as(uid);
+          for (const sql of [
+            "select 1 from certificate_requests",
+            "update certificate_requests set outcome = 'given'",
+            "delete from certificate_requests",
+            "insert into certificate_requests (school_id, student_id, certificate, purpose, asked_by_name, request_key) values (gen_random_uuid(), gen_random_uuid(), 'x', 'x', 'x', gen_random_uuid())",
+            `select certificate_request_parent('${S1}', '${s.stuPriA}')`,
+            "select certificate_request_for_change(gen_random_uuid())",
+            "select certificate_request_document_state(gen_random_uuid(), '{}')",
+            "select certificate_request_copy(gen_random_uuid(), false)",
+          ]) {
+            expect((await attempt(sql))?.code, sql).toBe("42501");
+          }
+        }
+      });
+      for (const sql of [
+        `select public.ask_for_certificate('${S1}', gen_random_uuid(), 'x', 'x', gen_random_uuid())`,
+        "select public.take_back_certificate_request(gen_random_uuid())",
+        "select * from public.parent_child_certificate_requests(gen_random_uuid())",
+        "select * from public.certificates_a_family_may_ask_for(gen_random_uuid())",
+        `select * from public.certificate_requests_for_office('${S1}')`,
+        "select public.make_requested_certificate(gen_random_uuid(), null, 'x', '{}'::jsonb)",
+        "select public.answer_certificate_request(gen_random_uuid(), 'given')",
+        "select 1 from public.certificate_requests",
+      ]) {
+        await client.query("begin");
+        try {
+          await client.query("set local role anon");
+          await expect(client.query(sql), sql).rejects.toThrow(/permission denied/i);
+        } finally {
+          await client.query("rollback");
+        }
+      }
+    });
+  });
+
   describe("the plan for the notice period (20261201120000)", () => {
     // Mrs Gupta's last day is L, 31 days ahead (in the plan's words Thursday 31 December); her classes are handed
     // over from H, the day after (Friday 1 January). She teaches English to 3-A in Period 1 (in Room 14) and to 3-B in
@@ -64057,6 +64843,174 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    it("the Chess Club is closed and opened again the same day: Aarav, its captain since last month, and Meera, a captain taken out that morning, are put back in and neither is captain; named again, Aarav stays it when he is taken out and put back; Meera, named captain of the Football team and taken out that morning too, is its captain still when she is put back there (#1791)", async () => {
+      await inTx(async (as) => {
+        const w = await world(as);
+        await as(null);
+        const aarav = await placeSince(w.chess, s.stuPriA, 30);
+        const meera = await placeSince(w.chess, s.stuPriB, 30);
+        await client.query(`insert into student_group_posts (school_id, member_id, post, valid_from) values ($1, $2, 'captain', ${TODAY} - 30)`, [S1, aarav]);
+        const football = await placeSince(w.football, s.stuPriB, 30);
+        await as(ADM);
+        // Meera is made a captain only today, in both.
+        await client.query(POST, [meera, "captain"]);
+        await client.query(POST, [football, "captain"]);
+        await change(leaves(w.chess, s.stuPriB), leaves(w.football, s.stuPriB));
+        await client.query("update student_groups set closed_on = $2 where id = $1", [w.chess, await day(0)]);
+        // His month as captain, until yesterday, stays on record; hers, begun today, never was.
+        expect((await client.query("select member_id, valid_from::text, valid_to::text from student_group_posts where member_id = any($1::uuid[])", [[aarav, meera]])).rows).toEqual([
+          { member_id: aarav, valid_from: await day(-30), valid_to: await day(-1) },
+        ]);
+        await client.query("update student_groups set closed_on = null where id = $1", [w.chess]);
+        await change(joins(w.chess, s.stuPriA), joins(w.chess, s.stuPriB));
+        const posts = async () => Object.fromEntries((await childrenOf(w.chess)).map((c) => [c.student_id, c.post]));
+        expect(await posts()).toEqual({ [s.stuPriA]: null, [s.stuPriB]: null });
+        await client.query(POST, [(await childrenOf(w.chess)).find((c) => c.student_id === s.stuPriA)!.member_id, "captain"]);
+        await change(leaves(w.chess, s.stuPriA));
+        await change(joins(w.chess, s.stuPriA));
+        expect(await posts()).toEqual({ [s.stuPriA]: "captain", [s.stuPriB]: null });
+        await change(joins(w.football, s.stuPriB));
+        expect((await childrenOf(w.football)).map((c) => c.post)).toEqual(["captain"]);
+      });
+    });
+
+    it("Aarav, captain of Udaigiri for a month, left the school yesterday and is admitted again today: put back in Udaigiri he is not its captain; named today, he stays it when he is taken out and put back (#1791)", async () => {
+      await inTx(async (as) => {
+        const w = await world(as);
+        await as(null);
+        const since = await placeSince(w.udaigiri, s.stuPriA, 30);
+        await client.query(`insert into student_group_posts (school_id, member_id, post, valid_from) values ($1, $2, 'captain', ${TODAY} - 30)`, [S1, since]);
+        await lastDay(as, s.stuPriA, await day(-1));
+        await as(null);
+        await client.query("select admit_student($1, $2, $3)", [s.stuPriA, s.lvl3, await day(0)]);
+        await as(ADM);
+        await change(joins(w.udaigiri, s.stuPriA));
+        const now = async () => (await childrenOf(w.udaigiri))[0]!;
+        expect((await now()).post).toBeNull();
+        await client.query(POST, [(await now()).member_id, "captain"]);
+        await change(leaves(w.udaigiri, s.stuPriA));
+        await change(joins(w.udaigiri, s.stuPriA));
+        expect((await now()).post).toBe("captain");
+      });
+    });
+
+    it("Aarav is named captain of Udaigiri this morning, then the office records that he left yesterday, and he is admitted again today: put back in Udaigiri he is not its captain (#1791)", async () => {
+      await inTx(async (as) => {
+        const w = await world(as);
+        await as(null);
+        const since = await placeSince(w.udaigiri, s.stuPriA, 30);
+        await as(ADM);
+        await client.query(POST, [since, "captain"]);
+        await lastDay(as, s.stuPriA, await day(-1));
+        await as(null);
+        await client.query("select admit_student($1, $2, $3)", [s.stuPriA, s.lvl3, await day(0)]);
+        await as(ADM);
+        await change(joins(w.udaigiri, s.stuPriA));
+        expect((await childrenOf(w.udaigiri)).map((c) => c.post)).toEqual([null]);
+      });
+    });
+
+    it("Aarav's last day is yesterday, recorded last week; he was named captain of Udaigiri after that and is admitted again today: put back in Udaigiri he is not its captain (#1791)", async () => {
+      await inTx(async (as) => {
+        const w = await world(as);
+        await as(null);
+        const since = await placeSince(w.udaigiri, s.stuPriA, 30);
+        await lastDay(as, s.stuPriA, await day(-1));
+        await as(null);
+        // As set_student_group_post() writes one: with no last day of its own.
+        await client.query(`insert into student_group_posts (school_id, member_id, post, valid_from) values ($1, $2, 'captain', ${TODAY} - 3)`, [S1, since]);
+        await client.query("select admit_student($1, $2, $3)", [s.stuPriA, s.lvl3, await day(0)]);
+        await as(ADM);
+        await change(joins(w.udaigiri, s.stuPriA));
+        expect((await childrenOf(w.udaigiri)).map((c) => c.post)).toEqual([null]);
+      });
+    });
+
+    it("Aarav's last day is recorded for five days ahead and he is captain of Udaigiri until then: his post ends with him, on that day (#1791)", async () => {
+      await inTx(async (as) => {
+        const w = await world(as);
+        await as(null);
+        const since = await placeSince(w.udaigiri, s.stuPriA, 30);
+        await client.query(`insert into student_group_posts (school_id, member_id, post, valid_from) values ($1, $2, 'captain', ${TODAY} - 30)`, [S1, since]);
+        await lastDay(as, s.stuPriA, await day(5));
+        await as(ADM);
+        expect((await childrenOf(w.udaigiri)).map((c) => c.post)).toEqual(["captain"]);
+        await as(null);
+        expect((await client.query("select valid_from::text, valid_to::text from student_group_posts where member_id = $1", [since])).rows).toEqual([
+          { valid_from: await day(-30), valid_to: await day(5) },
+        ]);
+      });
+    });
+
+    it("Aarav, captain of Udaigiri, left the school yesterday: Kabir, captain of the Chess Club since last month, and Meera, named captain of the Football team this morning, stay captains (#1791)", async () => {
+      await inTx(async (as) => {
+        const w = await world(as);
+        await as(null);
+        const kabir = await placeSince(w.chess, s.stuSec, 30);
+        const aarav = await placeSince(w.udaigiri, s.stuPriA, 30);
+        for (const member of [kabir, aarav]) await client.query(`insert into student_group_posts (school_id, member_id, post, valid_from) values ($1, $2, 'captain', ${TODAY} - 30)`, [S1, member]);
+        const meera = await placeSince(w.football, s.stuPriB, 30);
+        await as(ADM);
+        await client.query(POST, [meera, "captain"]);
+        await lastDay(as, s.stuPriA, await day(-1));
+        await as(null);
+        const posts = async (member: string) => (await client.query("select valid_from::text, valid_to::text from student_group_posts where member_id = $1", [member])).rows;
+        expect(await posts(aarav)).toEqual([{ valid_from: await day(-30), valid_to: await day(-1) }]);
+        expect(await posts(kabir)).toEqual([{ valid_from: await day(-30), valid_to: null }]);
+        expect(await posts(meera)).toEqual([{ valid_from: await day(0), valid_to: null }]);
+      });
+    });
+
+    it("the admin saves Mrs Sharma's last day at the very moment another admin closes her Chess Club: neither save stops the other, and her time in charge has ended (#1791)", async () => {
+      // Committed for real, on two connections, then removed: one transaction
+      // (inTx) cannot hold a row against itself. A teacher and a club of their own.
+      const other = new Client({ connectionString: DB_URL });
+      assertLocalDatabase(other);
+      await other.connect();
+      const uid = randomUUID();
+      const lastEvent = one(await client.query<{ n: string }>("select coalesce(max(id), 0)::text as n from events")).n;
+      let teacher = "";
+      let club = "";
+      try {
+        await addStaff(uid, S1, "teacher", `club-race-${uid.slice(0, 8)}`);
+        teacher = await staffOf(uid);
+        club = await makeGroup("club", `Chess Club ${uid.slice(0, 8)}`);
+        const charge = await insId(IN_CHARGE, [S1, teacher, "club_in_charge", club]);
+
+        // The closing has taken the club's row and not yet reached who is in charge of it.
+        await other.query("begin");
+        await other.query("select 1 from student_groups where id = $1 for no key update", [club]);
+        await client.query("begin");
+        await client.query("set local lock_timeout = '2s'");
+        await client.query("update staff set left_on = $2 where id = $1", [teacher, await day(5)]);
+        const closing = other.query("update student_groups set closed_on = $2 where id = $1", [club, await day(0)]).then(
+          () => "closed",
+          (e: PgError) => e.code,
+        );
+        await client.query("commit");
+        expect(await closing).toBe("closed");
+        await other.query("commit");
+        expect((await client.query("select valid_to::text from responsibility_assignments where id = $1", [charge])).rows).toEqual([{ valid_to: await day(-1) }]);
+        expect((await client.query("select left_on::text from staff where id = $1", [teacher])).rows).toEqual([{ left_on: await day(5) }]);
+      } finally {
+        await client.query("rollback").catch(() => undefined);
+        await other.query("rollback").catch(() => undefined);
+        await other.end();
+        // Everything the case wrote is removed, the ledger's rows past its guard, so the next test starts clean.
+        await client.query("begin");
+        await client.query("set local session_replication_role = replica");
+        await client.query("delete from events where id > $1::bigint", [lastEvent]);
+        await client.query("commit");
+        if (teacher) {
+          await client.query("delete from staff_leaving_ends where staff_id = $1", [teacher]);
+          await client.query("delete from responsibility_assignments where staff_id = $1", [teacher]);
+        }
+        if (club) await client.query("delete from student_groups where id = $1", [club]);
+        if (teacher) await client.query("delete from staff where id = $1", [teacher]);
+        await client.query("delete from auth.users where id = $1", [uid]);
+      }
+    });
+
     it("signed-in people alone run the functions the screens call, and nobody runs the ones behind the rules", async () => {
       const can = async (role: string, fn: string) => one(await client.query<{ ok: boolean }>("select has_function_privilege($1, $2, 'execute') as ok", [role, `public.${fn}`])).ok;
       for (const fn of [
@@ -64081,6 +65035,352 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       ]) {
         for (const role of ["authenticated", "anon", "service_role"]) expect(await can(role, fn), `${role} ${fn}`).toBe(false);
       }
+    });
+
+    // The third part of the recorded design (docs/school-architecture.md, "Houses, clubs and teams"): a notice to one
+    // of them. Who writes to families, and what a notice keeps, follow docs/communication.md, as for a teaching group.
+    describe("a notice to the families of one house, club or team (20261223095000)", () => {
+      const SEND = "select * from send_notice($1, $2, 'student_group', $3::uuid[], $4, 'We meet in the library this Friday.', $5::date, null, false, false)";
+      type Sent = { notice_id: string; recipient_count: number; no_sign_in_count: number };
+      const send = async (group: string, due: string | null = null) => one(await client.query<Sent>(SEND, [S1, randomUUID(), [group], "Friday's meeting", due]));
+      const sendHint = (...groups: string[]) => hintFrom(SEND, [S1, randomUUID(), groups, "Friday's meeting", null]);
+      /** The houses, clubs and teams the form offers, in its order. */
+      const offered = async () =>
+        (await client.query<{ label: string }>("select label from notice_audiences($1) where audience = 'student_group' order by sort_order, label", [S1])).rows.map((r) => r.label);
+      /** On the owner connection: the children a notice reached. */
+      const reached = async (notice: string) =>
+        (await client.query<{ student_id: string }>("select student_id from notice_recipients where notice_id = $1 order by student_id", [notice])).rows.map((r) => r.student_id);
+      /** On the owner connection: a place from one day to another, counted from today; null is a place still open. */
+      const place = (group: string, student: string, from: number, to: number | null) =>
+        client.query(
+          `insert into student_group_members (school_id, group_id, student_id, valid_from, valid_to)
+           values ($1, $2, $3, ${TODAY} + $4::integer, ${TODAY} + $5::integer)`,
+          [S1, group, student, from, to],
+        );
+      /** The Chess Club with Aarav and Kabir in it today; Meera's place ended yesterday, and she comes back tomorrow. */
+      async function chessClub(as: (uid: string | null) => Promise<void>): Promise<World> {
+        const w = await world(as);
+        await as(null);
+        await place(w.chess, s.stuPriA, -10, null);
+        await place(w.chess, s.stuSec, 0, null);
+        await place(w.chess, s.stuPriB, -10, -1);
+        await place(w.chess, s.stuPriB, 1, null);
+        return w;
+      }
+
+      it("Mrs Sharma, in charge of the Chess Club, writes to it: the families of Aarav and Kabir, in it today, get her notice, and Meera's, whose place ended yesterday and begins again tomorrow, does not", async () => {
+        await inTx(async (as) => {
+          const w = await chessClub(as);
+          await as(TPRI);
+          expect(await offered()).toEqual(["Chess Club"]);
+          // How many it would reach, said before Send: Kabir's parent has not confirmed yet, so is not on Rahat.
+          expect(one(await client.query("select recipient_count, no_sign_in_count from notice_reach($1, 'student_group', $2::uuid[])", [S1, [w.chess]]))).toEqual({
+            recipient_count: 2,
+            no_sign_in_count: 1,
+          });
+          const sent = await send(w.chess);
+          expect(sent).toMatchObject({ recipient_count: 2, no_sign_in_count: 1 });
+          await as(GPAR);
+          expect((await client.query("select student_id, audience_label from parent_notices() where notice_id = $1", [sent.notice_id])).rows).toEqual([
+            { student_id: s.stuPriA, audience_label: "Parents of Chess Club" },
+          ]);
+          await as(GPAR2);
+          expect((await client.query("select 1 from parent_notices() where notice_id = $1", [sent.notice_id])).rowCount).toBe(0);
+          await as(null);
+          expect(await reached(sent.notice_id)).toEqual([s.stuPriA, s.stuSec].sort());
+        });
+      });
+
+      it("the admin, the principal and the office, who write to the whole school's families, may write to every house, club and team that runs with a child in it today, houses first; one with nobody in it, or closed, is not offered and is refused", async () => {
+        await inTx(async (as) => {
+          const w = await chessClub(as);
+          await place(w.udaigiri, s.stuPriB, -3, null);
+          await place(w.football, s.stuSec, -3, null);
+          for (const uid of [ADM, P1, OFF]) {
+            await as(uid);
+            expect(await offered(), uid).toEqual(["Udaigiri", "Chess Club", "Football"]);
+            // Nilgiri has nobody in it yet.
+            expect(await sendHint(w.nilgiri), uid).toBe("notice_out_of_reach");
+            // One at a time, as a Section or a teaching group is.
+            expect(await sendHint(w.chess, w.football), uid).toBe("notice_out_of_reach");
+            expect(await sendHint(), uid).toBe("notice_out_of_reach");
+          }
+          await as(P1);
+          const toHouse = await send(w.udaigiri);
+          await as(null);
+          expect(await reached(toHouse.notice_id)).toEqual([s.stuPriB]);
+          await as(ADM);
+          await client.query("update student_groups set closed_on = (now() at time zone 'Asia/Kolkata')::date where id = $1", [w.football]);
+          expect(await offered()).toEqual(["Udaigiri", "Chess Club"]);
+          expect(await sendHint(w.football)).toBe("notice_out_of_reach");
+          // A meeting is still called with a Class, a Section or a teaching group, never with one of these.
+          expect((await client.query("select 1 from meeting_audiences($1) where audience = 'student_group'", [S1])).rowCount).toBe(0);
+        });
+      });
+
+      it("nobody else writes to the Chess Club: not Mr Rao, in charge of the Football team alone, not the counsellor, not a parent nor another school's principal, not Mrs Sharma once her time in charge has ended, nor while the school has taken 'Send notices to parents' away from her", async () => {
+        await inTx(async (as) => {
+          const w = await chessClub(as);
+          await place(w.football, s.stuPriA, -3, null);
+          for (const uid of [TSEC, CNS]) {
+            await as(uid);
+            expect(await offered(), uid).toEqual(uid === TSEC ? ["Football"] : []);
+            expect(await sendHint(w.chess), uid).toBe("notice_out_of_reach");
+          }
+          for (const uid of [GPAR, P2]) {
+            await as(uid);
+            expect(await offered(), uid).toEqual([]);
+            expect(await sendHint(w.chess), uid).toBe("notice_not_staff");
+          }
+          await as(null);
+          const taken = await insId(
+            `insert into staff_abilities (school_id, staff_id, code, given, scope, valid_from) values ($1, $2, 'notices.send', false, 'school', ${TODAY} - 1) returning id`,
+            [S1, await staffOf(TPRI)],
+          );
+          await as(TPRI);
+          expect(await offered()).toEqual([]);
+          expect(await sendHint(w.chess)).toBe("notice_out_of_reach");
+          await as(null);
+          await client.query("delete from staff_abilities where id = $1", [taken]);
+          await as(TPRI);
+          expect(await offered()).toEqual(["Chess Club"]);
+          await as(null);
+          await client.query(`update responsibility_assignments set valid_to = ${TODAY} - 1 where student_group_id = $1`, [w.chess]);
+          await as(TPRI);
+          expect(await offered()).toEqual([]);
+          expect(await sendHint(w.chess)).toBe("notice_out_of_reach");
+        });
+      });
+
+      it("with 'Send notices to parents' taken away from Mrs Sharma for Class III alone, she writes to the Chess Club only once Aarav of 3-A has left it, and the principal writes to it all along", async () => {
+        await inTx(async (as) => {
+          const w = await chessClub(as);
+          await client.query(
+            `insert into staff_abilities (school_id, staff_id, code, given, scope, class_level_ids, valid_from) values ($1, $2, 'notices.send', false, 'classes', $3::uuid[], ${TODAY} - 1)`,
+            [S1, await staffOf(TPRI), [s.lvl3]],
+          );
+          await as(TPRI);
+          expect(await offered()).toEqual([]);
+          expect(await sendHint(w.chess)).toBe("notice_out_of_reach");
+          await as(P1);
+          expect(await offered()).toEqual(["Chess Club"]);
+          await as(null);
+          await client.query(`update student_group_members set valid_to = ${TODAY} - 1 where student_id = $1`, [s.stuPriA]);
+          await as(TPRI);
+          // Kabir of 7-A is the one child left in it today.
+          expect(await offered()).toEqual(["Chess Club"]);
+          const sent = await send(w.chess);
+          await as(null);
+          expect(await reached(sent.notice_id)).toEqual([s.stuSec]);
+        });
+      });
+
+      it("with 'Send notices to parents' taken away from Mrs Sharma for 3-A alone, she can't write to the Chess Club while Aarav sits in 3-A, and can from the day he moves to 3-B", async () => {
+        await inTx(async (as) => {
+          const w = await chessClub(as);
+          await client.query(
+            `insert into staff_abilities (school_id, staff_id, code, given, scope, section_id, valid_from) values ($1, $2, 'notices.send', false, 'section', $3, ${TODAY} - 1)`,
+            [S1, await staffOf(TPRI), s.secPriA],
+          );
+          await as(TPRI);
+          expect(await offered()).toEqual([]);
+          expect(await sendHint(w.chess)).toBe("notice_out_of_reach");
+          await as(ADM);
+          await client.query("select move_student($1, $2, $3)", [s.enrPriA, s.secPriB, await day(0)]);
+          await as(TPRI);
+          expect(await offered()).toEqual(["Chess Club"]);
+          const sent = await send(w.chess);
+          await as(null);
+          expect(await reached(sent.notice_id)).toEqual([s.stuPriA, s.stuSec].sort());
+        });
+      });
+
+      it("the counsellor, whose kind of account never sends notices to parents, can't write to the Football team even when put in charge of it; given 'Send notices to parents' for Class III, they can", async () => {
+        await inTx(async (as) => {
+          const w = await chessClub(as);
+          await place(w.football, s.stuPriA, -3, null);
+          await putInCharge(CNS, "club_in_charge", w.football);
+          await as(CNS);
+          expect((await client.query("select id from student_groups_i_lead() as id")).rows).toEqual([{ id: w.football }]);
+          expect(await offered()).toEqual([]);
+          expect(await sendHint(w.football)).toBe("notice_out_of_reach");
+          await as(null);
+          await client.query(
+            `insert into staff_abilities (school_id, staff_id, code, given, scope, class_level_ids, valid_from) values ($1, $2, 'notices.send', true, 'classes', $3::uuid[], ${TODAY})`,
+            [S1, await staffOf(CNS), [s.lvl3]],
+          );
+          await as(CNS);
+          expect(await offered()).toEqual(["Football"]);
+          const sent = await send(w.football);
+          await as(null);
+          expect(await reached(sent.notice_id)).toEqual([s.stuPriA]);
+        });
+      });
+
+      it("a Football club beside the Football team: each is offered with its kind, and the families of the team read 'Parents of Football (team)'; with the club closed, the team is Football again", async () => {
+        await inTx(async (as) => {
+          const w = await world(as);
+          const club = await makeGroup("club", "football");
+          await change(joins(w.football, s.stuPriA), joins(club, s.stuPriB));
+          expect(await offered()).toEqual(["football (club)", "Football (team)"]);
+          const sent = await send(w.football);
+          await as(GPAR);
+          expect((await client.query("select audience_label from parent_notices() where notice_id = $1", [sent.notice_id])).rows).toEqual([{ audience_label: "Parents of Football (team)" }]);
+          await as(ADM);
+          await client.query(`update student_groups set closed_on = ${TODAY} where id = $1`, [club]);
+          expect(await offered()).toEqual(["Football"]);
+        });
+      });
+
+      it("the notice keeps which club it went to and the club's name on that day, whatever the club is called later; it is never moved to another", async () => {
+        await inTx(async (as) => {
+          const w = await chessClub(as);
+          await as(TPRI);
+          const sent = await send(w.chess);
+          const kept = async () =>
+            one(await client.query("select audience, student_group_id, audience_label, section_id, teaching_group_id from notices where id = $1", [sent.notice_id]));
+          await as(ADM);
+          await client.query("update student_groups set name = 'Chess and Go Club' where id = $1", [w.chess]);
+          expect(await offered()).toEqual(["Chess and Go Club"]);
+          await as(null);
+          expect(await kept()).toEqual({ audience: "student_group", student_group_id: w.chess, audience_label: "Parents of Chess Club", section_id: null, teaching_group_id: null });
+          expect(await hintFrom("update notices set student_group_id = $2 where id = $1", [sent.notice_id, w.football])).toBe("notice_as_sent");
+          // Emptied, as every other reference of a notice may be when what it names is removed: the words stay.
+          await client.query("update notices set student_group_id = null where id = $1", [sent.notice_id]);
+          expect(await kept()).toMatchObject({ student_group_id: null, audience_label: "Parents of Chess Club" });
+        });
+      });
+
+      it("Mrs Sharma asks the club's families for something by a day: Aarav's family marks it done and leaves her list of families still to do it, and Meera, who comes back to the club after it was sent, is not on it; a notice to the club may also ask each family for a file", async () => {
+        await inTx(async (as) => {
+          const w = await chessClub(as);
+          await as(TPRI);
+          const sent = await send(w.chess, "2099-01-10");
+          // Meera comes back to the club today instead of tomorrow, after the notice went.
+          await as(null);
+          await client.query(`delete from student_group_members where student_id = $1 and valid_from > ${TODAY}`, [s.stuPriB]);
+          await place(w.chess, s.stuPriB, 0, null);
+          const waiting = async (uid: string) => {
+            await as(uid);
+            return (await client.query<{ student_id: string }>("select student_id from notice_waiting_families($1)", [sent.notice_id])).rows.map((r) => r.student_id).sort();
+          };
+          expect(await waiting(TPRI)).toEqual([s.stuPriA, s.stuSec].sort());
+          expect(await waiting(ADM)).toEqual([s.stuPriA, s.stuSec].sort());
+          for (const uid of [TSEC, OFF, GPAR]) expect(await waiting(uid), uid).toEqual([]);
+          await as(GPAR);
+          await client.query("select mark_notice_done($1)", [sent.notice_id]);
+          expect(await waiting(TPRI)).toEqual([s.stuSec]);
+          const withFile = one(
+            await client.query<Sent>(
+              "select * from send_notice_carrying($1, $2, 'student_group', $3::uuid[], 'Trip to the chess finals', 'Please sign the form.', '2099-01-10'::date, null, false, false, null, null::smallint, null, 'The signed trip form')",
+              [S1, randomUUID(), [w.chess]],
+            ),
+          );
+          expect(withFile.recipient_count).toBe(3);
+          expect((await client.query("select asks_file from notice_attachments where notice_id = $1", [withFile.notice_id])).rows).toEqual([{ asks_file: "The signed trip form" }]);
+        });
+      });
+
+      it("once the day has passed, Mrs Sharma closes her notice to the Chess Club, as she would one to a Section (should-have a46): Kabir's family, still to do it, can no longer answer, and Aarav's Done stays; nobody else closes it while she is at the school, and the admin does once she has left", async () => {
+        await inTx(async (as) => {
+          const w = await chessClub(as);
+          await as(TPRI);
+          const [trip, finals] = [await send(w.chess, "2099-01-10"), await send(w.chess, "2099-01-10")];
+          const mayClose = async (uid: string, notice: string) => {
+            await as(uid);
+            return one(await client.query<{ may: boolean }>("select notice_may_close($1) as may", [notice])).may;
+          };
+          const closes = async (uid: string, notice: string) => {
+            await as(uid);
+            return hintFrom("select close_notice($1)", [notice]);
+          };
+          // Not before its day has passed.
+          expect(await mayClose(TPRI, trip.notice_id)).toBe(false);
+          expect(await closes(TPRI, trip.notice_id)).toBe("notice_not_overdue");
+          await as(GPAR);
+          await client.query("select mark_notice_done($1)", [trip.notice_id]);
+          await as(null);
+          // Sent five days ago for yesterday (its row is write-once, so the test lifts the guard for this one line).
+          await client.query("alter table notices disable trigger notices_guard");
+          await client.query(`update notices set sent_at = sent_at - interval '5 days', sent_on = sent_on - 5, due_on = ${TODAY} - 1 where id = any($1::uuid[])`, [[trip.notice_id, finals.notice_id]]);
+          await client.query("alter table notices enable trigger notices_guard");
+          for (const uid of [TSEC, P1, ADM, OFF, GPAR]) {
+            expect(await mayClose(uid, trip.notice_id), uid).toBe(false);
+            expect(await closes(uid, trip.notice_id), uid).toBe("notice_not_yours");
+          }
+          expect(await mayClose(TPRI, trip.notice_id)).toBe(true);
+          expect(await closes(TPRI, trip.notice_id)).toBe("no error");
+          await as(null);
+          expect(await hintFrom("update notice_recipients set done_at = now() where notice_id = $1 and student_id = $2", [trip.notice_id, s.stuSec])).toBe("notice_closed");
+          expect((await client.query("select student_id from notice_recipients where notice_id = $1 and done_at is not null", [trip.notice_id])).rows).toEqual([{ student_id: s.stuPriA }]);
+          // A closed notice stays closed, and is reminded no more.
+          expect(await hintFrom("update notices set closed_at = null where id = $1", [trip.notice_id])).toBe("notice_closed");
+          expect(await hintFrom("update notices set reminded_at = now() where id = $1", [trip.notice_id])).toBe("notice_closed");
+          await client.query(`update responsibility_assignments set valid_to = ${TODAY} - 2 where student_group_id = $1`, [w.chess]);
+          await client.query(`update staff set left_on = ${TODAY} - 2 where user_id = $1 and school_id = $2`, [TPRI, S1]);
+          expect(await mayClose(P1, finals.notice_id)).toBe(false);
+          expect(await mayClose(ADM, finals.notice_id)).toBe(true);
+          expect(await closes(ADM, finals.notice_id)).toBe("no error");
+        });
+      });
+
+      it("once Mrs Sharma has left the school, her notice to the Chess Club is held by Mr Rao, who took the club over the day after her last day, and by the admin, and he reads the families still to do it as she did (#1545); whoever was in charge before, and the principal, do not hold it", async () => {
+        await inTx(async (as) => {
+          const w = await chessClub(as);
+          await as(TPRI);
+          const sent = await send(w.chess, "2099-01-10");
+          const heldBy = async (uid: string) => {
+            await as(uid);
+            return one(await client.query<{ held: boolean }>("select notice_held_by_me($1) as held", [sent.notice_id])).held;
+          };
+          expect(await heldBy(TSEC)).toBe(false);
+          await as(null);
+          await client.query(`update responsibility_assignments set valid_to = ${TODAY} - 2 where student_group_id = $1`, [w.chess]);
+          await client.query(`update staff set left_on = ${TODAY} - 2 where user_id = $1 and school_id = $2`, [TPRI, S1]);
+          const inCharge = (uid: string, from: string, to: string | null) =>
+            client.query("insert into responsibility_assignments (school_id, staff_id, code, student_group_id, valid_from, valid_to) select $1, id, 'club_in_charge', $2, $4::date, $5::date from staff where user_id = $3 and school_id = $1", [S1, w.chess, uid, from, to]);
+          await inCharge(CNS, "2026-04-01", await day(-30));
+          await inCharge(TSEC, await day(-1), null);
+          for (const [uid, held] of [[TSEC, true], [ADM, true], [CNS, false], [P1, false], [OFF, false]] as const) expect(await heldBy(uid), uid).toBe(held);
+          const waiting = async (uid: string) => {
+            await as(uid);
+            return (await client.query<{ student_id: string }>("select student_id from notice_waiting_families($1)", [sent.notice_id])).rows.map((r) => r.student_id).sort();
+          };
+          expect(await waiting(TSEC)).toEqual([s.stuPriA, s.stuSec].sort());
+          expect(await waiting(CNS)).toEqual([]);
+          await as(TSEC);
+          expect(await hintFrom("select remind_notice($1)", [sent.notice_id])).toBe("no error");
+        });
+      });
+
+      it("Mrs Sharma has left, and Mr Rao takes the Chess Club over only next month: until that day he doesn't hold her notice nor read which families still have it to do, and from that day he does", async () => {
+        await inTx(async (as) => {
+          const w = await chessClub(as);
+          await as(TPRI);
+          const sent = await send(w.chess, "2099-01-10");
+          await as(null);
+          await client.query(`update responsibility_assignments set valid_to = ${TODAY} - 2 where student_group_id = $1`, [w.chess]);
+          await client.query(`update staff set left_on = ${TODAY} - 2 where user_id = $1 and school_id = $2`, [TPRI, S1]);
+          const next = await insId("insert into responsibility_assignments (school_id, staff_id, code, student_group_id, valid_from) values ($1, $2, 'club_in_charge', $3, $4) returning id", [
+            S1,
+            await staffOf(TSEC),
+            w.chess,
+            await day(30),
+          ]);
+          const seenByMrRao = async () => {
+            await as(TSEC);
+            return {
+              held: one(await client.query<{ held: boolean }>("select notice_held_by_me($1) as held", [sent.notice_id])).held,
+              waiting: (await client.query<{ student_id: string }>("select student_id from notice_waiting_families($1)", [sent.notice_id])).rows.map((r) => r.student_id).sort(),
+            };
+          };
+          expect(await seenByMrRao()).toEqual({ held: false, waiting: [] });
+          // His first day comes.
+          await as(null);
+          await client.query("update responsibility_assignments set valid_from = $2 where id = $1", [next, await day(0)]);
+          expect(await seenByMrRao()).toEqual({ held: true, waiting: [s.stuPriA, s.stuSec].sort() });
+        });
+      });
     });
   });
 
