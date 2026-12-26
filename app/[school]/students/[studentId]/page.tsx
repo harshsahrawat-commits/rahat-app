@@ -81,6 +81,8 @@ import { daysOver, familyReadsUntil } from "@/lib/leaving/leaver-days";
 import type { FamilyKeeps } from "@/lib/leaving/send-package";
 import TransferPackage, { type PackageSend } from "./TransferPackage";
 import ChildIds from "./ChildIds";
+import FirstAdmission from "./FirstAdmission";
+import { readCertificatesLeftAsIs, readClassChoices, readFirstAdmission, readFirstAdmissionCorrections } from "./first-admission-read";
 
 export const metadata = { title: "Student — Rahat" };
 
@@ -408,6 +410,19 @@ export default async function StudentRecordPage({
   // says so in its own words, and no transfer certificate is made for it.
   const backPath = classesBackPath(school, query.from);
   const takenBack = entry.error;
+  // The child's first admission, as certificates print it, and its corrections (#1895, option B): for the admin and
+  // whoever admits children for him, who read his admissions; "Correct" for whoever admits him while it stands, who is
+  // also shown the certificates a correction leaves as they are, and the school's Classes to choose from.
+  const mayCorrectAdmission = admitsChild && !takenBack;
+  const [firstAdmission, admissionCorrections, classChoices, leftAsIs] =
+    admitsChild || isAdmin
+      ? await Promise.all([
+          readFirstAdmission(supabase, { schoolId, studentId }),
+          readFirstAdmissionCorrections(supabase, { schoolId, studentId }),
+          mayCorrectAdmission ? readClassChoices(supabase, schoolId) : [],
+          mayCorrectAdmission ? readCertificatesLeftAsIs(supabase, { schoolId, studentId }) : { printed: [], signing: [] },
+        ])
+      : [null, [], [], { printed: [], signing: [] }];
   // "Admitted by mistake?" for whoever admits children, while the admission is fresh enough to take back.
   const mayTakeBack = admitsChild && !student.archived_at && entry.open !== null && stillFresh(entry.open, today);
   // A child admitted from a coming day has no Section today, but the take-back still writes to the Class teacher of the
@@ -670,6 +685,19 @@ export default async function StudentRecordPage({
               <dt className="text-muted text-[15px]">Roll number</dt>
               <dd className="mt-0.5 text-text text-[18px] tabular-nums">{placeNow.roll_no}</dd>
             </div>
+          ) : null}
+          {admitsChild || isAdmin ? (
+            <FirstAdmission
+              school={school}
+              studentId={studentId}
+              first={first}
+              admission={firstAdmission}
+              corrections={admissionCorrections}
+              canCorrect={mayCorrectAdmission}
+              classes={classChoices}
+              leftAsIs={leftAsIs}
+              today={today}
+            />
           ) : null}
           {childIds ? (
             <ChildIds

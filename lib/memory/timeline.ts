@@ -1,7 +1,7 @@
 /**
  * A child's story by date in words, for "What changed" on the child's page
  * (the memory plan, pull request 6). The database answers the events
- * (child_timeline, migration 20261031120000): admitted, left, each place in
+ * (child_timeline, migration 20261031120000, last rewritten in 20261227200000): admitted, left, each place in
  * a Section and the day after it ended, each Class teacher from the day they
  * and the child overlapped, each day remarks were shared with the family,
  * and each note on record. This puts them into lines a teacher reads, one
@@ -12,6 +12,11 @@
  * from 8-D to 8-B", and a Class teacher who starts with the place that day
  * joins it ("Class teacher: Ritu Sharma"). An admission that begins and ends
  * on one day says the leaving first.
+ *
+ * An admission says only what the school gave (#2030), as "First admission"
+ * and certificates do: the database leaves out a Class Rahat filled in when it
+ * loaded the school's list, and marks a day Rahat filled in (day_filled_in,
+ * migration 20261227200000), which is said beside it.
  */
 
 import { dayWithWeekday } from "@/lib/school/dates";
@@ -22,7 +27,16 @@ export type TimelineEvent = {
   what: string;
   detail: string | null;
   ref_id: string | null;
+  /** True on an admission whose day Rahat filled in itself; false, or absent, on everything else. */
+  day_filled_in?: boolean;
 };
+
+/**
+ * Said beside an admission whose day Rahat filled in. "First admission" puts
+ * " (filled in by Rahat)" after the day itself; a line here names no day field,
+ * so it says which part Rahat filled in.
+ */
+const DAY_FILLED_IN = " (day filled in by Rahat)";
 
 export type TimelineLine = {
   /** A key that stays the same between reads of the same story. */
@@ -38,7 +52,7 @@ function words(e: TimelineEvent): string | null {
   const detail = e.detail?.trim() || null;
   switch (e.what) {
     case "admitted":
-      return detail ? `Admitted to ${detail}` : "Admitted";
+      return `${detail ? `Admitted to ${detail}` : "Admitted"}${e.day_filled_in ? DAY_FILLED_IN : ""}`;
     case "left":
       return detail ? `Left the school: ${detail}` : "Left the school";
     case "placed":

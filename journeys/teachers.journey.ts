@@ -190,7 +190,7 @@ test("15. A staff member's page: Tarun opens his page, asks the admin to change 
   });
 });
 
-test("16. A child's page: every member of staff reads Aarav's In an emergency box, only those who look after him read his health notes, what Rahat has learned and his attendance, and the office types his APAAR ID, which his mother reads", async ({ cast }) => {
+test("16. A child's page: every member of staff reads Aarav's In an emergency box, only those who look after him read his health notes, what Rahat has learned and his attendance, and the office types his APAAR ID, which his mother reads, and corrects his first admission from the admission register", async ({ cast }) => {
   walks("/[school]/students", "/[school]/students/[studentId]", "/[school]/students/[studentId]/attendance", "/parent");
   const child = "Aarav Test";
   // Aarav's emergency facts in the sample school (supabase/seed.sql): what every member of staff reads.
@@ -273,11 +273,27 @@ test("16. A child's page: every member of staff reads Aarav's In an emergency bo
     await expect(omkar.getByText(/^(APAAR ID saved\.|APAAR ID corrected\.|That is already Aarav's APAAR ID\.)$/)).toBeVisible();
     await expect(omkar.getByRole("main").getByText(apaar, { exact: true })).toBeVisible();
   });
-  await step("Step 9: Tarun, a teacher, does not read Aarav's APAAR ID on his page", async () => {
+  await step("Step 9: Omkar corrects Aarav's first admission from the admission register to 4 April 2022, Class I, and his page shows it with who corrected it, what stood before and why", async () => {
+    // #1895, option B: whoever admits a child corrects the day and the Class he first joined; both values stay in the
+    // history and certificates already printed keep what they show (the coordinator's brief of 26 December 2026).
+    const why = "Admission register, page 12";
+    const first = omkar.getByRole("main");
+    await first.getByRole("button", { name: "Correct First admission", exact: true }).click();
+    await first.getByLabel("Admitted on", { exact: true }).fill("2022-04-04");
+    await first.getByLabel("Class joined", { exact: true }).selectOption({ label: "Class I" });
+    await first.getByLabel("Why", { exact: true }).fill(why);
+    await first.getByRole("button", { name: "Save", exact: true }).click();
+    // A second run finds it already corrected to the same day and Class, which the database refuses in words of its own.
+    await expect(omkar.getByText(/^(Saved\. Certificates made from now on print the corrected day and Class\.|That is already .*)$/)).toBeVisible();
+    await expect(first.getByText("4 April 2022, Class I", { exact: true })).toBeVisible();
+    await expect(first.getByText(new RegExp(`^Corrected by ${PEOPLE.omkar.name} on .+, from .+: ${why}$`)).first()).toBeVisible();
+  });
+  await step("Step 10: Tarun, a teacher, does not read Aarav's APAAR ID or his first admission on his page", async () => {
     await tarun.goto(page);
     await expect(tarun.getByRole("heading", { level: 1, name: child })).toBeVisible();
     await expect(tarun.getByRole("main")).not.toContainText(apaar);
     await expect(tarun.getByRole("main").getByText("APAAR ID", { exact: true })).toHaveCount(0);
+    await expect(tarun.getByRole("main").getByText("First admission", { exact: true })).toHaveCount(0);
   });
   // Pooja (parent; mother of Aarav in 4-A).
   const pooja = await cast.as("pooja");

@@ -235,6 +235,18 @@ dbDescribe("applying a plan whose case holds the school's staff list and student
       { full_name: "Meena Kapoor", built_in_key: "principal", email: "principal@sunrise.test", phone: null },
     ]);
     expect(await placed()).toEqual(["Aarav Sharma VIII-A", "Diya Verma VIII-B", "Kabir Verma IV-A"]);
+    // The list gives each child's day of admission but not the Class they joined, before this session: the import marks the Class
+    // it filled in from today's Class, and not the day, so their certificates leave only the Class empty (#1895).
+    const admissions = await db.query(
+      `select s.full_name, a.admitted_on::text, a.admitted_on_filled_in, a.class_level_filled_in
+         from public.student_admissions a join public.students s on s.id = a.student_id where a.school_id = $1 order by 1`,
+      [schoolId],
+    );
+    expect(admissions.rows).toEqual([
+      { full_name: "Aarav Sharma", admitted_on: "2019-04-01", admitted_on_filled_in: false, class_level_filled_in: true },
+      { full_name: "Diya Verma", admitted_on: "2020-04-01", admitted_on_filled_in: false, class_level_filled_in: true },
+      { full_name: "Kabir Verma", admitted_on: "2023-04-01", admitted_on_filled_in: false, class_level_filled_in: true },
+    ]);
     // Mr Verma is one parent of two children, and nobody's link is confirmed until the parent confirms it.
     const family = await db.query(
       "select g.full_name, count(*)::int as children, bool_or(sg.confirmed_at is not null) as confirmed from public.student_guardians sg join public.guardians g on g.id = sg.guardian_id where sg.school_id = $1 group by g.id order by 1",
