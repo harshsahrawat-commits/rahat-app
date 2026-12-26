@@ -106,7 +106,7 @@ describe("the replies Rahat prepares for a Class teacher whose own child is in h
     const db = createMockSupabase({
       user: { id: "u-rao" },
       responses: {
-        "rpc.parent_children_display": { data: children.map((student_id) => ({ student_id, class_label: "3-A" })) },
+        "rpc.my_own_children": { data: children.map((student_id) => ({ student_id, on_parent_side: true })) },
         "requests.select": (chain) => ({ data: chain.some((c) => c.method === "eq" && c.args[0] === "state" && c.args[1] === "open") ? questions : [] }),
         "request_recipients.select": { data: questions.map((q) => recipientRow(q.id, toRao)) },
       },

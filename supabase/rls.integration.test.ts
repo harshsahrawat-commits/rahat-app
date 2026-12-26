@@ -36,6 +36,7 @@ import { NAMED_ROLES, canTakeNameAway, colleaguesToName, nameStillCounts, namesT
 import { colleaguesToAsk, opensRegister } from "../lib/requests/cover";
 import { holderOf } from "../lib/pay/salaries";
 import { handOverCouldClose, sideOf, staffMeFrom } from "../lib/requests/read";
+import { familyMe } from "../lib/requests/family";
 import { readsSectionAttendance } from "../app/[school]/classes/read";
 import { countTest } from "../app/[school]/marks/read";
 import { readPlacedChildren } from "../app/[school]/admin/teaching/read";
@@ -31818,7 +31819,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           const staffId = await staffOf(uid);
           await as(uid);
           const request = (await send("parent", "office", null, { student: s.stuPriA })).request_id;
-          const children = (await client.query<{ student_id: string }>("select student_id from parent_children_display()")).rows;
+          const children = (await client.query<{ student_id: string; on_parent_side: boolean }>("select student_id, on_parent_side from my_own_children()")).rows;
           const row = one(
             await client.query<{ asker_kind: string; asker_staff_id: string | null; asker_student_id: string | null }>(
               "select asker_kind, asker_staff_id, asker_student_id from requests where id = $1",
@@ -31836,6 +31837,94 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           // What they read before #934, with no children counted: the office answering it.
           expect(sideOf(row, { staffId, childIds: new Set() })).toBe("recipient");
         }
+      });
+    });
+
+    it("Mrs Iyer (office clerk; Aarav's mother) wrote to the office about Aarav, and his record was then taken back as entered in error: the question stays hers on both sides, as request_side_of_me() says (#1593)", async () => {
+      await inTx(async (as) => {
+        await people();
+        const guardian = await insId("insert into guardians (school_id, full_name, user_id) values ($1, 'Mrs Iyer', $2) returning id", [S1, OFF]);
+        await client.query(
+          `insert into student_guardians (school_id, student_id, guardian_id, relation, confirmed_at, confirmed_by)
+           values ($1, $2, $3, 'mother', now(), $4)`,
+          [S1, s.stuPriA, guardian, OFF],
+        );
+        const staffId = await staffOf(OFF);
+        await as(OFF);
+        const request = (await send("parent", "office", null, { student: s.stuPriA })).request_id;
+        const own = async () => (await client.query<{ student_id: string; on_parent_side: boolean }>("select student_id, on_parent_side from my_own_children()")).rows;
+        expect(await own()).toEqual([{ student_id: s.stuPriA, on_parent_side: true }]);
+        await as(null);
+        await client.query("alter table students disable trigger user");
+        await client.query("update students set archived_at = now() where id = $1", [s.stuPriA]);
+        await client.query("alter table students enable trigger user");
+        await as(OFF);
+        const children = await own();
+        expect(children).toEqual([{ student_id: s.stuPriA, on_parent_side: false }]);
+        const row = one(
+          await client.query<{ asker_kind: string; asker_staff_id: string | null; asker_student_id: string | null }>(
+            "select asker_kind, asker_staff_id, asker_student_id from requests where id = $1",
+            [request],
+          ),
+        );
+        await client.query("reset role");
+        const database = one(await client.query<{ side: string }>("select request_side_of_me($1) as side", [request])).side;
+        expect(database).toBe("asker");
+        expect(sideOf(row, staffMeFrom(staffId, children))).toBe(database);
+        expect(sideOf(row, familyMe(children.map((c) => ({ id: c.student_id, schoolId: S1, onParentSide: c.on_parent_side }))))).toBe(database);
+      });
+    });
+
+    it("a parent of Aarav, whose record was taken back, and of Diya, still listed: each child is said to be on the parent side or not by itself (#1593)", async () => {
+      await inTx(async (as) => {
+        await people();
+        const guardian = await insId("insert into guardians (school_id, full_name, user_id) values ($1, 'Omkar', $2) returning id", [S1, OFF]);
+        for (const child of [s.stuPriA, s.stuPriB]) {
+          await client.query(
+            `insert into student_guardians (school_id, student_id, guardian_id, relation, confirmed_at, confirmed_by)
+             values ($1, $2, $3, 'father', now(), $4)`,
+            [S1, child, guardian, OFF],
+          );
+        }
+        await client.query("alter table students disable trigger user");
+        await client.query("update students set archived_at = now() where id = $1", [s.stuPriA]);
+        await client.query("alter table students enable trigger user");
+        await as(OFF);
+        const own = (await client.query<{ student_id: string; on_parent_side: boolean }>("select student_id, on_parent_side from my_own_children()")).rows;
+        expect(new Map(own.map((c) => [c.student_id, c.on_parent_side]))).toEqual(new Map([[s.stuPriA, false], [s.stuPriB, true]]));
+        expect(staffMeFrom(await staffOf(OFF), own).noParentSide).toBe(false);
+      });
+    });
+
+    it("my_own_children() names exactly the children is_guardian_of() says yes to: asked and not confirmed, confirmed, said not theirs, 90 days after leaving and the day after; nobody else's child, and nobody signed out reads it (#1593)", async () => {
+      await inTx(async (as) => {
+        await people();
+        const guardian = await insId("insert into guardians (school_id, full_name, user_id) values ($1, 'Mrs Iyer', $2) returning id", [S1, OFF]);
+        await client.query("insert into student_guardians (school_id, student_id, guardian_id, relation) values ($1, $2, $3, 'mother')", [S1, s.stuPriA, guardian]);
+        const compare = async () => {
+          await as(OFF);
+          const mine = (await client.query<{ student_id: string }>("select student_id from my_own_children()")).rows.map((r) => r.student_id).sort();
+          await client.query("reset role");
+          const rule = (await client.query<{ id: string }>("select id from students where is_guardian_of(school_id, id)")).rows.map((r) => r.id).sort();
+          expect(mine).toEqual(rule);
+          await as(null);
+          return mine;
+        };
+        expect(await compare()).toEqual([]);
+        await client.query("update student_guardians set confirmed_at = now(), confirmed_by = $2 where guardian_id = $1", [guardian, OFF]);
+        expect(await compare()).toEqual([s.stuPriA]);
+        const leave = "update student_admissions set left_on = (now() at time zone 'Asia/Kolkata')::date - $2::int, leaving_reason = 'other' where student_id = $1";
+        await client.query("alter table student_admissions disable trigger user");
+        await client.query(leave, [s.stuPriA, 90]);
+        expect(await compare()).toEqual([s.stuPriA]);
+        await client.query(leave, [s.stuPriA, 91]);
+        expect(await compare()).toEqual([]);
+        await client.query(leave, [s.stuPriA, 1]);
+        await client.query("alter table student_admissions enable trigger user");
+        await client.query("update student_guardians set denied_at = now(), denied_by = $2 where guardian_id = $1", [guardian, OFF]);
+        expect(await compare()).toEqual([]);
+        await client.query("set local role anon");
+        await expect(client.query("select * from my_own_children()")).rejects.toMatchObject({ code: "42501" });
       });
     });
 
