@@ -58,9 +58,9 @@ import { familyWarnedLine, letterHref, STAFF_RULE_WORDS } from "@/lib/attendance
 import type { SectionRule } from "@/lib/attendance-rules/section";
 import { schoolCalendars } from "../calendar-reads";
 import { readSectionRules } from "./attendance-rules-read";
-import { nextMeeting } from "../classes/section-remarks";
 import { schoolWords } from "../admin/school-words";
-import { childrenOnMeeting, meetingPart, type MeetingPart } from "./ptm";
+import { childrenOnMeeting, meetingPart, nextSectionMeeting, type MeetingPart } from "./ptm";
+import { readMeetingPlaces } from "./ptm-read";
 
 export const metadata: Metadata = { title: COPY.tabTitle };
 
@@ -125,7 +125,7 @@ export default async function YourClassPage({
 
   const { supabase, schoolId } = actor;
   const today = todayInIndia();
-  const [placesRes, marksRes, results, homework, familyNotices, leaves, ruleStandings, keeps, calendars, words, placesAheadRes] = await Promise.all([
+  const [placesRes, marksRes, results, homework, familyNotices, leaves, ruleStandings, keeps, calendars, words, ahead] = await Promise.all([
     supabase
       .from("enrollments")
       .select("student_id, roll_no, students(full_name)")
@@ -147,13 +147,8 @@ export default async function YourClassPage({
     // The next parent-teacher meeting and the school's times by roll number (audit F-286; ./ptm.ts).
     schoolCalendars(schoolId),
     schoolWords(schoolId),
-    // The Section's places from today on, so the meeting lists who is in it on its day (./ptm.ts).
-    supabase
-      .from("enrollments")
-      .select("student_id, roll_no, valid_from, valid_to, students(full_name)")
-      .eq("school_id", schoolId)
-      .eq("section_id", chosen.id)
-      .or(`valid_to.is.null,valid_to.gte.${today}`),
+    // The Section's school year and its places from today on, so the meeting lists who is in it on its day (./ptm-read.ts).
+    readMeetingPlaces(actor, chosen.id, today),
   ]);
   const rules = ruleStandings?.rules ?? [];
   // A child's worst band under the Class's rules, for the children's list: only close and below are shown.
@@ -177,15 +172,8 @@ export default async function YourClassPage({
   );
   const register = `/${school}/sections/${chosen.id}/attendance`;
   const away = awayToday(leaves ?? [], children, today);
-  const nextPtm = nextMeeting(calendars, chosen.classLevelId, today);
-  const placesAhead = (readData(placesAheadRes) ?? []).map((p) => ({
-    studentId: p.student_id,
-    name: p.students?.full_name ?? "",
-    rollNo: p.roll_no,
-    from: p.valid_from,
-    to: p.valid_to,
-  }));
-  const meeting = meetingPart(nextPtm, words.settings.ptmTimes, nextPtm ? childrenOnMeeting(placesAhead, nextPtm).sort(compareRoll) : []);
+  const nextPtm = nextSectionMeeting(calendars, ahead.year, chosen.classLevelId, today);
+  const meeting = meetingPart(nextPtm, words.settings.ptmTimes, nextPtm && ahead.year ? childrenOnMeeting(ahead.places, nextPtm, ahead.year).sort(compareRoll) : []);
 
   return (
     <section className={`${PAGE_GUTTER} py-10 md:py-14`}>

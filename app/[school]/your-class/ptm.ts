@@ -12,13 +12,20 @@
  * covers the meeting (lib/calendar/parent.ts): a child moving Section before
  * the meeting comes under the new Section, by its roll number there.
  *
- * Pure: the page reads the calendar, the settings and the Section's places.
+ * The meeting comes from the calendar of the Section's own school year only,
+ * and a place with no last day ends with that year, as on a family's
+ * calendar: near the end of a session the next session's calendar may hold a
+ * meeting already, which is for next year's Sections.
+ *
+ * Pure: the page reads the calendar, the settings and the Section's places
+ * (./ptm-read.ts).
  */
 
-import type { CalendarDay } from "@/lib/calendar/days";
+import type { CalendarDay, DatedCalendar } from "@/lib/calendar/days";
 import { PTM_WORDS, sectionSlots } from "@/lib/calendar/ptm-times";
 import type { PtmTimes } from "@/lib/settings/registry";
 import { datesInWords } from "../admin/calendar/build";
+import { nextMeeting } from "../classes/section-remarks";
 
 type Child = { studentId: string; name: string; rollNo: string | null };
 
@@ -27,21 +34,38 @@ export type MeetingPart = {
   when: string;
   /** Null while the school has set no times by roll number. */
   slots: { words: string; children: Child[] }[] | null;
-  /** Children with no time: a missing roll number or one that isn't a whole number. */
+  /** Children with no time: a missing roll number, one that isn't a whole number, or one whose slot would end after midnight. */
   noTime: Child[];
 };
 
 /** A child's place in the Section: from its first day, to its last (null while it lasts). */
 export type SectionPlace = Child & { from: string; to: string | null };
 
+/** The first and last day of the Section's school year (its academic session). */
+export type SchoolYear = { startsOn: string; endsOn: string };
+
+/**
+ * The Section's next parent-teacher meeting for its Class, from its own school
+ * year's calendar alone; none when the Section's year is unknown.
+ */
+export function nextSectionMeeting(calendars: readonly DatedCalendar[], year: SchoolYear | null, classId: string, today: string): CalendarDay | null {
+  if (!year) return null;
+  return nextMeeting(
+    calendars.filter((c) => c.startsOn === year.startsOn && c.endsOn === year.endsOn),
+    classId,
+    today,
+  );
+}
+
 /**
  * The children whose place in the Section covers a day of the meeting, the
- * test lib/calendar/parent.ts uses for a family's places, one row a child.
+ * test lib/calendar/parent.ts uses for a family's places (a place with no last
+ * day lasts to the end of its school year), one row a child.
  */
-export function childrenOnMeeting(places: readonly SectionPlace[], meeting: Pick<CalendarDay, "startsOn" | "endsOn">): Child[] {
+export function childrenOnMeeting(places: readonly SectionPlace[], meeting: Pick<CalendarDay, "startsOn" | "endsOn">, year: SchoolYear): Child[] {
   const latest = new Map<string, SectionPlace>();
   for (const p of places) {
-    if (p.from > meeting.endsOn || (p.to !== null && p.to < meeting.startsOn)) continue;
+    if (p.from > meeting.endsOn || (p.to ?? year.endsOn) < meeting.startsOn) continue;
     const known = latest.get(p.studentId);
     if (!known || p.from > known.from) latest.set(p.studentId, p);
   }

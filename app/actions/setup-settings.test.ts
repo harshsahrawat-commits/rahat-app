@@ -960,6 +960,8 @@ describe("Parent-teacher meeting times: Mrs Rao (admin) sets 9 am, 15 roll numbe
       [{ from: "09:00", perSlot: "15", minutes: "" }, "Write how many minutes each slot lasts.", "minutes"],
       [{ from: "09:00", perSlot: "15", minutes: "4" }, "A slot lasts from 5 to 240 minutes.", "minutes"],
       [{ from: "09:00", perSlot: "15", minutes: "1.5" }, "Write a whole number, such as 15.", "minutes"],
+      // Part 67's finding on #1891 (26 Dec 2026): times where no slot ends before midnight give nobody a time.
+      [{ from: "23:30", perSlot: "15", minutes: "60" }, "The first slot must end before midnight.", "from"],
     ];
     for (const [input, error, field] of cases) {
       expect(await savePtmTimes("sunrise", input)).toEqual({ ok: false, error, field });

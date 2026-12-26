@@ -2510,6 +2510,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         { from: "09:00", per_slot: 0, minutes: 60 },
         { from: "09:00", per_slot: 101, minutes: 60 },
         { from: "09:00", per_slot: 15.5, minutes: 60 },
+        { from: "09:00", per_slot: 15, minutes: 7.5 },
         { from: "09:00", per_slot: "15", minutes: 60 },
         { from: "09:00", per_slot: 15, minutes: 4 },
         { from: "09:00", per_slot: 15, minutes: 241 },
@@ -72941,6 +72942,48 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    it("Sunita's daughter, roll number 16 in 3-A, moves to 3-B from 1 June as roll number 20: each of her rows has a place of her family calendar with the same three dates, so each place reads its own roll number", async () => {
+      await inTx(async (as) => {
+        await client.query("update enrollments set roll_no = '16' where id = $1", [s.enrPriA]);
+        await setTimes(S1, NINE);
+        await giveAbility(OFF, "pupils.place");
+        await as(OFF);
+        await client.query("select public.move_student($1, $2, '2026-06-01')", [s.enrPriA, s.secPriB]);
+        await as(null);
+        await client.query("update enrollments set roll_no = '20' where student_id = $1 and section_id = $2", [s.stuPriA, s.secPriB]);
+        await as(GPAR);
+        // The key lib/calendar/parent.ts childPlaces() matches the two reads by.
+        const KEY = "place_from::text || ' ' || coalesce(place_to::text, '') || ' ' || session_starts::text";
+        const times = (await client.query<{ key: string; roll_no: string }>(`select ${KEY} as key, roll_no from parent_child_ptm_times($1) order by place_from`, [s.stuPriA])).rows;
+        const places = (await client.query<{ key: string }>(`select distinct ${KEY} as key from parent_child_calendar($1) where kind = 'place'`, [s.stuPriA])).rows.map((r) => r.key);
+        expect(times).toEqual([
+          { key: "2026-04-01 2026-05-31 2026-04-01", roll_no: "16" },
+          { key: "2026-06-01  2026-04-01", roll_no: "20" },
+        ]);
+        expect(times.map((t) => t.key).sort()).toEqual([...places].sort());
+      });
+    });
+
+    it("a family with a child at each of two schools reads each school's own times: school 2 set 10 am, so that child has them, and the child at school 1, which set none, reads nothing", async () => {
+      await inTx(async (as) => {
+        const TEN = { from: "10:00", per_slot: 10, minutes: 30 };
+        await client.query("delete from school_settings where school_id = $1 and key = 'ptm_times'", [S1]);
+        await setTimes(S2, TEN);
+        await as(GPAR2);
+        expect((await client.query(READ, [s.stuPriB])).rowCount).toBe(0);
+        expect((await client.query<{ ptm_times: unknown }>(READ, [s.stuS2])).rows.map((r) => r.ptm_times)).toEqual([TEN]);
+      });
+    });
+
+    it("an archived child reads nothing, though the school set times", async () => {
+      await inTx(async (as) => {
+        await setTimes(S1, NINE);
+        await client.query("update students set archived_at = now() where id = $1", [s.stuPriA]);
+        await as(GPAR);
+        expect((await client.query(READ, [s.stuPriA])).rowCount).toBe(0);
+      });
+    });
+
     it("a school that set no times gives no rows, so the meeting day reads as it did", async () => {
       await inTx(async (as) => {
         await client.query("update enrollments set roll_no = '16' where id = $1", [s.enrPriA]);
@@ -72973,6 +73016,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect(await attempt(SAVE, [S1, JSON.stringify(NINE)])).toBeNull();
         expect((await attempt(SAVE, [S1, JSON.stringify({ from: "09:00", per_slot: 0, minutes: 60 })]))?.message).toMatch(/school_settings_value_check/i);
         expect((await attempt(SAVE, [S1, JSON.stringify({ from: "9 am", per_slot: 15, minutes: 60 })]))?.message).toMatch(/school_settings_value_check/i);
+        expect((await attempt(SAVE, [S1, JSON.stringify({ from: "09:00", per_slot: 15, minutes: 7.5 })]))?.message).toMatch(/school_settings_value_check/i);
         for (const uid of [TPRI, P1]) {
           await as(uid);
           expect((await attempt(SAVE, [S1, JSON.stringify({ from: "10:00", per_slot: 10, minutes: 30 })]))?.message, uid).toMatch(/row-level security/i);

@@ -18649,32 +18649,32 @@
      "label": "Take attendance / Attendance register",
      "to": "/[school]/sections/[sectionId]/attendance",
      "when": "When the Section has children today",
-     "at": "app/[school]/your-class/page.tsx:214"
+     "at": "app/[school]/your-class/page.tsx:202"
     },
     {
      "label": "A child's name in 'Away today'",
      "to": "/[school]/students/[studentId]",
      "when": "When a leave the school was told about keeps a child of the Section away today",
-     "at": "app/[school]/your-class/page.tsx:204",
+     "at": "app/[school]/your-class/page.tsx:192",
      "toNote": "/[school]/students/<the child>#leave"
     },
     {
      "label": "A child's name",
      "to": "/[school]/students/[studentId]",
      "when": null,
-     "at": "app/[school]/your-class/page.tsx:229"
+     "at": "app/[school]/your-class/page.tsx:217"
     },
     {
      "label": "A child's name in 'Attendance rules'",
      "to": "/[school]/students/[studentId]",
      "when": "Each child of the Section close to a rule's line or under it",
-     "at": "app/[school]/your-class/page.tsx:372"
+     "at": "app/[school]/your-class/page.tsx:360"
     },
     {
      "label": "Message family",
      "to": "/[school]/students/[studentId]/attendance-letter",
      "when": "Beside each child of the Section close to a rule's line or under it",
-     "at": "app/[school]/your-class/page.tsx:381",
+     "at": "app/[school]/your-class/page.tsx:369",
      "toNote": "/[school]/students/<the child>/attendance-letter?rule=<the rule>"
     },
     {
@@ -18688,19 +18688,19 @@
      "label": "A child's name in 'Parent-teacher meeting'",
      "to": "/[school]/students/[studentId]",
      "when": "When a parent-teacher meeting is coming for the Class and the school set times by roll number",
-     "at": "app/[school]/your-class/page.tsx:296"
+     "at": "app/[school]/your-class/page.tsx:284"
     },
     {
      "label": "Open remarks",
      "to": "/[school]/remarks/sections/[sectionId]",
      "when": "A Class teacher who writes remarks",
-     "at": "app/[school]/your-class/page.tsx:258"
+     "at": "app/[school]/your-class/page.tsx:246"
     },
     {
      "label": "Report cards",
      "to": "/[school]/your-class/report-cards",
      "when": null,
-     "at": "app/[school]/your-class/page.tsx:270"
+     "at": "app/[school]/your-class/page.tsx:258"
     },
     {
      "label": "A child's name in the results",

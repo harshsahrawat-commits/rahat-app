@@ -2,7 +2,7 @@
 purpose: What My calendar is as built, each person's own week and month inside Rahat beside the School calendar, where each thing on it comes from, and the owner's decisions and open questions
 read_when: Changing the staff or parent Calendar page, anything My calendar shows (reminders, promises, scheduled tasks, deadlines, school days, meetings and classes, a teacher's lessons and covers, the person's own leave), I can't come, or the bar of a meeting starting soon
 kind: living
-verified: 2026-12-26 at d43897e
+verified: 2026-12-26 at 9f28bdc
 ---
 # My calendar
 
@@ -77,7 +77,7 @@ My calendar is **one calendar for the whole family**, not one per child, drawn b
 
 | What | From | Where on the calendar |
 |---|---|---|
-| A day off, an exam week, a PTM or an event of a child's Class | `parent_child_calendar()`, each child's own (`lib/calendar/parent.ts`) | Across the top. A day is shaded only when the school is closed for every child; with two children, each item names whose it is, and a day both share is one item ("Diwali break, For Aarav Sharma and Riya Sharma"; "Second Saturday, For Aarav Sharma" when only Aarav's Class has it off). A PTM on a day the school set times by roll number is one item for each child with that child's time ("9 am to 10 am (roll numbers 1 to 15)"), from `parent_child_ptm_times()` |
+| A day off, an exam week, a PTM or an event of a child's Class | `parent_child_calendar()`, each child's own (`lib/calendar/parent.ts`) | Across the top. A day is shaded only when the school is closed for every child; with two children, each item names whose it is, and a day both share is one item ("Diwali break, For Aarav Sharma and Riya Sharma"; "Second Saturday, For Aarav Sharma" when only Aarav's Class has it off). A PTM on a day the school set times by roll number is one item for each child with that child's time ("9 am to 10 am (roll numbers 1 to 15)"), from `parent_child_ptm_times()`; in the month it reads "9 am PTM, Aarav Sharma", the name only in a family of more than one child |
 | A notice that still needs the family, with a due date | `parent_notices()`, as "Waiting for you" lists it (`lib/notices/parent-items.ts`) | Across the top of its due date, after the day's school items, until a parent presses Done; its card opens the notice |
 | A meeting or class a member of staff invited a child to | `parent_meetings()`, folded into one item for all the children it invites | At its time, as on the staff side ("4 pm to 5 pm", the coloured edge, a cancelled day dashed and struck through), always naming the children ("For Aarav Sharma") |
 

@@ -38,7 +38,7 @@ export const YOUR_CLASS_COPY = {
   ptmHint: "Each family comes at the time for their child's roll number, set by the school in Settings, and sees the same time on their calendar.",
   ptmNoTimes: "The school hasn't set times by roll number in Settings, so families aren't given a time.",
   ptmNoTime: "No time",
-  ptmNoTimeHint: "Their roll number is missing or isn't a whole number. Tell their families when to come.",
+  ptmNoTimeHint: "Their roll number is missing, isn't a whole number, or comes after the last slot before midnight. Tell their families when to come.",
   reportCards: "Report cards",
   reportCardsHint: "Each child's card for the term, filled from the register, the published marks and the remarks.",
   openReportCards: "Report cards",

@@ -1280,7 +1280,8 @@ the reviewed scheme for the Class, subject and session in its place where one
 applies. The quiet hours are stored since 4 November 2026 (migration
 `20261104120000`, the Rahat bar's records); the admin's box for them and the
 scheduled tasks that keep them come with the Rahat bar's later pull requests.
-The last two are stored since 9 November 2026 (migration `20261110150000`,
+Who parents may write to and how long an answer is offered again are stored
+since 9 November 2026 (migration `20261110150000`,
 requests' records, as `parents_may_message` and `standing_answer_hours`), and
 since requests' R14 the admin sets them on Settings: "Who parents can write
 to" (a parent's New message offers only the people this allows, through
@@ -1288,17 +1289,19 @@ to" (a parent's New message offers only the people this allows, through
 empty box goes back to 36 and an answer already kept keeps the window it was
 kept with. Rahat gives a kept answer again only once a checker is switched on
 (`STANDING_CHECKER`), and the card says so while none is. The meeting times
-are stored since 22 December 2026 (migration `20261224175000`, as
-`ptm_times`, decided by Harsh on 5 December 2026, audit F-286) and set on
-Settings' "Parent-teacher meetings" card: each Section counts its own roll
-numbers, so with 9 am, 15 a slot and 60 minutes the families of roll numbers
-1 to 15 of every Section come from 9 am to 10 am, each to their own Class
-teacher. A family sees its child's time on its School calendar and My
-calendar, and reads it from the Rahat bar, through
+are stored as `ptm_times` (migration `20261224175000`, decided by Harsh on 5
+December 2026, audit F-286) and set on Settings' "Parent-teacher meetings"
+card: each Section counts its own roll numbers, so with 9 am, 15 a slot and
+60 minutes the families of roll numbers 1 to 15 of every Section come from
+9 am to 10 am, each to their own Class teacher. A slot must end before
+midnight: the card says up to which roll number the times reach, and refuses
+times where not even the first slot does. A family sees its child's time on
+its School calendar and My calendar, and reads it from the Rahat bar, through
 `parent_child_ptm_times()`, which hands a confirmed family only its own
-child's roll number; the Class teacher sees the list on Your Class, with the
-children whose roll number is missing or not a whole number apart
-(`lib/calendar/ptm-times.ts`).
+child's roll number; the Class teacher sees the list on Your Class, for the
+next meeting on the calendar of the Section's own session, with the children
+whose roll number is missing, not a whole number or past the last slot apart
+(`lib/calendar/ptm-times.ts`, `app/[school]/your-class/ptm.ts`).
 
 **Private visits to the medical room** (`private_visits_from_age`, migration
 `20261223200000`; Harsh, 22 December 2026): from which age, 10 to 18, a child
