@@ -75179,4 +75179,322 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       await client.query("rollback");
     }
   });
+
+  describe("A picture of the screen goes with feedback, as Harsh asked (20261225050000)", () => {
+    const TEAM = "00000000-7ea0-7ea0-7ea0-0000000000fb"; // Tara, on the Rahat team
+    const PRINT = "ab".repeat(32);
+    const RECORD = "select record_feedback_picture($1, $2, $3, $4, $5) as ok";
+    type As = (uid: string | null) => Promise<void>;
+    const makeTeam = async (as: As) => {
+      await as(null);
+      await client.query("insert into auth.users (id, email) values ($1, 'picture-team@example.test')", [TEAM]);
+      await client.query("select add_rahat_team_member($1, 'Tara')", [TEAM]);
+    };
+    const send = async (school: string, side: string, words = "This button confuses me.") =>
+      one(await client.query<{ id: string }>("select send_feedback($1, $2, $3, $4) as id", [school, side, words, randomUUID()])).id;
+    const nameFor = (school: string, piece: string) => `${school}/${piece}/${randomUUID()}.jpg`;
+    /** The bytes reach the bucket, as the storage service writes them down. */
+    const arrive = async (path: string, metadata: object = { mimetype: "image/jpeg", size: 98_000 }) => {
+      await client.query("insert into storage.objects (bucket_id, name, metadata) values ('feedback-pictures', $1, $2)", [path, metadata]);
+      return path;
+    };
+    const asServer = async (as: As) => {
+      await as(null);
+      await client.query("set local role service_role");
+    };
+    /** A picture recorded for this piece, by Rahat's server, kept 90 days. */
+    const picture = async (as: As, writer: string, school: string, piece: string, days = 90) => {
+      await as(null);
+      const path = await arrive(nameFor(school, piece));
+      await asServer(as);
+      expect(one(await client.query<{ ok: boolean }>(RECORD, [piece, writer, path, PRINT, days])).ok).toBe(true);
+      await as(null);
+      return path;
+    };
+    const opens = async (...pieces: string[]) =>
+      (await client.query<{ feedback_id: string; storage_path: string }>("select feedback_id, storage_path from feedback_pictures_to_open($1) order by feedback_id", [pieces])).rows;
+    const today = async () => one(await client.query<{ d: string }>("select ((now() at time zone 'Asia/Kolkata')::date)::text as d")).d;
+    /** As the database's owner: a picture already on its row with this last day (0 is today, -1 yesterday). */
+    const oldPicture = async (school: string, piece: string, lastDay: number) => {
+      const path = await arrive(nameFor(school, piece));
+      await client.query(
+        "insert into feedback_pictures (feedback_id, school_id, storage_path, size_bytes, sha256, last_day) values ($1, $2, $3, 98000, $4, (now() at time zone 'Asia/Kolkata')::date + $5::int)",
+        [piece, school, path, PRINT, lastDay],
+      );
+      return path;
+    };
+
+    it("the teacher who sent it and Tara (Rahat team) open the picture; the admin, the principal, a colleague, a parent and another school's principal get nothing, even with the piece's own number", async () => {
+      await inTx(async (as) => {
+        await makeTeam(as);
+        await as(TPRI);
+        const piece = await send(S1, "staff");
+        const path = await picture(as, TPRI, S1, piece);
+        for (const uid of [TPRI, TEAM]) {
+          await as(uid);
+          expect(await opens(piece), uid).toEqual([{ feedback_id: piece, storage_path: path }]);
+        }
+        for (const uid of [ADM, P1, TSEC, OFF, CNS, GPAR, GPAR2, PAR, P2]) {
+          await as(uid);
+          expect(await opens(piece), uid).toEqual([]);
+        }
+      });
+    });
+
+    it("a parent's picture opens for that parent and the Rahat team, and for nobody at the school or in another family", async () => {
+      await inTx(async (as) => {
+        await makeTeam(as);
+        await as(GPAR);
+        const piece = await send(S1, "parent");
+        const path = await picture(as, GPAR, S1, piece);
+        for (const uid of [GPAR, TEAM]) {
+          await as(uid);
+          expect(await opens(piece), uid).toEqual([{ feedback_id: piece, storage_path: path }]);
+        }
+        for (const uid of [ADM, P1, TPRI, TSEC, GPAR2, GPAR3, P2]) {
+          await as(uid);
+          expect(await opens(piece), uid).toEqual([]);
+        }
+      });
+    });
+
+    it("someone on the Rahat team who has typed only the password, not the authenticator app's code, opens nothing, and neither does someone who has left the team", async () => {
+      await inTx(async (as) => {
+        await makeTeam(as);
+        await as(TPRI);
+        const piece = await send(S1, "staff");
+        await picture(as, TPRI, S1, piece);
+        await as(TEAM);
+        await client.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify({ sub: TEAM, role: "authenticated", aal: "aal1" })]);
+        expect(await opens(piece)).toEqual([]);
+        await as(TEAM);
+        expect((await opens(piece)).length).toBe(1);
+        await as(null);
+        await client.query("update rahat_team_members set ended_at = now() where user_id = $1", [TEAM]);
+        await as(TEAM);
+        expect(await opens(piece)).toEqual([]);
+      });
+    });
+
+    it("after her last day at the school the teacher opens her picture no more, nor the parent once the child has left, while the Rahat team still does", async () => {
+      await inTx(async (as) => {
+        await makeTeam(as);
+        await as(TSEC);
+        const teacher = await send(S1, "staff");
+        await as(GPAR);
+        const parent = await send(S1, "parent");
+        await picture(as, TSEC, S1, teacher);
+        await picture(as, GPAR, S1, parent);
+        await as(null);
+        // On her last day itself she is still on the staff.
+        await client.query("update staff set left_on = (now() at time zone 'Asia/Kolkata')::date where user_id = $1 and school_id = $2", [TSEC, S1]);
+        await as(TSEC);
+        expect((await opens(teacher)).length).toBe(1);
+        await as(null);
+        await client.query("update staff set left_on = (now() at time zone 'Asia/Kolkata')::date - 1 where user_id = $1 and school_id = $2", [TSEC, S1]);
+        await client.query("update students set archived_at = now() where id = $1", [s.stuPriA]);
+        await as(TSEC);
+        expect(await opens(teacher)).toEqual([]);
+        await as(GPAR);
+        expect(await opens(parent)).toEqual([]);
+        await as(TEAM);
+        expect((await opens(teacher, parent)).length).toBe(2);
+      });
+    });
+
+    it("a picture sent on 22 December 2026 and kept 90 days opens until 21 March 2027, and one sent just after midnight in India counts from that day", async () => {
+      const lastDay = async (sentAt: string, days: number) =>
+        one(await client.query<{ d: string }>("select feedback_picture_last_day($1::timestamptz, $2)::text as d", [sentAt, days])).d;
+      expect(await lastDay("2026-12-22T09:00:00+05:30", 90)).toBe("2027-03-21");
+      expect(await lastDay("2026-12-22T23:59:00+05:30", 90)).toBe("2027-03-21");
+      expect(await lastDay("2026-12-23T00:01:00+05:30", 90)).toBe("2027-03-22");
+      expect(await lastDay("2026-12-22T09:00:00+05:30", 1)).toBe("2026-12-22");
+      await inTx(async (as) => {
+        await as(TPRI);
+        const piece = await send(S1, "staff");
+        await picture(as, TPRI, S1, piece, 90);
+        const row = one(await client.query<{ kept: number }>("select last_day - (now() at time zone 'Asia/Kolkata')::date as kept from feedback_pictures where feedback_id = $1", [piece]));
+        expect(row.kept).toBe(89);
+      });
+    });
+
+    it("a picture opens on its last day and not on the day after, for its sender and for the Rahat team alike", async () => {
+      await inTx(async (as) => {
+        await makeTeam(as);
+        await as(TPRI);
+        const lastDay = await send(S1, "staff");
+        const dayAfter = await send(S1, "staff");
+        await as(null);
+        await oldPicture(S1, lastDay, 0);
+        await oldPicture(S1, dayAfter, -1);
+        for (const uid of [TPRI, TEAM]) {
+          await as(uid);
+          expect((await opens(lastDay, dayAfter)).map((r) => r.feedback_id), uid).toEqual([lastDay]);
+        }
+      });
+    });
+
+    it("a picture is recorded only on the sender's own piece, sent within the hour, once its bytes have arrived as a JPEG of up to 2 MB in that piece's folder", async () => {
+      await inTx(async (as) => {
+        await as(TPRI);
+        const piece = await send(S1, "staff");
+        const older = await send(S1, "staff", "Sent two hours ago");
+        await as(TSEC);
+        const hers = await send(S1, "staff", "A colleague's own");
+        await as(null);
+        await client.query("update feedback_to_rahat set sent_at = now() - interval '2 hours' where id = $1", [older]);
+        const good = await arrive(nameFor(S1, piece));
+        const forOlder = await arrive(nameFor(S1, older));
+        const forHers = await arrive(nameFor(S1, hers));
+        const png = await arrive(nameFor(S1, piece), { mimetype: "image/png", size: 98_000 });
+        const huge = await arrive(nameFor(S1, piece), { mimetype: "image/jpeg", size: 2_097_153 });
+        const empty = await arrive(nameFor(S1, piece), { mimetype: "image/jpeg", size: 0 });
+        const elsewhere = await arrive(nameFor(S2, piece));
+        const oddName = await arrive(`${S1}/${piece}/screen.jpg`);
+        await asServer(as);
+        const hint = (feedback: string, writer: string, path: string, print: string | null = PRINT, days: number | null = 90) => hintFrom(RECORD, [feedback, writer, path, print, days]);
+        expect(await hint(hers, TPRI, forHers)).toBe("feedback_picture_not_theirs");
+        expect(await hint(older, TPRI, forOlder)).toBe("feedback_picture_not_theirs");
+        expect(await hint(randomUUID(), TPRI, good)).toBe("feedback_picture_not_theirs");
+        for (const path of [nameFor(S1, piece), forHers, png, huge, empty, elsewhere, oddName]) {
+          expect(await hint(piece, TPRI, path), path).toBe("feedback_picture_not_there");
+        }
+        expect(await hint(piece, TPRI, good, "not a fingerprint")).toBe("feedback_picture_fingerprint");
+        expect(await hint(piece, TPRI, good, null)).toBe("feedback_picture_fingerprint");
+        for (const days of [0, 367, null]) expect(await hint(piece, TPRI, good, PRINT, days), String(days)).toBe("feedback_picture_days");
+        await as(null);
+        expect((await client.query("select 1 from feedback_pictures")).rowCount).toBe(0);
+        await asServer(as);
+        expect(one(await client.query<{ ok: boolean }>(RECORD, [piece, TPRI, good, PRINT, 90])).ok).toBe(true);
+      });
+    });
+
+    it("a second press of the same Send keeps the first picture: one picture a piece", async () => {
+      await inTx(async (as) => {
+        await as(TPRI);
+        const piece = await send(S1, "staff");
+        const first = await picture(as, TPRI, S1, piece);
+        const second = await arrive(nameFor(S1, piece));
+        await asServer(as);
+        expect(one(await client.query<{ ok: boolean }>(RECORD, [piece, TPRI, second, PRINT, 90])).ok).toBe(false);
+        await as(TPRI);
+        expect(await opens(piece)).toEqual([{ feedback_id: piece, storage_path: first }]);
+      });
+    });
+
+    it("nobody reads, adds, changes or deletes a picture's record themselves, and once made it never changes: even the database's owner is refused", async () => {
+      await inTx(async (as) => {
+        await makeTeam(as);
+        await as(TPRI);
+        const piece = await send(S1, "staff");
+        const bare = await send(S1, "staff", "One without a picture");
+        const path = await picture(as, TPRI, S1, piece);
+        const denied = async (who: string) => {
+          expect((await attempt("select feedback_id from feedback_pictures"))?.code, who).toBe("42501");
+          expect(
+            (await attempt("insert into feedback_pictures (feedback_id, school_id, storage_path, size_bytes, sha256, last_day) values ($1, $2, 'x', 1, $3, current_date)", [bare, S1, PRINT]))?.code,
+            who,
+          ).toBe("42501");
+          expect((await attempt("update feedback_pictures set last_day = last_day + 1 where feedback_id = $1", [piece]))?.code, who).toBe("42501");
+          expect((await attempt("delete from feedback_pictures where feedback_id = $1", [piece]))?.code, who).toBe("42501");
+        };
+        for (const uid of [TPRI, ADM, P1, TEAM]) {
+          await as(uid);
+          await denied(uid);
+          // The bucket holds no policy, so its bytes are out of every signed-in person's reach too.
+          expect((await client.query("select name from storage.objects where bucket_id = 'feedback-pictures'")).rows, uid).toEqual([]);
+          expect((await attempt("insert into storage.objects (bucket_id, name) values ('feedback-pictures', $1)", [nameFor(S1, piece)]))?.code, uid).toBe("42501");
+        }
+        for (const role of ["anon", "service_role"]) {
+          await as(null);
+          await client.query(`set local role ${role}`);
+          await denied(role);
+        }
+        await as(null);
+        for (const change of ["last_day = last_day + 1", "storage_path = 'elsewhere'", "sha256 = repeat('0', 64)", "erased_at = now()", "erase_tries = 1", "erasing_since = now(), last_day = last_day - 1"]) {
+          expect(await hintFrom(`update feedback_pictures set ${change} where feedback_id = $1`, [piece]), change).toBe("feedback_picture_kept");
+        }
+        await as(TPRI);
+        expect(await opens(piece)).toEqual([{ feedback_id: piece, storage_path: path }]);
+        await as(null);
+        expect(one(await client.query<{ public: boolean; types: string[] }>("select public, allowed_mime_types as types from storage.buckets where id = 'feedback-pictures'"))).toEqual({ public: false, types: ["image/jpeg"] });
+      });
+    });
+
+    it("Rahat's clock erases a picture from the day after its last day and never before, tries again one it could not remove, and keeps the words and the record", async () => {
+      await inTx(async (as) => {
+        await as(TPRI);
+        const due = await send(S1, "staff", "Its picture is past its last day");
+        const lastDay = await send(S1, "staff", "Its picture is on its last day");
+        await as(null);
+        const path = await oldPicture(S1, due, -1);
+        await oldPicture(S1, lastDay, 0);
+        const day = await today();
+        const claim = async () => (await client.query("select feedback_id, storage_path from claim_old_feedback_pictures()")).rows;
+        await asServer(as);
+        // Confirmed before it was claimed: nothing is marked.
+        expect(one(await client.query<{ n: number }>("select feedback_pictures_erased($1) as n", [[due]])).n).toBe(0);
+        expect(await claim()).toEqual([{ feedback_id: due, storage_path: path }]);
+        // Its removal failed: the next hour answers it again.
+        expect(await claim()).toEqual([{ feedback_id: due, storage_path: path }]);
+        expect(one(await client.query<{ n: number }>("select feedback_pictures_erased($1) as n", [[due, lastDay]])).n).toBe(1);
+        expect(one(await client.query<{ n: number }>("select feedback_pictures_erased($1) as n", [[due]])).n).toBe(0);
+        expect(await claim()).toEqual([]);
+        await as(null);
+        expect(
+          (await client.query("select feedback_id, sha256, erase_tries, erased_at is not null as erased, last_day::text as last_day from feedback_pictures order by last_day")).rows,
+        ).toEqual([
+          { feedback_id: due, sha256: PRINT, erase_tries: 2, erased: true, last_day: one(await client.query<{ d: string }>("select ($1::date - 1)::text as d", [day])).d },
+          { feedback_id: lastDay, sha256: PRINT, erase_tries: 0, erased: false, last_day: day },
+        ]);
+        expect(await hintFrom("update feedback_pictures set erased_at = null where feedback_id = $1", [due])).toBe("feedback_picture_kept");
+        expect(one(await client.query<{ words: string }>("select words from feedback_to_rahat where id = $1", [due])).words).toBe("Its picture is past its last day");
+      });
+    });
+
+    it("the clock tries the least tried picture first, so one that keeps failing holds up no other", async () => {
+      await inTx(async (as) => {
+        await as(TPRI);
+        const stuck = await send(S1, "staff");
+        const next = await send(S1, "staff");
+        await as(null);
+        await oldPicture(S1, stuck, -3);
+        const claimOne = async () => (await client.query<{ feedback_id: string }>("select feedback_id from claim_old_feedback_pictures(1)")).rows.map((r) => r.feedback_id);
+        expect(await claimOne()).toEqual([stuck]);
+        await oldPicture(S1, next, -2);
+        expect(await claimOne()).toEqual([next]);
+      });
+    });
+
+    it("the clock removes bytes no row names once they are a day old: a picture whose recording failed, or a second press's copy, and nothing else", async () => {
+      await inTx(async (as) => {
+        await as(TPRI);
+        const piece = await send(S1, "staff");
+        const kept = await picture(as, TPRI, S1, piece);
+        const orphan = await arrive(nameFor(S1, piece));
+        const fresh = await arrive(nameFor(S1, piece));
+        await client.query("insert into storage.objects (bucket_id, name, created_at) values ('school-guides', $1, now() - interval '9 days')", [`${S1}/someone-elses.pdf`]);
+        await client.query("update storage.objects set created_at = now() - interval '25 hours' where name = any ($1)", [[kept, orphan]]);
+        await client.query("update storage.objects set created_at = now() - interval '23 hours' where name = $1", [fresh]);
+        await asServer(as);
+        expect((await client.query("select * from unrecorded_feedback_pictures()")).rows.map((r) => Object.values(r)[0])).toEqual([orphan]);
+      });
+    });
+
+    it("its functions answer only whom they are for: the signed-in person opens, and Rahat's server alone records and erases", async () => {
+      const can = async (role: string, fn: string) =>
+        one(await client.query<{ ok: boolean }>("select has_function_privilege($1, $2, 'execute') as ok", [role, `public.${fn}`])).ok;
+      expect(await can("authenticated", "feedback_pictures_to_open(uuid[])")).toBe(true);
+      expect(await can("anon", "feedback_pictures_to_open(uuid[])")).toBe(false);
+      expect(await can("service_role", "feedback_pictures_to_open(uuid[])")).toBe(false);
+      for (const fn of ["record_feedback_picture(uuid,uuid,text,text,integer)", "claim_old_feedback_pictures(integer)", "feedback_pictures_erased(uuid[])", "unrecorded_feedback_pictures(integer)"]) {
+        expect(await can("service_role", fn), fn).toBe(true);
+        expect(await can("authenticated", fn), fn).toBe(false);
+        expect(await can("anon", fn), fn).toBe(false);
+      }
+      for (const fn of ["feedback_picture_stays()", "feedback_picture_last_day(timestamptz,integer)"]) {
+        for (const role of ["authenticated", "anon", "service_role"]) expect(await can(role, fn), `${role} ${fn}`).toBe(false);
+      }
+    });
+  });
 });
