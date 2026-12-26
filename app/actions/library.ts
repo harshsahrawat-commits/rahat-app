@@ -18,7 +18,8 @@
 
 import { revalidatePath } from "next/cache";
 import { saveMark } from "@/lib/fees/plan-form";
-import { copiesToGive, libraryWords, sameTitleAsked, whoOf } from "@/lib/library/reads";
+import { copiesToGive, sameTitleAsked, whoOf } from "@/lib/library/reads";
+import { libraryWords } from "@/lib/library/words-kept";
 import { libraryErrorOf, type LibraryDone, type LibraryError } from "@/lib/library/words";
 import { isUuid } from "@/lib/school/sessions";
 import { staffForAction, type StaffActor } from "@/lib/school/staff-actor";
