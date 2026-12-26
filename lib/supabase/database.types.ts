@@ -16154,6 +16154,74 @@ export type Database = {
           },
         ]
       }
+      student_last_days: {
+        Row: {
+          admission_id: string
+          ended: Json | null
+          id: string
+          last_day: string
+          recorded_at: string
+          recorded_by: string | null
+          school_id: string
+          student_id: string
+          was_last_day: string | null
+          why: string | null
+        }
+        Insert: {
+          admission_id: string
+          ended?: Json | null
+          id?: string
+          last_day: string
+          recorded_at?: string
+          recorded_by?: string | null
+          school_id: string
+          student_id: string
+          was_last_day?: string | null
+          why?: string | null
+        }
+        Update: {
+          admission_id?: string
+          ended?: Json | null
+          id?: string
+          last_day?: string
+          recorded_at?: string
+          recorded_by?: string | null
+          school_id?: string
+          student_id?: string
+          was_last_day?: string | null
+          why?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "student_last_days_admission_id_student_id_school_id_fkey"
+            columns: ["admission_id", "student_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "student_admissions"
+            referencedColumns: ["id", "student_id", "school_id"]
+          },
+          {
+            foreignKeyName: "student_last_days_recorded_by_school_id_fkey"
+            columns: ["recorded_by", "school_id"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "student_last_days_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "student_last_days_student_id_school_id_fkey"
+            columns: ["student_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id", "school_id"]
+          },
+        ]
+      }
       student_leaves: {
         Row: {
           ends_on: string
@@ -18364,6 +18432,10 @@ export type Database = {
           version: number
           words: Json
         }[]
+      }
+      correct_last_day: {
+        Args: { p_from: string; p_on: string; p_student: string; p_why: string }
+        Returns: Json
       }
       correct_memory: {
         Args: { p_about_on?: string; p_body: string; p_due_on?: string; p_entry: string; p_key: string }
@@ -21495,6 +21567,10 @@ export type Database = {
           same_number: boolean
           student_id: string
         }[]
+      }
+      preview_last_day: {
+        Args: { p_from: string; p_on: string; p_student: string }
+        Returns: Json
       }
       progress_card_areas_ok: { Args: { a: Json }; Returns: boolean }
       progress_card_children: { Args: { p_section: string; p_term: string }; Returns: string[] }
