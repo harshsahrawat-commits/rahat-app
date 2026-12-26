@@ -32,7 +32,7 @@ same people as the child's fees (2 December 2026).
 | `library_books` | A title once for all its copies: the same title, author and ISBN is one book. |
 | `library_copies` | One physical copy by the school's accession number, unique in the school, or with none until someone types it. `standing`: `shelf`, `lost` or `withdrawn`. A `reference_only` copy is never given out; other copies of the title may be. |
 | `library_rules` | Days, books at once and renewals, for children and for staff. One Class's row wins over the row for every Class. No defaults: with no rule there is no limit, and the return date is set by hand. |
-| `library_loans` | One copy with one child or one member of staff, open until returned or marked lost, then kept. `days_kept_late`: the days it was late, added up at each renewal and at the end. `renewed_on` and `due_before`: the day of each renewal and the day the book was due before it. |
+| `library_loans` | One copy with one child or one member of staff, open until returned or marked lost, then kept. `days_kept_late`: the days it was late, added up at each renewal and at the end. `renewed_on` and `due_before`: the day of each renewal and the day the book was due before it. `due_set_on`: the day the return date was last set, when it was typed, renewed or changed by hand (20261227210000). |
 
 | What the Library does | Function | What it refuses |
 |---|---|---|
