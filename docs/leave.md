@@ -2,7 +2,7 @@
 purpose: Staff leave as built, group 2's leave flow. The school's leave types and each person's days, applying and approving, the Leave approver, same-day emergency leave, its one paid-or-unpaid decision and the admin's correction of it, a training she chose decided paid or unpaid, coming back early and saying so ahead, who reads and writes each, the school-day count, the Rahat bar's leave tools, the plan for a long leave and applying it, the owner's decisions and what is still to build
 read_when: Changing leave_types, leave_staff_days, staff_leaves, leave_emergencies or their functions (change_leave_last_day() among them), the Leave approver, how a same-day absence becomes leave or is decided paid or unpaid, how leave feeds staff_absences, school_open_on() or lib/calendar/days.ts, days without pay, or any leave screen, the Rahat bar's leave tools the plan for a long leave or applying it (leave_plan_changes, apply_long_leave_plan()), Rahat's kept plan (long_leave_plans), the leave year or the long-leave length (leave_year_rules, set_leave_year(), long_leave_plan_days), whether the holidays inside one leave count (leave_holiday_rules, set_leave_holidays(), leave_day_counts())
 kind: living
-verified: 2026-12-26 at 9f28bdc1
+verified: 2026-12-26 at 0ebb44ad
 ---
 # Staff leave
 
@@ -278,8 +278,9 @@ Office) reaches the whole-school holders. When nobody holds it for her, the
 principal does (the Principal kind, not an
 in-charge of only some Classes). The principal's own leave, with nobody
 holding it for her, is approved as she applies; anyone else's, with nobody to
-approve it (a school with no principal on its staff), waits until someone
-holds it.
+approve it (a school with no principal on its staff, or whose principal and
+Leave approvers have not reached their joining day, #1580), waits until
+someone holds it.
 
 `staff_i_approve_leave()`: the staff whose leave the signed-in person approves
 today, in every school they are on the staff of. A leave's readers and the
