@@ -1050,11 +1050,9 @@ comment on function public.library_child_books(uuid, uuid) is
 
 -- The library books one child or one member of staff still has, for the list
 -- Rahat shows before their last day is saved (docs/leaving.md). Read by
--- whoever may admit children, for the children within their reach only
--- (children_in_scope(), so a tick given or taken away for one Class counts for
--- that Class alone), and by the admin for staff (staff_leaving_stands()).
--- child_leaving_stands() still asks for the tick anywhere in the school
--- (#1814), so someone it answers can be refused here.
+-- whoever admits this child (i_admit_child(), 20261223105000), as
+-- child_leaving_stands() is, and by the admin for staff
+-- (staff_leaving_stands()).
 -- A separate function, so neither of those has to be written out again. Books
 -- never stop a last day from being saved.
 create or replace function public.library_leaving_books(p_school uuid, p_student uuid, p_staff uuid)
@@ -1062,7 +1060,7 @@ returns table (loan_id uuid, accession_no text, title text, due_on date)
 language plpgsql stable security definer set search_path = '' as $$
 begin
   if p_school is null or (p_student is null) = (p_staff is null)
-     or (p_student is not null and p_student not in (select public.children_in_scope('pupils.admit')))
+     or (p_student is not null and not public.i_admit_child(p_student))
      or (p_staff is not null and not public.is_admin(p_school)) then
     raise exception 'only whoever records this person leaving reads the books they have'
       using errcode = 'insufficient_privilege', hint = 'leaving_not_allowed';

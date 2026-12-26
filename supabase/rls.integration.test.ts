@@ -67730,6 +67730,27 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    it("check 8: a child taken out of Class III, and in no Section today, keeps the same readers: the office clerk who lost Class III sees no book of theirs, the teacher given Class III does", async () => {
+      await inTx(async (as) => {
+        await library(as);
+        await issue("1041", { child: s.stuPriA });
+        await as(null);
+        await client.query("update enrollments set valid_to = $2, status = 'withdrawn' where student_id = $1 and valid_to is null", [s.stuPriA, await dayOf(-3)]);
+        for (const [user, given] of [[OFF, false], [P1, true]] as const) {
+          await client.query(
+            `insert into staff_abilities (school_id, staff_id, code, given, scope, class_level_ids, valid_from)
+             values ($1, (select id from staff where school_id = $1 and user_id = $2), 'pupils.admit', $3, 'classes', array[$4::uuid], '2026-04-01')`,
+            [S1, user, given, s.lvl3],
+          );
+        }
+        const LEFT = "select accession_no from library_leaving_books($1, $2, null)";
+        await as(OFF);
+        expect(await hintFrom(LEFT, [S1, s.stuPriA])).toBe("leaving_not_allowed");
+        await as(P1);
+        expect((await client.query(LEFT, [S1, s.stuPriA])).rows).toEqual([{ accession_no: "1041" }]);
+      });
+    });
+
     it("check 9: only whoever keeps the library reads its books, copies, rules and loans or changes any; Accounts, a teacher, the principal, a parent and the office are refused", async () => {
       await inTx(async (as) => {
         await library(as);
