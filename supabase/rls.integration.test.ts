@@ -47933,6 +47933,25 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           await both(`${y}-05-25`, "taken away");
         });
       });
+
+      it("Mrs Sharma's 9 Casual and 5 Medical days and Mr Khan's 8 Casual days, saved for next year, all follow its session when it is recorded four days early; a teacher's days at another school, saved for the same first day, stay", async () => {
+        await inTx(async () => {
+          const j = await juneSchool("june-everyone");
+          const other = await juneSchool("june-neighbour");
+          const khan = await insId("insert into staff (school_id, full_name, role) values ($1, 'Mr Khan', 'teacher') returning id", [j.school]);
+          const medical = one(await client.query<{ id: string }>("select id from leave_types where school_id = $1 and built_in_key = 'medical'", [j.school])).id;
+          const row = "insert into leave_staff_days (school_id, staff_id, leave_type_id, year_starts_on, days, taken_before, updated_by) values ($1, $2, $3, '2027-06-10', $4, $5, $2)";
+          await j.save("2027-06-10", 9, 2);
+          await client.query(row, [j.school, j.teacher, medical, 5, 1]);
+          await client.query(row, [j.school, khan, j.casual, 8, 0]);
+          await other.save("2027-06-10", 7, 3);
+          await client.query("insert into academic_sessions (school_id, name, starts_on, ends_on) values ($1, '2027-28', '2027-06-06', '2028-04-30')", [j.school]);
+          expect(await savedFor(j.teacher, j.casual)).toEqual([["2027-06-06", 9, 2]]);
+          expect(await savedFor(j.teacher, medical)).toEqual([["2027-06-06", 5, 1]]);
+          expect(await savedFor(khan, j.casual)).toEqual([["2027-06-06", 8, 0]]);
+          expect(await savedFor(other.teacher, other.casual)).toEqual([["2027-06-10", 7, 3]]);
+        });
+      });
     });
 
     it("a next session saved by one school never moves the days a teacher of another school has saved for a year beginning on the same day", async () => {
