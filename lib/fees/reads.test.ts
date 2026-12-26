@@ -9,7 +9,7 @@ import { createMockSupabase, type MockResponses } from "@/lib/test-utils/supabas
 const { mockStaffForPage } = vi.hoisted(() => ({ mockStaffForPage: vi.fn() }));
 vi.mock("@/lib/school/staff-actor", () => ({ staffForPage: mockStaffForPage }));
 
-import { feesForPage, keepsFeesAt, readChildTaxYears, readTaxHeads } from "./reads";
+import { feesForPage, keepsFeesAt, readChildTaxYears, readFeePlan, readTaxHeads } from "./reads";
 
 const SCHOOL = "11111111-1111-1111-1111-111111111111";
 const OTHER = "22222222-2222-2222-2222-222222222222";
@@ -53,6 +53,19 @@ describe("who may open the fee pages", () => {
   });
 });
 
+describe("the Fee plan page", () => {
+  it("leaves out the Library's own head, which has no amounts to type and nobody may change", async () => {
+    const actor = actorWith({
+      "fee_plans.select": { data: { id: OTHER, concessions_combine: "larger" } },
+      "fee_heads.select": { data: [] },
+      "fee_concessions.select": { data: [] },
+    });
+    await readFeePlan(actor, OTHER);
+    const calls = (actor.supabase as unknown as ReturnType<typeof createMockSupabase>).callsFor("fee_heads");
+    expect(calls.filter((c) => c.method === "neq").map((c) => c.args)).toEqual([["charged_by", "library"]]);
+  });
+});
+
 // Accounts' side of the yearly fee certificate for income tax (docs/fees.md, part 9).
 describe("marking which fees count for income tax, and a child's tax years", () => {
   const page = (rows: unknown[]) => (chain: { method: string; args: unknown[] }[]) => ({ data: chain.some((c) => c.method === "range" && c.args[0] === 0) ? rows : [] });
@@ -73,6 +86,8 @@ describe("marking which fees count for income tax, and a child's tax years", () 
       { sessionId: "s-26", session: "2026-27", heads: [{ id: "h1", name: "Tuition", counts: true }, { id: "h2", name: "Transport", counts: null }] },
     ]);
     const calls = (actor.supabase as unknown as { calls: { table: string; method: string; args: unknown[] }[] }).calls;
+    // The Library's own head is Rahat's: it never counts, and Mr Arun is not asked about it.
+    expect(calls).toContainEqual({ table: "fee_heads", method: "neq", args: ["charged_by", "library"] });
     for (const table of ["fee_plans", "academic_sessions", "fee_heads"]) {
       expect(calls, table).toContainEqual({ table, method: "eq", args: ["school_id", SCHOOL] });
     }

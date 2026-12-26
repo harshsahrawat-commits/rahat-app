@@ -9269,6 +9269,126 @@ export type Database = {
           },
         ]
       }
+      library_late_fee_rules: {
+        Row: {
+          amount: number | null
+          charged: string
+          created_at: string
+          most: number | null
+          school_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount?: number | null
+          charged: string
+          created_at?: string
+          most?: number | null
+          school_id: string
+          updated_at?: string
+        }
+        Update: {
+          amount?: number | null
+          charged?: string
+          created_at?: string
+          most?: number | null
+          school_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "library_late_fee_rules_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: true
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      library_late_fees: {
+        Row: {
+          amount: number
+          created_at: string
+          days: number
+          id: string
+          loan_id: string
+          month: string
+          paid_at: string | null
+          paid_to: string | null
+          school_id: string
+          session_id: string | null
+          student_id: string
+          taken: number
+          waived_at: string | null
+          waived_by: string | null
+          waived_reason: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          created_at?: string
+          days: number
+          id?: string
+          loan_id: string
+          month: string
+          paid_at?: string | null
+          paid_to?: string | null
+          school_id: string
+          session_id?: string | null
+          student_id: string
+          taken?: number
+          waived_at?: string | null
+          waived_by?: string | null
+          waived_reason?: string | null
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          days?: number
+          id?: string
+          loan_id?: string
+          month?: string
+          paid_at?: string | null
+          paid_to?: string | null
+          school_id?: string
+          session_id?: string | null
+          student_id?: string
+          taken?: number
+          waived_at?: string | null
+          waived_by?: string | null
+          waived_reason?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "library_late_fees_loan_id_fkey"
+            columns: ["loan_id"]
+            isOneToOne: true
+            referencedRelation: "library_loans"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "library_late_fees_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "library_late_fees_session_id_school_id_fkey"
+            columns: ["session_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "academic_sessions"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "library_late_fees_student_id_school_id_fkey"
+            columns: ["student_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id", "school_id"]
+          },
+        ]
+      }
       library_loans: {
         Row: {
           copy_id: string
@@ -9281,6 +9401,10 @@ export type Database = {
           id: string
           issued_by: string | null
           issued_on: string
+          late_fee_amount: number | null
+          late_fee_charged: string | null
+          late_fee_most: number | null
+          late_from: string | null
           outcome: string | null
           renewals: number
           renewed_on: string[]
@@ -9301,6 +9425,10 @@ export type Database = {
           id?: string
           issued_by?: string | null
           issued_on: string
+          late_fee_amount?: number | null
+          late_fee_charged?: string | null
+          late_fee_most?: number | null
+          late_from?: string | null
           outcome?: string | null
           renewals?: number
           renewed_on?: string[]
@@ -9320,6 +9448,10 @@ export type Database = {
           id?: string
           issued_by?: string | null
           issued_on?: string
+          late_fee_amount?: number | null
+          late_fee_charged?: string | null
+          late_fee_most?: number | null
+          late_from?: string | null
           outcome?: string | null
           renewals?: number
           renewed_on?: string[]
@@ -13488,6 +13620,7 @@ export type Database = {
       }
       staff: {
         Row: {
+          bus_user_id: string | null
           created_at: string
           designation_id: string | null
           email: string | null
@@ -13505,6 +13638,7 @@ export type Database = {
           user_id: string | null
         }
         Insert: {
+          bus_user_id?: string | null
           created_at?: string
           designation_id?: string | null
           email?: string | null
@@ -13522,6 +13656,7 @@ export type Database = {
           user_id?: string | null
         }
         Update: {
+          bus_user_id?: string | null
           created_at?: string
           designation_id?: string | null
           email?: string | null
@@ -16169,6 +16304,8 @@ export type Database = {
         Returns: undefined
       }
       // Called only inside the transport functions (no grant to anyone).
+      bus_child_section: { Args: { p_day: string; p_student: string }; Returns: string | null }
+      // Called only inside the transport functions (no grant to anyone).
       bus_crew_dated: {
         Args: { s: string }
         Returns: {
@@ -16302,6 +16439,13 @@ export type Database = {
       bus_runs_route: {
         Args: { p_from: string; p_route: string; p_until: string | null }
         Returns: boolean
+      }
+      bus_sign_in_address_moved: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          admin_email: string
+          full_name: string
+        }[]
       }
       // Called only inside the transport functions (no grant to anyone).
       bus_stops_there: {
@@ -18250,15 +18394,52 @@ export type Database = {
           days_late: number
           due_on: string
           issued_on: string
+          late_fee_amount: number | null
+          late_fee_charged: string | null
+          late_fee_most: number | null
+          late_fee_so_far: number
           loan_id: string
           title: string
+          typed_on: string
+        }[]
+      }
+      library_child_late_fees: {
+        Args: { p_school: string; p_student: string }
+        Returns: {
+          accession_no: string | null
+          amount: number
+          days: number
+          ended_on: string
+          fee_id: string
+          in_fees: boolean
+          owed: number
+          standing: string
+          title: string
+          waived_reason: string | null
         }[]
       }
       library_child_readable: { Args: { s: string; stu: string }; Returns: boolean }
       library_class_on: { Args: { p_day: string; p_student: string; s: string }; Returns: string }
+      library_fee_head: { Args: { p_session: string; s: string }; Returns: undefined }
+      library_fee_in_fees: { Args: { p_session: string; s: string }; Returns: boolean }
       library_give_by_title: {
         Args: {
           p_accession_no: string | null
+          p_author: string | null
+          p_due?: string
+          p_on?: string
+          p_school: string
+          p_staff: string | null
+          p_student: string | null
+          p_title: string
+        }
+        Returns: {
+          due_on: string
+          loan_id: string
+        }[]
+      }
+      library_give_new_copy: {
+        Args: {
           p_author: string | null
           p_due?: string
           p_on?: string
@@ -18285,8 +18466,33 @@ export type Database = {
           loan_id: string
         }[]
       }
+      library_late_fee_for: {
+        Args: { p_amount: number; p_charged: string; p_days: number; p_most: number }
+        Returns: number
+      }
+      library_late_fee_paid: { Args: { p_fee: string }; Returns: undefined }
+      library_late_fees_of: {
+        Args: { s: string; stu: string }
+        Returns: {
+          amount: number
+          days: number
+          fee_id: string
+          in_fees: boolean
+          loan_id: string
+          month: string
+          owed: number
+          session_id: string
+          standing: string
+          waived_reason: string
+        }[]
+      }
       library_leaving_books: {
-        Args: { p_school: string; p_staff: string | null; p_student: string | null }
+        Args: {
+          p_day?: string
+          p_school: string
+          p_staff: string | null
+          p_student: string | null
+        }
         Returns: {
           accession_no: string | null
           due_on: string
@@ -18377,6 +18583,7 @@ export type Database = {
           title: string
         }[]
       }
+      library_waive_late_fee: { Args: { p_fee: string; p_reason: string }; Returns: undefined }
       library_words: { Args: { raw: string }; Returns: string }
       lock_document: { Args: { p_document: string; p_take_over?: boolean }; Returns: string }
       long_leave_plan_days: { Args: { p_school: string }; Returns: number }
@@ -18634,6 +18841,87 @@ export type Database = {
           school_id: string
           scope: string
           section_id: string | null
+        }[]
+      }
+      // section is null while a child has no Section.
+      my_bus_children: {
+        Args: { p_school: string }
+        Returns: {
+          bus_id: string
+          child: string
+          section: string | null
+          stop_id: string
+          student_id: string
+          trip: string
+        }[]
+      }
+      // stop and at are null for a child who leaves, was_stop for one who joins, until when
+      // nothing ends it, section while the child has none.
+      my_bus_joining_leaving: {
+        Args: { p_school: string }
+        Returns: {
+          at: string | null
+          bus_id: string
+          child: string
+          on_day: string
+          section: string | null
+          stop: string | null
+          student_id: string
+          trip: string
+          until: string | null
+          was_stop: string | null
+          what: string
+        }[]
+      }
+      // left_on is null while no last day is recorded.
+      my_bus_schools: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          full_name: string
+          has_left: boolean
+          kind: string
+          left_on: string | null
+          name: string
+          school_id: string
+          slug: string
+          staff_id: string
+        }[]
+      }
+      // A time is null where the bus does not stop on that journey.
+      my_bus_stops: {
+        Args: { p_school: string }
+        Returns: {
+          bus_id: string
+          route: string
+          route_id: string
+          stop: string
+          stop_id: string
+          to_home: string | null
+          to_school: string | null
+        }[]
+      }
+      // number_plate is null while the school has not typed it, valid_to while a turn has no last
+      // day, with_name on a turn that is not today's or when nobody else is on the bus.
+      my_bus_turns: {
+        Args: { p_school: string }
+        Returns: {
+          bus: string
+          bus_id: string
+          is_today: boolean
+          job: string
+          number_plate: string | null
+          valid_from: string
+          valid_to: string | null
+          with_name: string | null
+        }[]
+      }
+      my_buses_today: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          bus_id: string
+          job: string
+          school_id: string
+          staff_id: string
         }[]
       }
       my_codes: { Args: { s: string }; Returns: string[] }
@@ -20071,6 +20359,7 @@ export type Database = {
       }
       school_slug_is_allowed: { Args: { slug: string }; Returns: boolean }
       schools_i_read_leaving_children: { Args: Record<PropertyKey, never>; Returns: string[] }
+      schools_i_ride_for: { Args: Record<PropertyKey, never>; Returns: string[] }
       schools_whose_buses_i_see: { Args: Record<PropertyKey, never>; Returns: string[] }
       section_children_collected_early: {
         Args: { p_day: string; p_section: string }

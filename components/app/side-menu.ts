@@ -44,6 +44,8 @@ export const MENU_COPY = {
   fees: "Fees",
   /** The school's buses, routes and the children on them, for whoever keeps transport and the admin (docs/transport.md; the owner, 22 December 2026). */
   transport: "Transport",
+  /** The school's books and who has them, for whoever keeps the library and the admin (docs/library.md; the owner, 22 December 2026). */
+  library: "Library",
   setUp: "School set-up",
   /** The admin asks Rahat for a change to her school in her own words, beside School set-up (docs/fit-my-school.md; decision card D-0010). button-words-allow: the owner's own name for it, "Fit my school sounds good" (8 December 2026). */
   fit: "Fit my school",
@@ -101,6 +103,7 @@ export type MenuPlace =
   | "salaries"
   | "fees"
   | "transport"
+  | "library"
   | "setUp"
   | "fit"
   | "chats"
@@ -140,6 +143,7 @@ export function currentPlace(pathname: string, school: string): MenuPlace | null
   if (under("salaries")) return "salaries";
   if (under("fees")) return "fees";
   if (under("transport")) return "transport";
+  if (under("library")) return "library";
   if (under("admin")) return "setUp";
   if (under("fit")) return "fit";
   if (under("chats")) return "chats";

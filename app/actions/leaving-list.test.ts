@@ -81,7 +81,11 @@ describe("the list before Save on a member of staff's last day", () => {
     });
     const result = await previewStaffLeaving("sunrise", { staffId: SHARMA, day: "2026-12-31" });
     const asked = { p_school: SCHOOL, p_staff: SHARMA, p_day: "2026-12-31" };
-    expect(rpcs(db)).toEqual([["rpc.staff_leaving_stands", asked], ["rpc.bus_jobs_left_by", asked]]);
+    expect(rpcs(db)).toEqual([
+      ["rpc.staff_leaving_stands", asked],
+      ["rpc.bus_jobs_left_by", asked],
+      ["rpc.library_leaving_books", { p_school: SCHOOL, p_student: null, p_staff: SHARMA, p_day: "2026-12-31" }],
+    ]);
     expect(result).toEqual({
       ok: true,
       items: [
@@ -102,6 +106,43 @@ describe("the list before Save on a member of staff's last day", () => {
 
   it("says try again when the list cannot be read", async () => {
     admin({ "rpc.staff_leaving_stands": { data: null, error: { message: "boom" } } });
+    expect(await previewStaffLeaving("sunrise", { staffId: SHARMA, day: "2026-12-31" })).toEqual({ ok: false, error: w.tryAgain });
+  });
+});
+
+describe("the library books on both lists (docs/library.md, check 8)", () => {
+  const BOOK = { loan_id: id(80), accession_no: "1041", title: "The Blue Umbrella", due_on: "2026-12-31" };
+  // Nothing is due later than the last day being typed, 31 December (check 8).
+  const shown = { kind: "book", title: "The Blue Umbrella", number: "1041", due: "2026-12-31" };
+
+  it("shows The Blue Umbrella, copy 1041, on Aarav's list and on Mrs Sharma's (teacher), also when nothing else stands", async () => {
+    const books = { "rpc.library_leaving_books": { data: [BOOK], error: null } };
+    office(books);
+    expect(await previewChildLeaving("sunrise", { studentId: AARAV, day: "2026-12-31" })).toEqual({ ok: true, items: [shown] });
+    office({ ...books, "rpc.child_leaving_stands": { data: [{ item: "signing", ref: id(93), on_day: null, title: "Transfer certificate", group_id: null }], error: null } });
+    expect(await previewChildLeaving("sunrise", { studentId: AARAV, day: "2026-12-31" })).toEqual({ ok: true, items: [{ kind: "signing", title: "Transfer certificate" }, shown] });
+    admin(books);
+    expect(await previewStaffLeaving("sunrise", { staffId: SHARMA, day: "2026-12-31" })).toEqual({ ok: true, items: [shown] });
+  });
+
+  it("shows Aarav's list without his library books to a teacher who may admit children only in another Class, and says try again when the books cannot be read for any other reason", async () => {
+    const signing = { "rpc.child_leaving_stands": { data: [{ item: "signing", ref: id(93), on_day: null, title: "Transfer certificate", group_id: null }], error: null } };
+    office({ ...signing, "rpc.library_leaving_books": { data: null, error: { code: "42501", hint: "leaving_not_allowed", message: "refused" } } });
+    expect(await previewChildLeaving("sunrise", { studentId: AARAV, day: "2026-12-31" })).toEqual({ ok: true, items: [{ kind: "signing", title: "Transfer certificate" }] });
+    office({ ...signing, "rpc.library_leaving_books": { data: null, error: { message: "boom" } } });
+    expect(await previewChildLeaving("sunrise", { studentId: AARAV, day: "2026-12-31" })).toEqual({ ok: false, error: w.tryAgain });
+  });
+
+  it("keeps the due day of a book that is due before the last day being typed", async () => {
+    office({ "rpc.library_leaving_books": { data: [{ ...BOOK, due_on: "2026-12-21" }], error: null } });
+    expect(await previewChildLeaving("sunrise", { studentId: AARAV, day: "2026-12-31" })).toEqual({ ok: true, items: [{ ...shown, due: "2026-12-21" }] });
+  });
+
+  it("says try again when the books cannot be read, never that the leaver has none", async () => {
+    const failed = { "rpc.library_leaving_books": { data: null, error: { message: "boom" } } };
+    office(failed);
+    expect(await previewChildLeaving("sunrise", { studentId: AARAV, day: "2026-12-31" })).toEqual({ ok: false, error: w.tryAgain });
+    admin(failed);
     expect(await previewStaffLeaving("sunrise", { staffId: SHARMA, day: "2026-12-31" })).toEqual({ ok: false, error: w.tryAgain });
   });
 });
@@ -129,7 +170,10 @@ describe("the list before Save on a child's leaving", () => {
         { kind: "notice", title: "Bus form", due: "2099-01-10" },
       ],
     });
-    expect(rpcs(db)).toEqual([["rpc.child_leaving_stands", { p_school: SCHOOL, p_student: AARAV, p_day: "2026-12-31" }]]);
+    expect(rpcs(db)).toEqual([
+      ["rpc.child_leaving_stands", { p_school: SCHOOL, p_student: AARAV, p_day: "2026-12-31" }],
+      ["rpc.library_leaving_books", { p_school: SCHOOL, p_student: AARAV, p_staff: null, p_day: "2026-12-31" }],
+    ]);
   });
 
   it("names Aarav's house and his club for what each is, and says try again when that cannot be read", async () => {

@@ -361,7 +361,7 @@ detail) wait for them.
 | # | Ask the school | Decision behind it | Until answered |
 | --- | --- | --- | --- |
 | 1 | Who is your admin: the principal herself, or an employee you give the work? | F-029, 5 Dec. Admin is a separate account with its own sign-in, never a toggle on a teacher or principal. | The Rahat team creates the first admin by hand. |
-| 2 | Which positions exist: principal, vice principals, in-charges, department heads, others? | F-257, 5 Dec. Ten kinds of staff account today; the week shows what is missing. | The ten kinds. |
+| 2 | Which positions exist: principal, vice principals, in-charges, department heads, others? | F-257, 5 Dec. Twelve kinds of staff account today, Driver and Marshal among them since 22 Dec; the week shows what is missing. | The twelve kinds. |
 | 3 | How much of the school does each vice principal or in-charge see: which Classes? | F-036, 5 Dec. The Rahat team sets her Classes in the week. | The Rahat team sets her Classes in the week. |
 | 4 | Does the principal see staff pay with names and amounts, or only the month's counts? | F-017, 5 Dec. Differs by school: owner-run schools want it, hired principals may not get it. | Counts only. Built: the admin gives her "See salaries" to read every payslip without recording (b22, migration `20261223070000`), or "Look after salaries" or a place in Finance to read and record. |
 | 5 | Who handles money and salary questions? At least one person, who can sign in. | Decision 19 of the capability 6 plan, 22 Nov. No school goes live without one. | Finance is switched on before go-live; no school goes live without someone. |
