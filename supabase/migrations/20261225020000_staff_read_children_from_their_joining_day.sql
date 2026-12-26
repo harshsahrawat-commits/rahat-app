@@ -688,6 +688,9 @@ language sql stable security definer set search_path = '' as $$
     -- still names them until #1760 (#1580): the admin is reminded only when
     -- nobody it names has joined, and no principal who has joined arranges in
     -- their place, as the principal's part above and cover_arrangers_on() find one.
+    -- The principal stands in only where the principal's part gives her the
+    -- Section: where no Substitution in Charge who has joined holds its Class,
+    -- with a sign-in or without one.
     and not exists (select 1 from public.cover_arrangers_on(sec.school_id, sec.id, today.d, null) as a(staff_id)
                      join public.staff st on st.id = a.staff_id
                     where st.role = 'admin' or st.joined_on is null or st.joined_on <= today.d)
@@ -701,6 +704,15 @@ language sql stable security definer set search_path = '' as $$
             where r.school_id = sec.school_id and r.staff_id = st.id and r.code = 'in_charge'
               and r.class_level_ids is not null
               and r.valid_from <= today.d and (r.valid_to is null or r.valid_to >= today.d)
+         )
+         and not exists (
+           select 1 from public.responsibility_assignments ra
+             join public.staff h on h.id = ra.staff_id and h.school_id = ra.school_id
+            where ra.school_id = sec.school_id and ra.code = 'arrangement_in_charge'
+              and ra.valid_from <= today.d and (ra.valid_to is null or ra.valid_to >= today.d)
+              and (h.left_on is null or h.left_on >= today.d)
+              and (h.role = 'admin' or h.joined_on is null or h.joined_on <= today.d)
+              and (ra.class_level_ids is null or sec.class_level_id = any (ra.class_level_ids))
          )
     );
 $$;

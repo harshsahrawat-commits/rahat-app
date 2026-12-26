@@ -18343,6 +18343,16 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect(await adminReminded()).toEqual([]);
         await joins(P1, 5);
         expect(await adminReminded()).toEqual(everySection);
+        // Mr Verma (teacher, entered with no sign-in, joined today) holding it: the principal who has
+        // joined leaves it to him, and he cannot sign in to arrange, so the admin is reminded.
+        await joins(P1, 0);
+        const verma = await insId(
+          `insert into staff (school_id, role, full_name, joined_on) values ($1, 'teacher', 'Mr Verma', ${TODAY}) returning id`,
+          [S1],
+        );
+        await insId(GIVE, [S1, verma]);
+        expect(await lists(P1)).toEqual(none);
+        expect(await adminReminded()).toEqual(everySection);
       });
     }, testLimit(30000));
 
