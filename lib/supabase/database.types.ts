@@ -1685,6 +1685,7 @@ export type Database = {
           stop: string | null
           stop_id: string | null
           student_id: string | null
+          to_check: string | null
           to_guardian_id: string | null
           to_name: string | null
           to_person_id: string | null
@@ -1709,6 +1710,7 @@ export type Database = {
           stop?: string | null
           stop_id?: string | null
           student_id?: string | null
+          to_check?: string | null
           to_guardian_id?: string | null
           to_name?: string | null
           to_person_id?: string | null
@@ -1733,6 +1735,7 @@ export type Database = {
           stop?: string | null
           stop_id?: string | null
           student_id?: string | null
+          to_check?: string | null
           to_guardian_id?: string | null
           to_name?: string | null
           to_person_id?: string | null
@@ -16488,6 +16491,15 @@ export type Database = {
           valid_to: string | null
         }[]
       }
+      // Called only inside the transport functions (no grant to anyone). p_at asks who had the bus on that day as it stood at that minute.
+      bus_crew_on: {
+        Args: { p_at?: string | null; p_day: string; p_school: string }
+        Returns: {
+          bus_id: string
+          job: string
+          staff_id: string
+        }[]
+      }
       // first_at and last_at are null when no stop has a time any more, driver and marshal when nobody is on the bus that day.
       bus_day: {
         Args: { p_day: string; p_school: string }
@@ -16605,7 +16617,7 @@ export type Database = {
       bus_keeper_check: { Args: { p_school: string }; Returns: undefined }
       // Called only inside the transport functions (no grant to anyone).
       bus_may_collect: {
-        Args: { p_school: string; p_student: string }
+        Args: { p_at?: string | null; p_school: string; p_student: string }
         Returns: {
           guardian_id: string | null
           name: string
@@ -16647,6 +16659,7 @@ export type Database = {
           section: string | null
           stop: string | null
           student_id: string | null
+          to_check: string | null
           trip: string
         }[]
       }
@@ -16659,6 +16672,11 @@ export type Database = {
           side: string
           staff_id: string | null
         }[]
+      }
+      // Called only inside the transport functions (no grant to anyone). Null when no bus ran the route.
+      bus_on_route: {
+        Args: { p_at?: string | null; p_day: string; p_route: string; p_school: string }
+        Returns: string | null
       }
       // Called only inside the transport functions (no grant to anyone).
       bus_ride_begun: {
@@ -19066,6 +19084,7 @@ export type Database = {
           route_id: string
           school_id: string
           staff_id: string
+          trip: string
         }[]
       }
       // left_on is null while no last day is recorded.
