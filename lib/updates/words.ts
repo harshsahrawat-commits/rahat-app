@@ -72,16 +72,17 @@ export const TEAM_UPDATES_WORDS = {
   // The feedback an update answers, whose senders read a thank-you on it (b68; migration 20261224140000).
   thanks: {
     title: "Feedback it answers",
-    lead: "Each person here who sent it before the release, and reads this update, finds a thank-you on it. Nobody else sees who sent it.",
+    lead: "The feedback from this school you chose to build, whether or not it is built yet. Thank senders only where this update answers it: each person here who sent it before the release, and reads this update, then finds a thank-you on it, and that can't be taken back. Nobody else sees who sent it.",
     senders: (n: number) => (n === 1 ? "Thanks 1 person at this school" : `Thanks ${n} people at this school`),
-    answers: (a: string) => (a === "build_for_this_school" ? "Built for this school" : a === "build_for_every_school" ? "Built for every school" : "Linked"),
+    // The team's choice, never that it is built: every group chosen is offered under every update.
+    answers: (a: string) => (a === "build_for_this_school" ? "Chosen to build for this school" : a === "build_for_every_school" ? "Chosen to build for every school" : "Linked"),
     thank: "Thank senders",
     thanking: "Thanking…",
     thanked: "Thanked",
     done: "Thanked. They read it on the update now.",
     none: "No feedback from this school to thank anyone for yet.",
     refusals: {
-      group: "This feedback isn't built for this school, or nobody here who sent it reads this update, so it can't be linked.",
+      group: "This feedback isn't chosen to build for this school, or nobody here who sent it reads this update, so it can't be linked.",
       gone: "This update isn't here any more. Reload the page.",
     },
   },

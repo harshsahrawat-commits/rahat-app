@@ -18,8 +18,8 @@ import { ThankSenders } from "./ThankSenders";
  * unless the team narrows one update to the staff or the families (the
  * coordinator, 22 December 2026). Beside the form, everything already
  * released for this school, newest first. A released update is never changed.
- * Under each, the feedback it answers (b68): the groups of feedback built for
- * this school or for every school with somebody here to thank, each with how
+ * Under each, the feedback it answers (b68): the groups of feedback the
+ * team chose to build, built yet or not, with somebody here to thank, each with how
  * many people here it thanks and never who, and Thank senders, which links the
  * group so those people read a thank-you on the update (migration
  * 20261224140000, team_update_feedback() and team_thank_for_update()).

@@ -112,7 +112,7 @@ test("13. Feedback reaches the Rahat team: Tarun sends an idea and Anita asks fo
     const released = tara.getByRole("main").getByRole("listitem").filter({ hasText: updateTitle });
     const answers = released.getByRole("region", { name: "Feedback it answers" });
     const built = answers.getByRole("listitem").filter({ hasText: builtFeedback });
-    await expect(built.getByText("Built for this school · Thanks 1 person at this school")).toBeVisible();
+    await expect(built.getByText("Chosen to build for this school · Thanks 1 person at this school")).toBeVisible();
     await expect(answers.getByText("Tarun Teacher Test")).toHaveCount(0);
     await built.getByRole("button", { name: `Thank senders: ${builtFeedback}` }).click();
     await expect(built.getByText("Thanked", { exact: true })).toBeVisible();

@@ -579,7 +579,7 @@ describe("GET /api/parent/waiting", () => {
     expect(bellCount(body.waiting, TODAY)).toBe(0);
   });
 
-  it("Arjun has left Other School: his school's updates are not asked for, and no update is put on his page, though his mother still reads his own pages (F-285)", async () => {
+  it("Arjun has left Other School: neither his school's updates nor a thank-you there is asked for, and no update is put on his page, though his mother still reads his own pages (F-285)", async () => {
     const supabase = signedIn({
       ...family,
       ...stillThere([RIYA]),
@@ -588,6 +588,7 @@ describe("GET /api/parent/waiting", () => {
     });
     const body = await (await GET(req())).json();
     expect(supabase.callsFor("rpc.my_rahat_updates").map((c) => c.args[0])).toEqual([{ p_school: SCHOOL_A, p_side: "parent" }]);
+    expect(supabase.callsFor("rpc.my_rahat_update_thanks").map((c) => c.args[0])).toEqual([{ p_school: SCHOOL_A, p_side: "parent" }]);
     expect(body.information.map((i: { studentIds: string[] }) => i.studentIds)).toEqual([[RIYA]]);
   });
 
@@ -612,20 +613,22 @@ describe("GET /api/parent/waiting", () => {
     const body = await (await GET(req())).json();
     expect(body.children.map((c: { studentId: string }) => c.studentId)).toEqual([KABIR, RIYA]);
     expect(supabase.callsFor("rpc.my_rahat_updates").map((c) => c.args[0])).toEqual([{ p_school: SCHOOL_A, p_side: "parent" }]);
+    expect(supabase.callsFor("rpc.my_rahat_update_thanks").map((c) => c.args[0])).toEqual([{ p_school: SCHOOL_A, p_side: "parent" }]);
     expect(body.information.map((i: { key: string; studentId: string; studentIds: string[] }) => [i.key, i.studentId, i.studentIds])).toEqual([
       ["rahat-update:eeeeeeee-0000-4000-8000-00000000000d", RIYA, [RIYA]],
     ]);
   });
 
-  it("Riya's mother, whose own feedback at Riya's school asked for its update, reads that on its item, read for the parent side of each school (b68)", async () => {
+  it("Riya's mother, whose own feedback at Riya's school asked for its update, reads that on its item and not on the school's other update, read for the parent side of each school (b68)", async () => {
     const UPDATE = "eeeeeeee-0000-4000-8000-00000000000c";
+    const OTHER = "eeeeeeee-0000-4000-8000-00000000000e";
     const supabase = signedIn({
       ...family,
       ...stillThere([RIYA, ARJUN]),
       "rpc.parent_child_attendance": registers({}),
       "rpc.my_rahat_updates": (chain: CallRecord[]) => {
         const school = (chain[0]?.args[0] as { p_school: string }).p_school;
-        return { data: school === SCHOOL_A ? [{ id: UPDATE, title: "Missed lessons", words: "See each missed lesson.", release: "full", released_at: "2026-10-28T06:00:00Z" }] : [] };
+        return { data: school === SCHOOL_A ? [{ id: UPDATE, title: "Missed lessons", words: "See each missed lesson.", release: "full", released_at: "2026-10-28T06:00:00Z" }, { id: OTHER, title: "Fees by UPI", words: "Pay by UPI.", release: "full", released_at: "2026-10-27T06:00:00Z" }] : [] };
       },
       "rpc.my_rahat_update_thanks": (chain: CallRecord[]) => {
         const school = (chain[0]?.args[0] as { p_school: string }).p_school;
@@ -639,6 +642,7 @@ describe("GET /api/parent/waiting", () => {
     ]);
     expect(body.information).toEqual([
       expect.objectContaining({ key: `rahat-update:${UPDATE}`, detail: "New updates in Rahat · Your feedback asked for this", schoolId: SCHOOL_A }),
+      expect.objectContaining({ key: `rahat-update:${OTHER}`, detail: "New updates in Rahat", schoolId: SCHOOL_A }),
     ]);
   });
 

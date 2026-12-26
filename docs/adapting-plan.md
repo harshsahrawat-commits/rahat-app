@@ -1602,9 +1602,10 @@ update and is thanked like anyone who never left. Its reverse is
 **As built (F3, the thank-you's screens, 22 December 2026).** Under each
 update on the team's New updates (`/team/[school]/updates`), Feedback it
 answers lists the groups of feedback from this school the team chose to
-build, each with "Built for this school" or "Built for every school" and how
-many people at the school it thanks, never who; Thank senders links one, and the
-row then says Thanked. The person whose feedback is in a linked group, and
+build, built yet or not, each with "Chosen to build for this school" or "Chosen
+to build for every school" and how many people at the school it thanks, never
+who; the team links one only where the update answers it, with Thank senders,
+and the row then says Thanked. The person whose feedback is in a linked group, and
 only they, reads "Thank you: your feedback asked for this." under that update
 on their New updates in Rahat (`/[school]/updates`, and `/parent/updates`
 through GET /api/parent/updates), and "· Your feedback asked for this" on its

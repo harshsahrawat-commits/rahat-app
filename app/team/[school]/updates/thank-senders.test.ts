@@ -77,10 +77,10 @@ beforeEach(() => {
 });
 
 describe("Tara (Rahat team) reads the feedback each update answers and thanks its senders (b68)", () => {
-  it("each group stands under its own update, with where it was built for and how many it thanks; one already linked says Thanked and has no button", async () => {
+  it("each group stands under its own update, with the team's choice to build it, never that it is built, and how many it thanks; one already linked says Thanked and has no button", async () => {
     const page = await open();
-    expect(page.row("Fees by UPI", "A receipt for each payment")).toContain("Built for every school · Thanks 2 people at this school");
-    expect(page.row("Rahat asks before", "Ask before anything is deleted")).toContain("Built for this school · Thanks 1 person at this school");
+    expect(page.row("Fees by UPI", "A receipt for each payment")).toContain("Chosen to build for every school · Thanks 2 people at this school");
+    expect(page.row("Rahat asks before", "Ask before anything is deleted")).toContain("Chosen to build for this school · Thanks 1 person at this school");
     expect(page.row("Rahat asks before", "Bring back what was deleted")).toContain(T.thanked);
     expect(page.row("Fees by UPI", "Ask before anything is deleted")).toBeNull();
     expect(page.buttons("Fees by UPI")).toEqual(["Thank senders: A receipt for each payment"]);

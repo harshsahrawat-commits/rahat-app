@@ -56,11 +56,18 @@ describe("Tarun (teacher) reads the update his own feedback asked for (b68)", ()
   });
 
   it("under For your information, that update's line alone says \"Your feedback asked for this\"", async () => {
-    signedIn();
+    const supabase = signedIn();
     const list = await staffInformation("dev-school");
     expect(list?.items.map((i) => [i.key, i.detail])).toEqual([
       [`rahat-update:${OTHER}`, "New updates in Rahat · Beta"],
       [`rahat-update:${HIS}`, "New updates in Rahat · Your feedback asked for this"],
     ]);
+    expect(supabase.callsFor("rpc.my_rahat_update_thanks").map((c) => c.args[0])).toEqual([{ p_school: SCHOOL, p_side: "staff" }]);
+  });
+
+  it("when his thank-you cannot be read, the page and the list both say something failed, never quietly leave it out", async () => {
+    signedIn({ "rpc.my_rahat_update_thanks": { data: null, error: { message: "boom" } } });
+    await expect(UpdatesPage({ params: Promise.resolve({ school: "dev-school" }) })).rejects.toThrow();
+    await expect(staffInformation("dev-school")).rejects.toThrow();
   });
 });
