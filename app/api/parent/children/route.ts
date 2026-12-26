@@ -34,7 +34,7 @@ const limiter = createRateLimiter({ windowMs: 60_000, max: 30 });
  * 20261202200000) is SECURITY DEFINER, takes no arguments, and returns seven
  * columns for the caller's own children: the child, the school and its name,
  * the Section's label, whether he is still at the school, and, for a child
- * who has left, his last day and the last day his family reads him (90 days on).
+ * who has left, his last day and the last day his family reads him (the school's days on, 90 by default).
  * Both display fields are nullable: a child with no place in a Section in the
  * school's current session has no label.
  *
@@ -130,7 +130,7 @@ export async function GET(req: Request) {
       identityConfirmed: row.verified_at !== null,
       identityConfirmedAt: row.verified_at,
       // A child who has left: his last day, and the last day his family reads
-      // him (90 days on); the list leaves him out after that (the leaving
+      // him (the school's days on, 90 by default); the list leaves him out after that (the leaving
       // plan, Part 8). The Rahat bar follows atSchool.
       lastDay: labels.get(row.id)?.lastDay ?? null,
       readsUntil: labels.get(row.id)?.readsUntil ?? null,

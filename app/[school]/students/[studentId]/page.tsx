@@ -68,6 +68,8 @@ import { readAdmissionEntry, stillFresh } from "@/lib/admissions/entered-in-erro
 import { readSchoolFormats } from "@/lib/documents/layouts";
 import { readCardTerms } from "@/lib/documents/card-records";
 import { transferClockState, udiseWaitingFor, type PackageRow } from "@/lib/leaving/transfer-package";
+import { daysOver, familyReadsUntil } from "@/lib/leaving/leaver-days";
+import type { FamilyKeeps } from "@/lib/leaving/send-package";
 import TransferPackage, { type PackageSend } from "./TransferPackage";
 import ChildIds from "./ChildIds";
 
@@ -161,7 +163,7 @@ export const metadata = { title: "Student — Rahat" };
  * Fees: whoever keeps fees and the admin open the child's fees page from
  * here. The Fees pages list only the children in a Section today, so this is
  * the way to a child who left, whose family asks for the yearly fee
- * certificate for income tax after their own 90 days are over
+ * certificate for income tax after the school's days for a family are over
  * (docs/fees.md, part 9).
  *
  * Moving to another Section (docs/build-plan.md, 4.1): whoever places
@@ -435,6 +437,14 @@ export default async function StudentRecordPage({
     ? Boolean(readData(await supabase.from("document_settings").select("number_prefix").eq("school_id", schoolId).maybeSingle())?.number_prefix)
     : true;
   const clock = packageDay ? transferClockState(packageDay.last_day, today, prefixSet) : "on";
+  // Until when the family keeps the package in Documents: the recorded last day plus the school's days for families
+  // (family_window_open()), so the page never says they still have it once their days are over (#1572 review).
+  const familyKeeps: FamilyKeeps | null = leaving?.leftOn
+    ? {
+        until: familyReadsUntil(leaving.leftOn, settings.familyLeaverAccessDays),
+        over: daysOver(leaving.leftOn, settings.familyLeaverAccessDays, today),
+      }
+    : null;
   let udise: "waiting" | { on: string } | null = null;
   if (packageDay?.recorded && packageDay.last_day <= today) {
     const waiting = readData(await supabase.rpc("transfer_udise_waiting", { p_school: schoolId })) ?? [];
@@ -858,12 +868,15 @@ export default async function StudentRecordPage({
                 : null
             }
             noticeDays={settings.familyNoticeDays}
+            familyDays={settings.familyLeaverAccessDays}
             tc={mayMakeTc ? { formats: tcFormats, terms: tcTerms.terms, firstTerm: tcTerms.first } : null}
             today={today}
           />
         ) : null}
 
-        {packageRows.length > 0 ? <TransferPackage school={school} studentId={studentId} first={first} rows={packageRows} clock={clock} udise={udise} idsMissing={idsMissing} sends={packageSends} /> : null}
+        {packageRows.length > 0 && familyKeeps ? (
+          <TransferPackage school={school} studentId={studentId} first={first} rows={packageRows} clock={clock} udise={udise} idsMissing={idsMissing} sends={packageSends} familyKeeps={familyKeeps} />
+        ) : null}
 
         {mayTakeBack ? <EnteredInError school={school} studentId={studentId} first={first} place={section ?? comingSection} /> : null}
 
