@@ -142,10 +142,18 @@ export function nameHeard(heard: string): string | null {
 /** A word or a number of what she said, "28.5" whole. */
 const SAID = /\p{N}+(?:[.,]\p{N}+)*|\p{L}[\p{L}\p{M}'’]*/gu;
 
-/** What stands after the grade A and never after the word "a": "A in Maths", "A for Rohaan", "A plus". */
-const AFTER_A_GRADE = new Set(["grade", "plus", "minus", "star", "for", "in", "and", "to", "from", "again", "on", "at", "by", "with", "of", "or", "but", "is", "was", "went", "goes", "given", "the", "this"]);
+/** What stands after an "A" that begins a sentence where it is the grade, with `NEVER_AFTER_AN_A`: "A plus", "A went to Rohaan". */
+const AFTER_A_GRADE = new Set(["grade", "plus", "minus", "star", "went", "goes", "given"]);
 /** What no small "a" stands before, so that one there is the grade: "got a in Maths", "Rohaan a today". */
-const NEVER_AFTER_AN_A = new Set("for in and or but to from again on at by with of is was the this today yesterday tomorrow now because since when though although too also overall which".split(" "));
+const NEVER_AFTER_AN_A = new Set(
+  ("for in and or but to from again on at by with of is was the this today yesterday tomorrow now because since when though although too also overall which " +
+    "as both every each grades he she they we it his her their our my if unless until till during despite without throughout already instead made makes").split(" "),
+);
+/** Nor before a time that was: "his a last term", "Rohaan managed a last Monday". */
+const LAST_TERM = /^(?:last|next) (?:term|year|month|week|night|semester|(?:mon|tues|wednes|thurs|fri|satur|sun)day)(?!\p{L})/u;
+/** And what may stand after an "a" elsewhere, but not after "got", "gave Rohaan" and the like: "got a so he smiled", "got a after the retest". */
+const AFTER_A_GOT =
+  /^(?:grade|so|twice|thrice|once|after|before|all|here|there|then|even|only|like|not|easily|finally|straight away|thanks to|most of|i|you|(?:last|next) (?:time|test|exam)|(?:first|second|third|fourth) time|[\p{L}\p{N}]+ times)(?!\p{L})/u;
 
 /**
  * What she said with every number and grade letter as "…", so that a mark said beside a name in a note or a remark
@@ -163,24 +171,39 @@ export function withoutMarks(said: string): string {
     if (!letter || letter[1] === "I") return false;
     const first = /(?:^|[.!?।:\n])\s*$/.test(said.slice(0, ts[i]!.start)) && /^ \p{L}/u.test(said.slice(ts[i]!.end));
     if (!first || !/^As?$/.test(ts[i]!.word)) return true;
-    return ts[i]!.word === "A" ? AFTER_A_GRADE.has(ws[i + 1]!) : /^(?:in|and)$/.test(ws[i + 1]!);
+    return ts[i]!.word === "A" ? AFTER_A_GRADE.has(ws[i + 1]!) || NEVER_AFTER_AN_A.has(ws[i + 1]!) : /^(?:in|and)$/.test(ws[i + 1]!);
   };
   // Small letters: "got a c" (but not "e-learning" and "e.g."), "two b's", and an "a" that is the grade: "got an a", any
   // before a word that no "a" stands before ("got a in Maths", "Rohaan a today", "a or b", but "came to a in the end"),
-  // "got a plus", "from b to a plus", "Her grade is a minus", and any with no word straight after it ("Her grade is a.").
+  // "got a plus", "gave Rohaan a plus", "Her grade is a minus" (but not "a plus point", nor "It is a plus for Rohaan"),
+  // "got a last term", "straight a grades", and any with no word straight after it ("Her grade is a.", "a
+  // straight-a-student", but not "now-a-days").
   const small = (i: number) => {
     const { word, start, end } = ts[i]!;
     if (/^[a-fo]['’]s$/.test(word)) return true;
     if (/^[b-fo]$/.test(word)) return !/\p{L}[.-]$/u.test(said.slice(0, start)) && !/^[.-]\p{L}/u.test(said.slice(end));
-    if (word !== "a") return false;
+    if (word !== "a" || (/now-$/i.test(said.slice(0, start)) && /^-day/i.test(said.slice(end)))) return false;
     const [before, earlier, next] = [ws[i - 1] ?? "", ws[i - 2] ?? "", ws[i + 1] ?? ""];
-    if (before === "an" || !/^[^\S\n]+["“‘'(]*[\p{L}\p{N}]/u.test(said.slice(end))) return true;
+    if (/^(?:an|the|his|their|our|my|straight)$/.test(before) || !/^[^\S\n]+["“‘'(]*[\p{L}\p{N}]/u.test(said.slice(end))) return true;
+    const rest = said.slice(end).toLowerCase();
+    // "a to-do list", "a so-so day" and "a IT teacher".
+    if (/^[^\S\n]+(?:to-do|so-so)(?!\p{L})/u.test(rest) || ts[i + 1]?.word === "IT") return false;
     const got = /^(?:got|gets?|scored|secured|received|earned|grade)$/.test(before);
-    if (NEVER_AFTER_AN_A.has(next)) return !(before === "to" && /^(?:came|comes?)$/.test(earlier) && /^\s+in the end/.test(said.slice(end)));
-    if (next === "while" || next === "grade") return got;
+    if (NEVER_AFTER_AN_A.has(next)) return !(before === "to" && /^(?:came|comes?)$/.test(earlier) && /^\s+in the end/.test(rest));
+    if (before === "her" && next === "back") return true;
+    if (LAST_TERM.test(rest.trimStart())) return true;
+    if (next === "while") return got;
     const isGrade = /^(?:is|was|are|were)$/.test(before) && /^(?:grade|mark|result)s?$/.test(earlier);
+    if (/^(?:plus|minus)$/.test(next)) {
+      // "It is also a plus for Rohaan." Any other in doubt goes: "wrote a plus" may be a grade on his card.
+      const said = /^(?:also|always|really)$/.test(before) ? earlier : before;
+      const praise = /^(?:is|was|are|were|be|been|being|as|became|become|it['’]s|that['’]s|he['’]s|she['’]s)$/.test(said) && !isGrade;
+      const student = /^[^\S\n]+\p{L}+[^\S\n]+(?:student|child|grade)(?!\p{L})/u.test(rest);
+      return (!praise || student) && !/^[^\S\n]+\p{L}+[^\S\n]+(?:points?|signs?|side)(?!\p{L})/u.test(rest);
+    }
     const rose = before === "to" && /^(?:[a-fo]|improved|dropped|slipped|moved|rose|jumped|went|up|down)$/.test(earlier);
-    return /^(?:plus|minus)$/.test(next) && (got || isGrade || rose);
+    const given = /^(?:given|awarded)$/.test(before) || (next === "grade" && /^(?:has|had|have)$/.test(before)) || [earlier, ws[i - 3]].some((w) => /^(?:gave|gives?|giving|given|awarded)$/.test(w ?? ""));
+    return (got || isGrade || rose || given) && AFTER_A_GOT.test(rest.trimStart());
   };
   // "XII marks", "XII out of XX", and not "Class XII" nor "I mark".
   const roman = (i: number) =>
