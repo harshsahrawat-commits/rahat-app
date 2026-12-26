@@ -2,7 +2,7 @@
 purpose: How Rahat models a school (sessions, Classes, Sections, subjects, teaching groups, staff accounts and the admin) and the steps of the rebuild
 read_when: Changing sessions, Classes, Sections, subjects, teaching groups, staff accounts or the admin, or planning a rebuild step
 kind: living
-verified: 2026-12-26 at 9f28bdc
+verified: 2026-12-26 at 4abd0ec5
 ---
 
 # How Rahat understands a school
@@ -708,8 +708,8 @@ Timetable in Charge and Section allotment record the Classes they cover, or none
 in-charge sees what the principal sees for those Classes; the examination
 in-charge, and a head of department or subject coordinator for their subject,
 see published marks; Section allotment brings putting children into Sections,
-and the published marks of the children coming up to a list of next year it
-arranges (migration `20261225003000`);
+and the published marks of the children coming up to a list of next year for
+one of its Classes (migration `20261225003000`);
 Substitution in Charge brings arranging cover for those Classes, which the
 principal does for any Class nobody holds; Leave approver brings approving the
 leave of the staff who work in those Classes, or are in the departments it
@@ -871,16 +871,25 @@ every list; next year's Class teachers, the office and families read none.
   repeating onto it, or their Section removed from next year), the list goes
   back to open, and the school's record says why (`next_year_list.reopened`).
 - **A Section over its seats is counted, never refused** (`next_year_seats()`).
-- **Whoever arranges a list sees the published marks of the children coming
-  up to it** (migration `20261225003000`): Mrs Rao, holding Section allotment
-  for Class IV, sees this year's Class III children's published marks once
-  Class IV's list is open, and stops when the first day has carried it out,
-  her responsibility ends or putting children into Class IV's Sections is
-  taken away from her, and for a child who leaves her list (marked as
-  repeating, or whose leaving is recorded). Never a test not yet published,
-  never remarks, never another Class's children, and not a child marked as
-  repeating into her own Class, whose marks the page says she cannot open. That she may look
-  is Harsh's (22 December 2026, 14:54Z); these limits are the coordinator's.
+- **Whoever holds Section allotment for the Class sees the published marks of
+  the children coming up to its list** (migration `20261225003000`): Mrs Rao,
+  holding Section allotment for Class IV, sees this year's Class III
+  children's published marks, and those tests, once Class IV's list is open,
+  saved or not, and stops when the first day has carried it out, her
+  responsibility ends, putting children into Class IV's Sections is taken
+  away from her, or seeing published marks is taken away from her for the
+  child's Section, Class or the whole school, and for a child who leaves her
+  list (marked as repeating, or whose leaving is recorded). Someone who
+  arranges the list only by an ability, or as an in-charge or a Class
+  teacher, sees none. Never a test not yet published, never remarks, never
+  another Class's children, and not a child marked as repeating into her own
+  Class, whose marks the page says she cannot open. Only the marks, the tests
+  and the blanks open (`marks_read`, `assessments_read`,
+  `blank_marks_i_see()`): the progress cards (a Class I list's UKG cards
+  too), homework, the other subjects' marks beside a remark, Rahat's
+  published-results tool and the child's record stay as they were. That she
+  may look is Harsh's (22 December 2026, 14:54Z); these limits are the
+  coordinator's (22 December 2026, 14:54Z, and 26 December 2026, 20:22Z).
 
 Nothing about a child's place changes until the new year's first day: only a
 saved list makes places, then (Harsh, 22 December 2026). Not built yet: the
@@ -2177,8 +2186,9 @@ How each piece is enforced is in [staff-kinds.md](staff-kinds.md#6-enforcement).
   teacher sees every subject's published marks for their own Section (and
   enters only the subjects they teach), and the principal (for their part of
   the school), the examination in-charge (every test), a head of department or
-  subject coordinator (their subject), whoever arranges next year's list of a
-  Class (the children coming up to it, while the list is open), and the office
+  subject coordinator (their subject), whoever holds Section allotment for a
+  Class (the children coming up to its list of next year, until the first
+  day carries the list out), and the office
   and the counsellor (by their tick, which the admin can take off) see
   published marks. None of them
   can change marks. To correct a published mark, the teacher unpublishes

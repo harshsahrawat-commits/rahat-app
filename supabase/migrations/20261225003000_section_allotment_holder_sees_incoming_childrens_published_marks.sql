@@ -1,6 +1,7 @@
--- Whoever arranges next year's list of a Class sees the published marks of
--- the children coming up into it (should-have c46 + b52, audit F-172 a; plan
--- version 2 of 22 December 2026, piece M).
+-- Whoever holds Section allotment for a Class sees the published marks of the
+-- children coming up into it while they arrange its list for next year
+-- (should-have c46 + b52, audit F-172 a; plan version 2 of 22 December 2026,
+-- piece M).
 --
 -- WHY THIS EXISTS. Mrs Rao holds Section allotment for Class IV. In March
 -- she arranges Class IV's list for next year: which of this year's Class III
@@ -11,18 +12,23 @@
 -- the marks of the children in detail"). The limits are the coordinator's,
 -- not the owner's words (22 December 2026, 14:54Z): published marks only, of
 -- the children coming up only, only while she holds the responsibility, and
--- never drafts, remarks or another Class's children.
+-- never drafts, remarks or another Class's children. The coordinator kept
+-- three more things shut after the first reading of this change (26 December
+-- 2026, 20:22Z): the progress cards (a Class I list's UKG children's cards
+-- too, for now), homework, and the other subjects' marks beside a remark.
 --
 -- WHAT IT CHANGES.
---   §1 next_year_incoming_children() and next_year_incoming_sections(), two
---      inner helpers no signed-in person runs: for every list of next year
---      that is not yet done, in a Class the signed-in person holds Section
---      allotment for (my_responsibilities(), so the responsibility's own
---      days and the person's own place decide it) and still arranges (no
---      taken-away pupils.place there, as next_year_list_arranger() asks),
---      the children on it (next_year_list_members()) who come up to it from
---      another Class, and their Sections this year. A child starts on the
---      list of the first Class after theirs that has a Section next year
+--   §1 next_year_incoming_children(), an inner helper no signed-in person
+--      runs: for every list of next year not yet carried out (open or saved),
+--      in a Class the signed-in person holds Section allotment for
+--      (my_responsibilities(), so the responsibility's own days and the
+--      person's own place decide it; one for the whole school names no
+--      Class) and still arranges (putting children into at least one of that
+--      Class's Sections next year is not taken away from them, as
+--      next_year_list_arranger() asks), the children on it
+--      (next_year_list_members()) who come up to it from another Class, with
+--      their Section and Class this year. A child starts on the list of the
+--      first Class after theirs that has a Section next year
 --      (20261224230000), so that is the Class just before it, or an earlier
 --      one when the school adds a Class between.
 --      A child marked as repeating leaves the list for their own Class's,
@@ -31,26 +37,40 @@
 --      Class, so their marks stay closed: the page says so (plan v2). The
 --      school's last Class, which lists its own children as leaving, opens
 --      nothing either.
---   §2 children_in_scope() and sections_in_scope(), as 20261124210000 left
---      them, with one more way in beside them for marks.see_published:
---      those children and those Sections. The marks table's rule, the
---      published tests a person reads (groups_i_see_published()) and what a
---      child's record shows (codes_for_child()) follow from these two, so
---      published marks open and nothing else does: a test that is not yet
---      published stays its teachers' alone (marks_read, assessments_read),
---      and remarks need remarks.write. Beside them, not inside: an "or" in
---      the old filter crosses Postgres's JIT threshold (20261124210000).
+--   §2 incoming_children_i_see_published(), those children, unless seeing
+--      published marks is taken away from the person for the child's
+--      Section, Class or the whole school; and
+--      incoming_groups_i_see_published(), the classes (teaching groups)
+--      those children study in.
+--   §3 three readers as they last stood, each with one more way in, for
+--      them alone: the marks table's rule (marks_read, 20261003180000) opens
+--      those children's published marks; the tests table's rule
+--      (assessments_read, 20261125000000) opens the published tests of
+--      those classes; and blank_marks_i_see() (20261223045000) shows those
+--      children's blanks as "No mark yet". A test not yet published stays
+--      its teachers' alone.
+--
+-- WHAT IT DOES NOT CHANGE. children_in_scope() and sections_in_scope(), so
+-- nothing else that asks who sees a child's published marks opens: progress
+-- cards (progress_cards_read), homework (homework_staff_read,
+-- homework_file(), child_homework()), every subject's marks beside a remark
+-- (remark_child_results()), Rahat's published-results tool
+-- (result_sections_i_see(), whose Section averages would leave out the
+-- children not coming up), a class's average (test_average()) and what a
+-- child's record shows (codes_for_child()).
 --
 -- A list is made the first time its holder opens it, so the marks open then,
 -- and close when the first day has carried the list out (done), when the
 -- responsibility ends, or when the child is no longer on the list.
 --
--- WHO READS AND WRITES. Nobody writes anything new. The two helpers are
--- called only by children_in_scope() and sections_in_scope().
+-- WHO READS AND WRITES. Nobody writes anything new. The inner helper is
+-- called only by incoming_children_i_see_published(); the two §2 functions,
+-- by the rules and the function of §3, and by Next year's Sections page to
+-- say whose marks are open.
 --
 -- SAFE FOR THE APP DEPLOYED BEFORE IT. It only widens who reads published
--- marks, for people who hold Section allotment while a list of next year is
--- open; the app deployed before it opens no list.
+-- marks and tests, for people who hold Section allotment while a list of
+-- next year is open; the app deployed before it opens no list.
 --
 -- The reverse is supabase/reverse/20261225003000_section_allotment_holder_sees_incoming_childrens_published_marks.sql.
 
@@ -61,6 +81,11 @@ set lock_timeout = '10s';
 create or replace function public.next_year_incoming_children()
 returns table (school_id uuid, student_id uuid, section_id uuid, class_level_id uuid)
 language sql stable security definer set search_path = '' as $$
+  -- The Sections the person puts children into, worked out once and only when
+  -- they hold Section allotment with a list not yet carried out.
+  with places as materialized (
+    select x.id from unnest(public.sections_in_scope_list('pupils.place')) as x(id)
+  )
   select distinct l.school_id, m.student_id, m.this_year_section_id, m.this_year_class_level_id
     from public.my_responsibilities() r
     join public.next_year_lists l
@@ -71,212 +96,124 @@ language sql stable security definer set search_path = '' as $$
      -- Coming up from another Class: not a child handed back to the list's
      -- own Class as repeating, nor the last Class's own leavers.
      and m.this_year_class_level_id <> l.class_level_id
-     -- While they still arrange it: putting children into a Section of the
-     -- list's Class next year is not taken away from them there, as
-     -- next_year_list_arranger() asks it of a Section allotment holder.
+     -- While they still arrange it, as next_year_list_arranger() asks: they
+     -- put children into at least one of the Class's Sections next year.
      and exists (
        select 1 from public.sections ns
         where ns.school_id = l.school_id and ns.class_level_id = l.class_level_id and ns.session_id = l.session_id
-          and not exists (
-            select 1 from public.my_abilities('pupils.place') a
-             where a.school_id = ns.school_id and not a.given
-               and (a.scope = 'school' or ns.class_level_id = any(a.class_level_ids) or a.section_id = ns.id)
-          )
+          and ns.id in (select p.id from places p)
      );
 $$;
 revoke execute on function public.next_year_incoming_children() from public, anon, authenticated, service_role;
 comment on function public.next_year_incoming_children() is
-  'Internal: the children on each list of next year, not yet done, that the signed-in person arranges as its Section allotment holder, who are coming up to it from another Class, with this year''s Section and Class (next_year_list_members()). For children_in_scope(''marks.see_published''). Lane 2 (c46 + b52, piece M).';
+  'Internal: the children on each list of next year, not yet done, that the signed-in person arranges as its Section allotment holder, who are coming up to it from another Class, with this year''s Section and Class (next_year_list_members()). For incoming_children_i_see_published(). Lane 2 (c46 + b52, piece M).';
 
-create or replace function public.next_year_incoming_sections()
-returns table (school_id uuid, section_id uuid, class_level_id uuid)
+-- ─── §2 what the rules on marks and tests ask ───────────────────────────────
+
+create or replace function public.incoming_children_i_see_published() returns setof uuid
 language sql stable security definer set search_path = '' as $$
-  select distinct i.school_id, i.section_id, i.class_level_id from public.next_year_incoming_children() i;
-$$;
-revoke execute on function public.next_year_incoming_sections() from public, anon, authenticated, service_role;
-comment on function public.next_year_incoming_sections() is
-  'Internal: this year''s Sections of the children in next_year_incoming_children(). For sections_in_scope(''marks.see_published''). Lane 2 (c46 + b52, piece M).';
-
--- ─── §2 the two scope functions, with the children coming up ────────────────
-
--- sections_in_scope() of 20261124210000, unchanged, with one more way in
--- beside it: the Sections coming up to whoever arranges their list, for
--- published marks, unless that ability was taken away from them there.
-create or replace function public.sections_in_scope(p_code text) returns setof uuid
-language sql stable security definer set search_path = '' as $$
-  with me as (select * from public.my_staffing()),
-  abil as (select * from public.my_abilities(p_code)),
-  resp as (select * from public.my_responsibilities()),
-  taught as (
-    select gs.section_id
-    from public.teaching_group_sections gs
-    where gs.teaching_group_id in (select public.groups_i_teach())
+  with taken as (
+    select a.* from public.my_abilities('marks.see_published') a where not a.given
   )
-  select sec.id
-  from public.sections sec
-  join me on me.school_id = sec.school_id
-  where not exists (
-      select 1 from abil a
-      where a.school_id = sec.school_id and not a.given
-        and (a.scope = 'school' or sec.class_level_id = any(a.class_level_ids) or a.section_id = sec.id)
-    )
-    and (
-      exists (
-        select 1 from abil a
-        where a.school_id = sec.school_id and a.given
-          and (a.scope = 'school' or sec.class_level_id = any(a.class_level_ids) or a.section_id = sec.id)
-      )
-      or (p_code = any(me.codes) and (
-        (me.reach = 'own' and p_code in ('attendance.mark', 'attendance.see'))
-        or (me.reach = 'school' and (
-          not exists (select 1 from resp r where r.school_id = sec.school_id and r.code = 'in_charge')
-          or exists (
-            select 1 from resp r
-            where r.school_id = sec.school_id and r.code = 'in_charge'
-              and (r.class_level_ids is null or sec.class_level_id = any(r.class_level_ids))
-          )
-        ))
-        or (me.reach = 'own' and (
-          exists (
-            select 1 from resp r
-            where r.school_id = sec.school_id and r.code = 'class_teacher' and r.section_id = sec.id
-          )
-          or exists (
-            select 1 from resp r
-            where r.school_id = sec.school_id and r.code = 'in_charge'
-              and (r.class_level_ids is null or sec.class_level_id = any(r.class_level_ids))
-          )
-          or sec.id in (select section_id from taught)
-        ))
-      ))
-      or (p_code = 'pupils.place' and exists (
-        select 1 from resp r
-        where r.school_id = sec.school_id and r.code = 'section_allotment'
-          and (r.class_level_ids is null or sec.class_level_id = any(r.class_level_ids))
-      ))
-      or (p_code = 'marks.see_published' and exists (
-        select 1 from resp r
-        where r.school_id = sec.school_id
-          and (r.code = 'examination_in_charge'
-               or (r.code = 'class_teacher' and r.section_id = sec.id))
-      ))
-    )
-  union
-  select sec.id
-  from public.sections sec
-  join public.my_staffing() adm on adm.school_id = sec.school_id
-  where adm.is_admin and public.admin_holds(p_code)
-  union
-  select inc.section_id
-  from public.next_year_incoming_sections() inc
-  where p_code = 'marks.see_published'
-    and not exists (
-      select 1 from abil a
-      where a.school_id = inc.school_id and not a.given
+  select distinct inc.student_id
+    from public.next_year_incoming_children() inc
+   where not exists (
+     select 1 from taken a
+      where a.school_id = inc.school_id
         and (a.scope = 'school' or inc.class_level_id = any(a.class_level_ids) or a.section_id = inc.section_id)
-    );
+   );
 $$;
-revoke execute on function public.sections_in_scope(text) from public, anon;
-grant execute on function public.sections_in_scope(text) to authenticated;
-comment on function public.sections_in_scope(text) is
-  'The Sections, in every school the signed-in person works at, within their reach for a permission code: every Section of the admin''s school for a code admin_holds() lists; for published marks, the Sections coming up to whoever arranges their list for next year (next_year_incoming_sections()); otherwise taken-away abilities first, then given ones, then the kind''s ticks and reach (limited to an in-charge''s Classes), then responsibilities. #64, #1025, lane 2.';
+revoke execute on function public.incoming_children_i_see_published() from public, anon, service_role;
+grant execute on function public.incoming_children_i_see_published() to authenticated;
+comment on function public.incoming_children_i_see_published() is
+  'The children whose published marks the signed-in person reads as the Section allotment holder arranging the list of next year they are coming up to (next_year_incoming_children()), unless seeing published marks is taken away from them for the child''s Section, Class or the whole school. Asked by marks_read and blank_marks_i_see() only, never by children_in_scope(), so progress cards, homework, the marks beside a remark and the results tool stay shut. Lane 2 (c46 + b52, piece M).';
 
--- children_in_scope() of 20261124210000, unchanged, with the same way in
--- beside it: the children coming up to whoever arranges their list, for
--- published marks, judged on the child's place today.
-create or replace function public.children_in_scope(p_code text) returns setof uuid
+create or replace function public.incoming_groups_i_see_published() returns setof uuid
 language sql stable security definer set search_path = '' as $$
-  with me as (select * from public.my_staffing()),
-  abil as (select * from public.my_abilities(p_code)),
-  resp as (select * from public.my_responsibilities()),
-  taught as (
-    select se.student_id
+  select distinct se.teaching_group_id
     from public.subject_enrollments se
-    where se.teaching_group_id in (select public.groups_i_teach())
-      and se.status = 'active'
-      and se.valid_from <= (now() at time zone 'Asia/Kolkata')::date
-      and (se.valid_to is null or se.valid_to >= (now() at time zone 'Asia/Kolkata')::date)
-  ),
-  kid as (
-    select stu.id, stu.school_id, me.codes, me.reach, place.section_id, place.class_level_id
-    from public.students stu
-    join me on me.school_id = stu.school_id
-    left join lateral (
-      select e.section_id, sec.class_level_id
-      from public.enrollments e
-      join public.sections sec on sec.id = e.section_id and sec.school_id = e.school_id
-      where e.student_id = stu.id and e.school_id = stu.school_id
-        and e.valid_from <= (now() at time zone 'Asia/Kolkata')::date
-        and (e.valid_to is null or e.valid_to >= (now() at time zone 'Asia/Kolkata')::date)
-      order by e.valid_from desc
-      limit 1
-    ) as place on true
-  )
-  select kid.id
-  from kid
-  where not exists (
-      select 1 from abil a
-      where a.school_id = kid.school_id and not a.given
-        and (a.scope = 'school' or kid.class_level_id = any(a.class_level_ids) or a.section_id = kid.section_id)
+   where se.status = 'active'
+     and se.student_id in (select public.incoming_children_i_see_published());
+$$;
+revoke execute on function public.incoming_groups_i_see_published() from public, anon, service_role;
+grant execute on function public.incoming_groups_i_see_published() to authenticated;
+comment on function public.incoming_groups_i_see_published() is
+  'The classes (teaching groups) the children of incoming_children_i_see_published() study in, whose published tests the signed-in person reads. Asked by assessments_read and blank_marks_i_see() only, never by groups_i_see_published(), so homework and the results tool stay shut. Lane 2 (c46 + b52, piece M).';
+
+-- ─── §3 the marks, the tests and the blanks, with the children coming up ────
+
+-- marks_read of 20261003180000, unchanged, with one more way in: the
+-- published marks of the children coming up.
+drop policy marks_read on public.marks;
+create policy marks_read on public.marks
+  for select to authenticated
+  using (
+    assessment_id in (select public.tests_i_mark())
+    or assessment_id in (select public.published_tests_i_see_whole())
+    or (
+      student_id in (select public.children_in_scope('marks.see_published'))
+      and assessment_id in (select public.tests_published())
     )
-    and (
-      exists (
-        select 1 from abil a
-        where a.school_id = kid.school_id and a.given
-          and (a.scope = 'school' or kid.class_level_id = any(a.class_level_ids) or a.section_id = kid.section_id)
-      )
-      or (p_code = any(kid.codes) and (
-        (kid.reach = 'own' and p_code in ('attendance.mark', 'attendance.see'))
-        or (kid.reach = 'school' and (
-          not exists (select 1 from resp r where r.school_id = kid.school_id and r.code = 'in_charge')
-          or exists (
-            select 1 from resp r
-            where r.school_id = kid.school_id and r.code = 'in_charge'
-              and (r.class_level_ids is null or kid.class_level_id = any(r.class_level_ids))
-          )
-        ))
-        or (kid.reach = 'own' and (
-          exists (
-            select 1 from resp r
-            where r.school_id = kid.school_id and r.code = 'class_teacher'
-              and r.section_id = kid.section_id
-          )
-          or exists (
-            select 1 from resp r
-            where r.school_id = kid.school_id and r.code = 'in_charge'
-              and (r.class_level_ids is null or kid.class_level_id = any(r.class_level_ids))
-          )
-          or kid.id in (select student_id from taught)
-        ))
-      ))
-      or (p_code = 'pupils.place' and exists (
-        select 1 from resp r
-        where r.school_id = kid.school_id and r.code = 'section_allotment'
-          and (r.class_level_ids is null or kid.class_level_id = any(r.class_level_ids))
-      ))
-      or (p_code = 'marks.see_published' and exists (
-        select 1 from resp r
-        where r.school_id = kid.school_id
-          and (r.code = 'examination_in_charge'
-               or (r.code = 'class_teacher' and r.section_id = kid.section_id))
-      ))
+    or (
+      student_id in (select public.incoming_children_i_see_published())
+      and assessment_id in (select public.tests_published())
     )
-  union
-  select stu.id
-  from public.students stu
-  join public.my_staffing() adm on adm.school_id = stu.school_id
-  where adm.is_admin and public.admin_holds(p_code)
-  union
-  select inc.student_id
-  from public.next_year_incoming_children() inc
-  where p_code = 'marks.see_published'
+  );
+
+-- assessments_read of 20261125000000, unchanged, with one more way in: the
+-- published tests of the classes the children coming up study in.
+drop policy assessments_read on public.assessments;
+create policy assessments_read on public.assessments for select to authenticated
+  using (
+    teaching_group_id in (select public.groups_i_may_mark())
+    or (published_at is not null and teaching_group_id in (select public.groups_i_see_published()))
+    or (published_at is not null and teaching_group_id in (select public.incoming_groups_i_see_published()))
+  );
+
+-- blank_marks_i_see() of 20261223045000, unchanged, with the same two ways in,
+-- so a blank of a child coming up shows where the two rules above let the
+-- person read that test and that child's mark in it.
+create or replace function public.blank_marks_i_see(p_students uuid[])
+returns table (test_id uuid, student_id uuid)
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select a.id, se.student_id
+  from public.assessments a
+  join public.subject_enrollments se
+    on se.teaching_group_id = a.teaching_group_id
+   and se.school_id = a.school_id
+   and se.status = 'active'
+   and a.conducted_on between se.valid_from and coalesce(se.valid_to, a.conducted_on)
+  where se.student_id = any(p_students)
+    and a.published_at is not null
+    and a.archived_at is null
     and not exists (
-      select 1 from abil a
-      where a.school_id = inc.school_id and not a.given
-        and (a.scope = 'school' or inc.class_level_id = any(a.class_level_ids) or a.section_id = inc.section_id)
+      select 1 from public.marks mk
+      where mk.assessment_id = a.id
+        and mk.student_id = se.student_id
+        and (mk.status = 'absent' or mk.obtained_marks is not null)
+    )
+    -- A test the person reads (assessments_read) ...
+    and (
+      a.teaching_group_id in (select public.groups_i_may_mark())
+      or a.teaching_group_id in (select public.groups_i_see_published())
+      or a.teaching_group_id in (select public.incoming_groups_i_see_published())
+    )
+    -- ... and this child's mark in it (marks_read), so a blank is never told
+    -- apart from a mark the person may not see.
+    and (
+      a.id in (select public.tests_i_mark())
+      or a.id in (select public.published_tests_i_see_whole())
+      or se.student_id in (select public.children_in_scope('marks.see_published'))
+      or se.student_id in (select public.incoming_children_i_see_published())
     );
 $$;
-revoke execute on function public.children_in_scope(text) from public, anon;
-grant execute on function public.children_in_scope(text) to authenticated;
-comment on function public.children_in_scope(text) is
-  'The children, in every school the signed-in person works at, within their reach for a permission code, judged on each child''s place in a Section today (the same order as sections_in_scope): every child of the admin''s school for a code admin_holds() lists; for published marks, the children coming up to whoever arranges their list for next year (next_year_incoming_children()). #64, #1025, lane 2.';
+
+comment on function public.blank_marks_i_see(uuid[]) is
+  'The published tests each named child was in the group of on the test''s day and has neither a mark nor absent in (a blank, Harsh, 22 December 2026, audit F-268), only where the person reads the test and that child''s mark in it, the children coming up to the list a Section allotment holder arranges included (lane 2, piece M); staff screens show them as "No mark yet".';
+
+revoke execute on function public.blank_marks_i_see(uuid[]) from public, anon;
+grant execute on function public.blank_marks_i_see(uuid[]) to authenticated;

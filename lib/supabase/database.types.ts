@@ -18490,6 +18490,8 @@ export type Database = {
         }
       }
       i_admit_child: { Args: { p_student: string }; Returns: boolean }
+      incoming_children_i_see_published: { Args: Record<PropertyKey, never>; Returns: string[] }
+      incoming_groups_i_see_published: { Args: Record<PropertyKey, never>; Returns: string[] }
       is_admin: { Args: { s: string }; Returns: boolean }
       is_guardian_of: { Args: { s: string; stu: string }; Returns: boolean }
       is_member: { Args: { s: string }; Returns: boolean }
@@ -19452,7 +19454,7 @@ export type Database = {
           student_id: string
         }[]
       }
-      // Called only by children_in_scope() and sections_in_scope() (no grant to anyone).
+      // Called only by incoming_children_i_see_published() (no grant to anyone).
       next_year_incoming_children: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -19460,15 +19462,6 @@ export type Database = {
           school_id: string
           section_id: string
           student_id: string
-        }[]
-      }
-      // Called only by sections_in_scope() and next_year_incoming_children() (no grant to anyone).
-      next_year_incoming_sections: {
-        Args: Record<PropertyKey, never>
-        Returns: {
-          class_level_id: string
-          school_id: string
-          section_id: string
         }[]
       }
       // Called only by the next-year list functions (no grant to anyone).

@@ -31410,7 +31410,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           (r) => r.id,
         );
 
-      it("Mrs Rao (teacher; Section allotment for Class IV) sees Meera's published English mark in 3-A once Class IV's 2027-28 list is open, and that test, but never Meera's mark in a test not yet published, nor that test, and nothing more of Meera's than her published marks", async () => {
+      it("Mrs Rao (teacher; Section allotment for Class IV) sees Meera's published English mark in 3-A once Class IV's 2027-28 list is open, and that test, but never Meera's mark in a test not yet published, nor that test, and what reaches Meera for her elsewhere stays as it was", async () => {
         await inTx(async (as) => {
           const fx = await sunrise();
           await as(RAO);
@@ -31422,10 +31422,9 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           await open(fx.four, fx.next);
           expect(await marksSeen([s.mrkPubPriA, s.mrkPriA])).toEqual([s.mrkPubPriA]);
           expect(await testsSeen([s.asmPubPriA, s.asmPriA])).toEqual([s.asmPubPriA]);
-          // What reaches Meera for her gains published marks alone: not her details, family, health, place or remarks.
-          const after = await codes();
-          expect(after.filter((c) => !before.includes(c))).toEqual(["marks.see_published"]);
-          expect(before.filter((c) => !after.includes(c))).toEqual([]);
+          // The marks open on the marks and tests rules alone (the coordinator, 26 December 2026, 20:22Z, after
+          // the first reading): Meera's record, her details, family, health, place and remarks gain nothing.
+          expect(await codes()).toEqual(before);
           expect(await seen(`public.remark_child_results('${s.stuPriA}')`)).toBe(0);
         });
       });
@@ -31556,11 +31555,272 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         });
       });
 
-      it("its two inner helpers are Rahat's own: no signed-in person runs them", async () => {
+      /** Inside inTx, on the owner connection: a published test of a group, with a mark for the child named, if any. */
+      const publishedTest = async (group: string, child?: string) => {
+        const test = await insAssessment(S1, group);
+        const mark = child ? await insMark(S1, test, child) : null;
+        await client.query("update assessments set published_at = now() where id = $1", [test]);
+        return { test, mark: mark ?? "" };
+      };
+      /** Inside inTx, on the owner connection: an ability given or taken away from Mrs Rao from 1 April 2026. */
+      const ability = async (code: string, given: boolean, where: { classes?: string[]; section?: string }) =>
+        client.query(
+          `insert into staff_abilities (school_id, staff_id, code, given, scope, class_level_ids, section_id, valid_from)
+           values ($1, $2, $3, $4, $5, $6, $7, '2026-04-01')`,
+          [
+            S1,
+            await staffOf(RAO),
+            code,
+            given,
+            where.section ? "section" : where.classes ? "classes" : "school",
+            where.classes ?? null,
+            where.section ?? null,
+          ],
+        );
+
+      it("Mrs Rao, also holding Section allotment for Class I, sees the published mark of Ishaan, coming up from UKG, once Class I's 2027-28 list is open, but never the progress card his Class teacher shared, which the principal reads (the coordinator, 26 December 2026: UKG's cards stay shut for now)", async () => {
+        await inTx(async (as) => {
+          const fx = await sunrise();
+          const ukg = await newClass(S1, "UKG", "UKG", 9, 0);
+          const classOne = await newClass(S1, "Class I", "1", 10, 1);
+          const ukgA = await insSection(S1, s.sess1, ukg, "A");
+          await insSection(S1, fx.next, classOne, "A");
+          await client.query(
+            "insert into class_subjects (school_id, session_id, class_level_id, subject_id, taught_to) values ($1, $2, $3, $4, 'whole_section')",
+            [S1, s.sess1, ukg, s.subjS1],
+          );
+          const ishaan = await insStudent(S1, "Ishaan");
+          await admitAndPlace(ishaan, ukgA);
+          const { test: rhymes, mark } = await publishedTest(await groupOf(ukgA, s.subjS1), ishaan);
+          // A term of its own, past the guard against overlapping terms, since other blocks leave terms of theirs.
+          await client.query("alter table session_terms disable trigger session_terms_guard");
+          const term = await insId(
+            "insert into session_terms (school_id, session_id, name, starts_on, ends_on) values ($1, $2, 'Card term 1', '2026-04-01', '2026-09-30') returning id",
+            [S1, s.sess1],
+          );
+          await client.query("alter table session_terms enable trigger session_terms_guard");
+          const card = await insId(
+            `insert into progress_cards (school_id, student_id, term_id, section_id, areas, writer_name, shared_at)
+             values ($1, $2, $3, $4, $5::jsonb, 'Mrs Sharma', now()) returning id`,
+            [S1, ishaan, term, ukgA, JSON.stringify({ socio_emotional: { level: "beginner", remark: "Shy, cries on Mondays." } })],
+          );
+          await responsibility(RAO, S1, "section_allotment", { classes: [classOne] });
+          const cardsSeen = async () => (await client.query("select id from progress_cards where id = $1", [card])).rowCount;
+          await as(P1);
+          expect(await cardsSeen()).toBe(1);
+          await as(RAO);
+          await open(classOne, fx.next);
+          expect(await marksSeen([mark])).toEqual([mark]);
+          expect(await testsSeen([rhymes])).toEqual([rhymes]);
+          expect(await cardsSeen()).toBe(0);
+        });
+      });
+
+      it("Mrs Rao reads none of 3-A's homework, nor that Meera did not do hers, though Meera's published marks are open to her; 3-A's English teacher reads both", async () => {
+        await inTx(async (as) => {
+          const fx = await sunrise();
+          const piece = await insId(
+            `insert into homework (school_id, teaching_group_id, session_id, body, due_on, set_by, request_key)
+             values ($1, $2, $3, 'Learn the poem on page 12.', (now() at time zone 'Asia/Kolkata')::date, (select id from staff where user_id = $4 and school_id = $1), gen_random_uuid())
+             returning id`,
+            [S1, s.grpPriA, s.sess1, TPRI],
+          );
+          await client.query(
+            `insert into homework_not_done (homework_id, student_id, school_id, marked_by)
+             values ($1, $2, $3, (select id from staff where user_id = $4 and school_id = $3))`,
+            [piece, s.stuPriA, S1, TPRI],
+          );
+          const homeworkSeen = async () => (await client.query("select id from homework where id = $1", [piece])).rowCount;
+          const meerasHomework = async () =>
+            (await client.query<{ homework_id: string; not_done_at: string | null }>("select homework_id, not_done_at from child_homework($1)", [s.stuPriA]))
+              .rows;
+          await as(TPRI);
+          expect(await homeworkSeen()).toBe(1);
+          expect((await meerasHomework()).map((r) => [r.homework_id, r.not_done_at !== null])).toEqual([[piece, true]]);
+          await as(RAO);
+          await open(fx.four, fx.next);
+          expect(await marksSeen([s.mrkPubPriA])).toEqual([s.mrkPubPriA]);
+          expect(await homeworkSeen()).toBe(0);
+          expect(await meerasHomework()).toEqual([]);
+        });
+      });
+
+      it("Mrs Sharma (teacher; English for 3-A), given Section allotment for Class IV too, sees Meera's published General Knowledge mark once Class IV's list is open, but writing a remark about Meera still sees only her English results beside it", async () => {
+        await inTx(async (as) => {
+          const fx = await sunrise();
+          const gk = await insId("insert into subjects (school_id, name) values ($1, 'General Knowledge') returning id", [S1]);
+          await client.query(
+            "insert into class_subjects (school_id, session_id, class_level_id, subject_id, taught_to) values ($1, $2, $3, $4, 'whole_section')",
+            [S1, s.sess1, s.lvl3, gk],
+          );
+          const { test: gkTest, mark: gkMark } = await publishedTest(await groupOf(s.secPriA, gk), s.stuPriA);
+          await responsibility(TPRI, S1, "section_allotment", { classes: [fx.four] });
+          await as(TPRI);
+          await open(fx.four, fx.next);
+          expect(await marksSeen([gkMark])).toEqual([gkMark]);
+          const beside = (await client.query<{ test_id: string }>("select test_id from remark_child_results($1)", [s.stuPriA])).rows.map((r) => r.test_id);
+          expect(beside).toContain(s.asmPubPriA);
+          expect(beside).not.toContain(gkTest);
+        });
+      });
+
+      it("Rahat's published-results tool gives Mrs Rao no Section of Class III to compare once Class IV's list is open, since a Section's average there would leave out its children not coming up to her", async () => {
+        await inTx(async (as) => {
+          const fx = await sunrise();
+          await as(RAO);
+          await open(fx.four, fx.next);
+          expect(await marksSeen([s.mrkPubPriA])).toEqual([s.mrkPubPriA]);
+          expect((await client.query("select * from result_sections_i_see($1)", [S1])).rows).toEqual([]);
+        });
+      });
+
+      it("what else Mrs Rao reaches in Class III is as it was once Class IV's list is open: no Section and no child for seeing published marks, writing remarks, putting children into Sections or seeing their details", async () => {
+        await inTx(async (as) => {
+          const fx = await sunrise();
+          await as(RAO);
+          await open(fx.four, fx.next);
+          for (const code of ["marks.see_published", "remarks.write", "pupils.place", "pupils.details"]) {
+            const sections = (await client.query<{ id: string }>("select x as id from sections_in_scope($1) x", [code])).rows.map((r) => r.id);
+            const children = (await client.query<{ id: string }>("select x as id from children_in_scope($1) x", [code])).rows.map((r) => r.id);
+            expect([code, sections.filter((x) => x === s.secPriA || x === s.secPriB)]).toEqual([code, []]);
+            expect([code, children.filter((x) => x === s.stuPriA || x === s.stuPriB)]).toEqual([code, []]);
+          }
+        });
+      });
+
+      it("Mrs Rao still sees Meera's published mark once she saves Class IV's list, until the first day carries it out", async () => {
+        await inTx(async (as) => {
+          const fx = await sunrise();
+          await as(RAO);
+          const list = await open(fx.four, fx.next);
+          expect(await hintFrom(SAVE, [list])).toBe("no error");
+          await as(null);
+          expect((await statusOf(list)).status).toBe("saved");
+          await as(RAO);
+          expect(await marksSeen([s.mrkPubPriA])).toEqual([s.mrkPubPriA]);
+          expect(await testsSeen([s.asmPubPriA])).toEqual([s.asmPubPriA]);
+        });
+      });
+
+      it("only Section allotment opens the marks: Mrs Iyer (teacher; in-charge of Class IV, Class teacher of this year's 4-E, and given putting children into Class IV's Sections) arranges Class IV's list but reads none of Meera's marks", async () => {
+        await inTx(async (as) => {
+          const fx = await sunrise();
+          const now4E = await insSection(S1, s.sess1, fx.four, "E");
+          await responsibility(IYER, S1, "in_charge", { classes: [fx.four] });
+          await responsibility(IYER, S1, "class_teacher", { section: now4E });
+          await client.query(
+            `insert into staff_abilities (school_id, staff_id, code, given, scope, class_level_ids, valid_from)
+             values ($1, $2, 'pupils.place', true, 'classes', $3, '2026-04-01')`,
+            [S1, await staffOf(IYER), [fx.four]],
+          );
+          await as(IYER);
+          await open(fx.four, fx.next);
+          expect(await marksSeen([s.mrkPubPriA])).toEqual([]);
+          expect(await testsSeen([s.asmPubPriA])).toEqual([]);
+        });
+      });
+
+      it("Mrs Rao, also given putting children into Class VIII's Sections, arranges Class VIII's list too, but Arjun's published mark in 7-A stays closed to her: her Section allotment is for Class IV alone", async () => {
+        await inTx(async (as) => {
+          const fx = await sunrise();
+          const eight = await newClass(S1, "Class VIII", "8", 18, 8);
+          await insSection(S1, fx.next, eight, "A");
+          await ability("pupils.place", true, { classes: [eight] });
+          await as(RAO);
+          await open(eight, fx.next);
+          await open(fx.four, fx.next);
+          expect(await marksSeen([s.mrkPubPriA, s.mrkPubSec])).toEqual([s.mrkPubPriA]);
+          expect(await testsSeen([s.asmPubSec])).toEqual([]);
+        });
+      });
+
+      it("whoever holds Section allotment for the whole school, naming no Class, sees Meera's published mark once Class IV's list is open", async () => {
+        await inTx(async (as) => {
+          const fx = await sunrise();
+          await responsibility(IYER, S1, "section_allotment", {});
+          await as(IYER);
+          expect(await marksSeen([s.mrkPubPriA])).toEqual([]);
+          await open(fx.four, fx.next);
+          expect(await marksSeen([s.mrkPubPriA])).toEqual([s.mrkPubPriA]);
+          expect(await testsSeen([s.asmPubPriA])).toEqual([s.asmPubPriA]);
+        });
+      });
+
+      it("Mrs Rao stops seeing Meera's published mark once putting children into Sections is taken away from her for the whole school, or for both of next year's 4-A and 4-B, a Class IV Section of this year not counting; taken away for 4-A alone, she still arranges 4-B and still sees it", async () => {
+        for (const where of ["the whole school", "4-A and 4-B"] as const) {
+          await inTx(async (as) => {
+            const fx = await sunrise();
+            await thisYearSection(fx.four);
+            await as(RAO);
+            await open(fx.four, fx.next);
+            await as(null);
+            if (where === "the whole school") await ability("pupils.place", false, {});
+            else for (const section of [fx.n4A, fx.n4B]) await ability("pupils.place", false, { section });
+            await as(RAO);
+            expect([where, await marksSeen([s.mrkPubPriA])]).toEqual([where, []]);
+            expect([where, await testsSeen([s.asmPubPriA])]).toEqual([where, []]);
+          });
+        }
+        await inTx(async (as) => {
+          const fx = await sunrise();
+          await as(RAO);
+          await open(fx.four, fx.next);
+          await as(null);
+          await ability("pupils.place", false, { section: fx.n4A });
+          await as(RAO);
+          expect(await marksSeen([s.mrkPubPriA])).toEqual([s.mrkPubPriA]);
+        });
+      });
+
+      it("seeing published marks taken away from Mrs Rao for Class III closes Meera's and Kabir's; taken away for 3-A alone, it closes Meera's and leaves Kabir's in 3-B open", async () => {
+        for (const where of [{ classes: [s.lvl3] }, { section: s.secPriA }]) {
+          await inTx(async (as) => {
+            const fx = await sunrise();
+            const { test: kabirsTest, mark: kabirsMark } = await publishedTest(s.grpPriB, s.stuPriB);
+            await ability("marks.see_published", false, where);
+            await as(RAO);
+            await open(fx.four, fx.next);
+            const kabir = "section" in where ? [kabirsMark] : [];
+            expect([where, await marksSeen([s.mrkPubPriA])]).toEqual([where, []]);
+            expect([where, await marksSeen([kabirsMark])]).toEqual([where, kabir]);
+            expect([where, await testsSeen([s.asmPubPriA])]).toEqual([where, []]);
+            expect([where, await testsSeen([kabirsTest])]).toEqual([where, "section" in where ? [kabirsTest] : []]);
+          });
+        }
+      });
+
+      it("a published test of 3-C, a Section of Class III with no child coming up to Class IV, stays closed to Mrs Rao while 3-A's is open", async () => {
+        await inTx(async (as) => {
+          const fx = await sunrise();
+          const c3 = await insSection(S1, s.sess1, s.lvl3, "C");
+          const { test: test3C } = await publishedTest(await groupOf(c3, s.subjS1));
+          await as(RAO);
+          await open(fx.four, fx.next);
+          expect(await testsSeen([s.asmPubPriA, test3C])).toEqual([s.asmPubPriA]);
+        });
+      });
+
+      it("Mrs Rao is shown Meera's blank in a published test of 3-A as No mark yet once Class IV's list is open, and nothing of it before", async () => {
+        await inTx(async (as) => {
+          const fx = await sunrise();
+          const { test } = await publishedTest(s.grpPriA);
+          const blanks = async () =>
+            (await client.query<{ test_id: string; student_id: string }>("select * from blank_marks_i_see($1::uuid[])", [[s.stuPriA]])).rows.filter(
+              (r) => r.test_id === test,
+            );
+          await as(RAO);
+          expect(await blanks()).toEqual([]);
+          await open(fx.four, fx.next);
+          expect(await blanks()).toEqual([{ test_id: test, student_id: s.stuPriA }]);
+          expect(await testsSeen([test])).toEqual([test]);
+        });
+      });
+
+      it("its inner helper is Rahat's own, which no signed-in person runs, and the two the rules on marks and tests ask are for signed-in staff alone", async () => {
         for (const role of ["anon", "authenticated", "service_role"]) {
-          for (const fn of ["next_year_incoming_sections()", "next_year_incoming_children()"]) {
+          for (const fn of ["next_year_incoming_children()", "incoming_children_i_see_published()", "incoming_groups_i_see_published()"]) {
             const ok = one(await client.query<{ ok: boolean }>("select has_function_privilege($1, $2, 'execute') as ok", [role, fn])).ok;
-            expect([role, fn, ok]).toEqual([role, fn, false]);
+            expect([role, fn, ok]).toEqual([role, fn, role === "authenticated" && fn !== "next_year_incoming_children()"]);
           }
         }
       });
