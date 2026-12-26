@@ -32,7 +32,7 @@ export function wrote(now: OneBox, own: boolean): OneBox {
   return { ...now, typed: own, finishFirst: 0 };
 }
 
-/** The open box's save was sent, or came back refused. */
+/** The open box's save was sent, or was refused, here or by the school's records: the box says why, no longer to finish it first. */
 export function saving(now: OneBox, busy: boolean): OneBox {
   return { ...now, saving: busy, finishFirst: 0 };
 }

@@ -62,6 +62,11 @@ function useBox(id: string) {
 function useSave(tryAgain: string, tellBox: (busy: boolean) => void) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  /** Says why nothing was saved, in place of "Save or cancel this first." */
+  function refuse(why: string) {
+    tellBox(false);
+    setError(why);
+  }
   async function save(action: () => Promise<{ ok: true } | { ok: false; error: string }>) {
     if (busy) return;
     setBusy(true);
@@ -75,10 +80,9 @@ function useSave(tryAgain: string, tellBox: (busy: boolean) => void) {
       return;
     }
     setBusy(false);
-    tellBox(false);
-    setError(done ? done.error : tryAgain);
+    refuse(done ? done.error : tryAgain);
   }
-  return { busy, error, setError, save };
+  return { busy, error, setError, refuse, save };
 }
 
 export function AskFamily({ school, studentId, field, note: start, label, words: w }: Child & { field: AskField; note: string; label: string; words: Omit<BoardCopy["fix"], "askLabel"> }) {
@@ -143,7 +147,7 @@ export function AddApaarId({ school, studentId, offered, label, finishFirst }: C
   const id = `apaar-${studentId}`;
   const box = useBox(id);
   const [typed, setTyped] = useState(offered ?? "");
-  const { busy, error, setError, save } = useSave(W.errors.tryAgain, box.saving);
+  const { busy, error, setError, refuse, save } = useSave(W.errors.tryAgain, box.saving);
   if (!box.isOpen) {
     return (
       <SecondaryButton type="button" aria-label={label} onClick={box.open} className="mt-2">
@@ -160,7 +164,7 @@ export function AddApaarId({ school, studentId, offered, label, finishFirst }: C
         e.preventDefault();
         // The record reads an empty number as "take it off", and a colleague may have added one since this page loaded.
         if (typed.trim() === "") {
-          setError(W.errors.format.apaar);
+          refuse(W.errors.format.apaar);
           return;
         }
         void save(() => saveChildId(school, { studentId, kind: "apaar", value: typed }));

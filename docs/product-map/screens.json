@@ -16276,13 +16276,13 @@
      "label": "Ask family, then Send",
      "does": "For a name or a birth date that is missing or looks wrong, at a child with a parent on Rahat: opens Note, already written from what looks wrong, which the family sees beside the detail on their child's page; Cancel sends nothing. Then the row says 'Asked on \u2026'. One box is open at a time: with words of the person's own in it, another box's button brings them back to it with 'Send or cancel this first.' ('Save or cancel this first.' for an APAAR ID). After a save the page loads again at the height it was",
      "calls": "app/actions/family-confirm.askFamilyToCheck",
-     "at": "app/[school]/students/board-registration/Fixes.tsx:103"
+     "at": "app/[school]/students/board-registration/Fixes.tsx:107"
     },
     {
      "label": "Add, then Save (APAAR ID)",
      "does": "Types the child's APAAR ID, 12 digits, started from the one on the admission form if there is one; an empty box, a number that is not 12 digits, or that another child has, is refused beside the box",
      "calls": "app/actions/child-ids.saveChildId",
-     "at": "app/[school]/students/board-registration/Fixes.tsx:166"
+     "at": "app/[school]/students/board-registration/Fixes.tsx:170"
     }
    ],
    "leadsTo": [

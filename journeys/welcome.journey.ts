@@ -270,9 +270,13 @@ test("41. Parents check a child's details before an official form: Rahat asks Me
     await expect(row.getByRole("textbox", { name: /^APAAR ID/ })).toHaveCount(0);
     await row.getByRole("button", { name: "Cancel", exact: true }).click();
     await row.getByRole("button", { name: "Add Rohan Nair's APAAR ID" }).click();
-    // An empty box is refused, never read as taking a number off.
+    // An empty box is refused, never read as taking a number off; and once he has pressed Save it says why, not to save first.
+    await row.getByRole("textbox", { name: /^APAAR ID/ }).fill(" ");
+    await row.getByRole("button", { name: "Ask Rohan Nair's family: Father's name" }).click();
+    await expect(row.getByText("Save or cancel this first.")).toBeVisible();
     await row.getByRole("button", { name: "Save", exact: true }).click();
     await expect(row.getByText("An APAAR ID is 12 digits.")).toBeVisible();
+    await expect(row.getByText("Save or cancel this first.")).toHaveCount(0);
     await row.getByRole("textbox", { name: /^APAAR ID/ }).fill("345678901234");
     await row.getByRole("button", { name: "Save", exact: true }).click();
     await expect(row.getByText("345678901234", { exact: true })).toBeVisible();

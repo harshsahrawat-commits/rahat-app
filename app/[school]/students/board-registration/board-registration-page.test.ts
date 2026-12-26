@@ -34,7 +34,7 @@ describe("Mr Verma (teacher; Class teacher of 9-B) cannot open Board registratio
 
 describe("Mrs Iyer adds a missing APAAR ID (check 7)", () => {
   it("an empty box is refused in the browser and never sent, because the child's record reads an empty number as taking his number off, one a colleague may just have added", () => {
-    expect(src("Fixes.tsx")).toMatch(/if \(typed\.trim\(\) === ""\) \{\s*setError\(W\.errors\.format\.apaar\);\s*return;\s*\}\s*void save\(\(\) => saveChildId\(/);
+    expect(src("Fixes.tsx")).toMatch(/if \(typed\.trim\(\) === ""\) \{\s*refuse\(W\.errors\.format\.apaar\);\s*return;\s*\}\s*void save\(\(\) => saveChildId\(/);
   });
 });
 

@@ -83,13 +83,16 @@ describe("what the office checks for a child on Board registration", () => {
     expect(initials("RK Sharma")).toEqual(['"RK"']);
     expect(initials("AK Sharma")).toEqual(['"AK"']);
     expect(initials("Suresh KP")).toEqual(['"KP"']);
+    // The same letters are a title only before a name: "Km. Anita Nair", but "Suresh KM".
+    expect(["Suresh KM", "Sreejith MR", "Suresh KM Nair", "SURESH DR"].map(initials)).toEqual([['"KM"'], ['"MR"'], ['"KM"'], ['"DR"']]);
+    expect(words(child({ name: "Vishnu MS" }))).toEqual(['Full name: Has initials, "MS". The board asks for full names.']);
     expect(initials("APJ Abdul Kalam")).toEqual(['"APJ"']);
     expect(words(child({ father_name: "Mr. KP Singh" }))).toEqual([
       `Father's name: Begins with "Mr". The board asks for the name alone. Has initials, "KP". The board asks for full names.`,
     ]);
     // A list all in capitals: letters no name could be are initials, and "OM" or "RAM" may be the whole name.
     expect(initials("KP SINGH")).toEqual(['"KP"']);
-    for (const name of ["Om Rao", "OM RAO", "RAM LAL", "Rohan DAS", "Suresh ROY", "Sri Ram Iyer"]) expect(words(child({ name })), name).toEqual([]);
+    for (const name of ["Om Rao", "OM RAO", "RAM LAL", "Rohan DAS", "Suresh ROY", "Sri Ram Iyer", "SRI Lakshmi Rao"]) expect(words(child({ name })), name).toEqual([]);
   });
 
   it("a father who has died, 'Bimal Roy (Late)', is shown however the school's list wrote it, and a father called Lateef is not", () => {
@@ -114,6 +117,16 @@ describe("what the office checks for a child on Board registration", () => {
     for (const name of ["Lateef Om", "Anita Late", "Swati Nair", "Suresh Nair"]) expect(said(name), name).toEqual([]);
     // The family reads it as a sentence.
     expect(linesFor(child({ father_name: "Bimal Roy (Late)" }))[0]).toHaveProperty("note", 'It ends with "(Late)". The board asks for the name alone.');
+  });
+
+  it("a cell with no name in it, '(Expired in 2021)' or 'Shri (Late)', says only that; a mother called only Kumari has a name", () => {
+    const only = (cell: string) => [`Father's name: Says only "${cell}". The board asks for the name.`];
+    for (const cell of ["(Expired in 2021)", "Shri (Late)", "Mr. - Late", "Shri Late", "Late Shri", "Late (Expired in 2021)", "Expired in 2021", "Late 2019", "Shri", "Sw.", "-"]) {
+      expect(words(child({ father_name: cell })), cell).toEqual(only(cell));
+    }
+    expect(words(child({ mother_name: "Smt. (Late)" }))).toEqual([`Mother's name: Says only "Smt. (Late)". The board asks for the name.`]);
+    expect(words(child({ mother_name: "Kumari" }))).toEqual([]);
+    expect(words(child({ mother_name: "Late Kumari" }))).toEqual([`Mother's name: Begins with "Late". The board asks for the name alone.`]);
   });
 
   it("a title before a name is shown, but not a name that only begins like one", () => {

@@ -87,11 +87,12 @@ const otherName = namePartsWith(NAME_TITLES.filter((t) => !MENS_TITLES.has(t)));
 /**
  * Whether a word of a name is initials: one letter, or two or three in capitals ("KP Singh", "Suresh RK"). Where the
  * whole name is in capitals only letters that no name could be are ("KP SINGH"; "OM RAO" and "RAM LAL" are names), and a
- * last word of three letters that can be a name is a surname in capitals ("Rohan DAS").
+ * last word of three letters that can be a name is a surname in capitals ("Rohan DAS"). A title is one only as the first
+ * word ("SRI Lakshmi"): after a name its letters are initials ("Suresh KM", "Sreejith MR").
  */
-function isInitials(word: string, allCapitals: boolean, last: boolean): boolean {
+function isInitials(word: string, allCapitals: boolean, first: boolean, last: boolean): boolean {
   if (/^\p{L}$/u.test(word)) return true;
-  if (!/^\p{Lu}{2,3}$/u.test(word) || TITLES.has(word.toLowerCase())) return false;
+  if (!/^\p{Lu}{2,3}$/u.test(word) || (first && TITLES.has(word.toLowerCase()))) return false;
   const canBeAName = /[AEIOUY]/.test(word);
   return !canBeAName || !(allCapitals || (last && word.length === 3));
 }
@@ -105,7 +106,7 @@ function notFull(field: AskField, written: string): string | null {
   if (round) said.push(`${round.charAt(0).toUpperCase()}${round.slice(1)}. The board asks for the name alone.`);
   const words = name.split(/[.,()\s]+/).filter((w) => w !== "");
   const allCapitals = !/\p{Ll}/u.test(name);
-  const initials = words.length > 1 ? words.filter((w, i) => isInitials(w, allCapitals, i === words.length - 1)) : [];
+  const initials = words.length > 1 ? words.filter((w, i) => isInitials(w, allCapitals, i === 0, i === words.length - 1)) : [];
   if (initials.length > 0) {
     const quoted = initials.map((w) => `"${w}"`).join(" and ");
     said.push(`Has ${initials.join("").length === 1 ? "an initial" : "initials"}, ${quoted}. The board asks for full names.`);

@@ -27,6 +27,13 @@ describe("Mrs Iyer (office; admits children) has one box open at a time on Board
     expect(opened(NO_BOX, DEVS_NUMBER).open).toBe(DEVS_NUMBER);
   });
 
+  it("once her save is refused, 'Save or cancel this first.' is gone, so that the box can say why; it stays open, and another button tells her again", () => {
+    const cleared = wrote(opened(NO_BOX, DEVS_NUMBER), true);
+    const pressed = opened(cleared, ROHANS_NOTE);
+    expect(saving(pressed, false)).toEqual({ open: DEVS_NUMBER, typed: true, saving: false, finishFirst: 0 });
+    expect(opened(saving(pressed, false), ROHANS_NOTE)).toMatchObject({ open: DEVS_NUMBER, finishFirst: 1 });
+  });
+
   it("while a save is on its way no other box opens, since the page is about to load again", () => {
     const sending = saving(opened(NO_BOX, ROHANS_NOTE), true);
     expect(opened(sending, DEVS_NUMBER)).toEqual(sending);

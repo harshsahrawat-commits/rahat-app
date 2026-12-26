@@ -624,6 +624,9 @@ const DIED_AFTER = new RegExp(`[-\u2013\u2014,]\\s*(?:${DIED})(?![\\p{L}\\p{M}])
 /** "Expired" or "Deceased" as the last word, which no name is: "Ramesh Kumar Expired". "Late" alone at the end may be a surname, and stays. */
 const DIED_LAST = /\s(expired|deceased)\.?$/i;
 
+/** The word and a day, with no name: "Expired in 2021", "Late 2019". */
+const DIED_AND_WHEN = new RegExp(`^(?:${DIED})(?![\\p{L}\\p{M}])[^\\p{N}]*\\p{N}`, "iu");
+
 /**
  * A parent's cell that says the parent has died, as a school's register
  * writes it: "Late Shri Anil Jain", "Sh. Late Anil Jain", "(Late) Anil
@@ -644,7 +647,8 @@ export type NameParts = { before: string; name: string; after: string };
 /**
  * Tells a name from what a register writes round it, by the rules above: the
  * given titles and "Late" before it, "(Late)", "- Late" or "Expired" after it.
- * A cell with only such a word has no name, and the word is its `after`.
+ * A cell with nothing but such words ("Late", "(Expired in 2021)", "Shri
+ * (Late)") has no name, and all of it is the `after`. "Kumari" alone is a name.
  * Board registration reads names with it, since the board takes the name
  * alone; each caller says which titles are no part of its names.
  */
@@ -653,15 +657,17 @@ export function namePartsWith(titles: readonly string[]): (words: string) => Nam
   const late = `[([]?\\s*(?:${LATE})(?![\\p{L}\\p{M}\\p{N}])[.\\s]*[)\\]]?[.\\s]*`;
   const lt = `lt\\.?\\s+(?=(?:${TITLE})(?![\\p{L}\\p{M}]))`;
   const first = new RegExp(`^(?:${title}|${late}|${lt})+(?=.*\\p{L})`, "iu");
+  const onlyWordsBefore = new RegExp(`^(?:(?!kumari)${title}|${late})+$`, "iu");
+  const noName = (t: string) => !/\p{L}/u.test(t) || ONLY_LATE.test(wordsKey(t)) || onlyWordsBefore.test(t) || DIED_AND_WHEN.test(t);
   return (words) => {
     // A dot ends a short form whether or not a space follows it: "Sw.Suresh Nair".
     const t = tidy(words.replace(/\.(?=\S)/g, ". "));
-    if (ONLY_LATE.test(wordsKey(t))) return { before: "", name: "", after: t };
     const before = first.exec(t)?.[0] ?? "";
     const rest = t.slice(before.length);
     const died = DIED_IN_BRACKETS.exec(rest) ?? DIED_AFTER.exec(rest) ?? DIED_LAST.exec(rest);
     const name = died ? rest.slice(0, died.index) : rest;
-    if (!died || !/\p{L}/u.test(name)) return { before: before.trim(), name: rest, after: "" };
+    if (noName(name)) return { before: "", name: "", after: t };
+    if (!died) return { before: before.trim(), name, after: "" };
     return { before: before.trim(), name: name.trim(), after: died[0].replace(/^[-\u2013\u2014,\s]+/, "").trim() };
   };
 }
