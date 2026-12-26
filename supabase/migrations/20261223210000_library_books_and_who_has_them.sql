@@ -514,29 +514,78 @@ language sql stable security definer set search_path = '' as $$
 $$;
 revoke execute on function public.library_class_on(uuid, uuid, date) from public, anon, authenticated, service_role;
 
--- The first day from a day on which the borrower can bring a book back: for a
--- child the first day the Class they are in on that day is open (a Class may
--- have its own Saturdays and holidays, and a child may move Class in a
--- break); for staff the first day the school is open. The day itself when a
--- whole year on is closed. Callable by no one.
-create or replace function public.library_open_from(s uuid, p_student uuid, p_day date) returns date
+-- For each pair of a borrower and a day, the first day from it on which the
+-- borrower can bring a book back: for a child the first day the Class they
+-- are in on that day is open (a Class may have its own Saturdays and
+-- holidays, and a child may move Class in a break); for staff (no child) the
+-- first day the school is open. The day itself when a whole year on is
+-- closed. ord is the pair's place in the lists. Before a long holiday most of
+-- a school's books are due on the same few days, so what one Class's calendar
+-- says about a day is worked out once for all of them. Callable by no one.
+create or replace function public.library_open_days(s uuid, p_students uuid[], p_days date[])
+returns table (ord bigint, open_on date)
 language plpgsql stable security definer set search_path = '' as $$
 declare
+  v_pair record;
+  v_from date;
+  v_moves date;
   v_class uuid;
-  v_day date := p_day;
+  v_day date;
+  v_open date;
+  v_key text;
+  -- "Class day" to the first open day from it, null where a year on is closed.
+  v_known jsonb := '{}';
 begin
-  while v_day <= p_day + 366 loop
-    v_class := public.library_class_on(s, p_student, v_day);
-    if (v_class is null and public.school_open_on(s, v_day))
-       or (v_class is not null and public.class_open_on(s, v_class, v_day)) then
-      return v_day;
-    end if;
-    v_day := v_day + 1;
+  -- The latest day first, so an earlier one stops at what is known already.
+  for v_pair in
+    select u.student, u.day, u.ord from unnest(p_students, p_days) with ordinality as u(student, day, ord) order by u.day desc
+  loop
+    open_on := null;
+    v_from := v_pair.day;
+    while v_from <= v_pair.day + 366 loop
+      v_class := public.library_class_on(s, v_pair.student, v_from);
+      -- The next day the child may be in another Class.
+      select min(m.day) into v_moves
+        from (select a.admitted_on as day from public.student_admissions a
+               where a.school_id = s and a.student_id = v_pair.student and a.admitted_on > v_from
+              union all
+              select e.valid_from from public.enrollments e
+               where e.school_id = s and e.student_id = v_pair.student and e.valid_from > v_from) m;
+
+      v_key := coalesce(v_class::text, 'school') || ' ' || v_from;
+      if not v_known ? v_key then
+        v_open := null;
+        v_day := v_from;
+        while v_day <= v_from + 366 loop
+          if v_known ? (coalesce(v_class::text, 'school') || ' ' || v_day) then
+            v_open := (v_known ->> (coalesce(v_class::text, 'school') || ' ' || v_day))::date;
+            exit;
+          end if;
+          if (v_class is null and public.school_open_on(s, v_day))
+             or (v_class is not null and public.class_open_on(s, v_class, v_day)) then
+            v_open := v_day;
+            exit;
+          end if;
+          v_day := v_day + 1;
+        end loop;
+        v_known := v_known || jsonb_build_object(v_key, v_open);
+      end if;
+
+      v_open := (v_known ->> v_key)::date;
+      if v_open <= v_pair.day + 366 and (v_moves is null or v_open < v_moves) then
+        open_on := v_open;
+        exit;
+      end if;
+      exit when v_moves is null;
+      v_from := v_moves;
+    end loop;
+    ord := v_pair.ord;
+    open_on := coalesce(open_on, v_pair.day);
+    return next;
   end loop;
-  return p_day;
 end;
 $$;
-revoke execute on function public.library_open_from(uuid, uuid, date) from public, anon, authenticated, service_role;
+revoke execute on function public.library_open_days(uuid, uuid[], date[]) from public, anon, authenticated, service_role;
 
 -- The school's rule for one borrower on a day: a child's own Class before the
 -- row for every Class; the staff row for a member of staff. No row when the
@@ -658,24 +707,35 @@ returns table (
   student_id uuid, staff_id uuid, issued_on date, due_on date, renewals smallint, left_on date, days_late integer
 )
 language sql stable security definer set search_path = '' as $$
+  with open_loans as materialized (
+    select l.*, row_number() over (order by l.id) as ord
+      from public.library_loans l
+     where l.school_id = s and l.ended_on is null
+       and (p_loan is null or l.id = p_loan)
+       and (p_student is null or l.student_id = p_student)
+       and (p_staff is null or l.staff_id = p_staff)
+  ),
+  -- Asked once for every book together (library_open_days()).
+  open_days as materialized (
+    select o.ord, o.open_on
+      from public.library_open_days(
+             s,
+             (select array_agg(l.student_id order by l.ord) from open_loans l),
+             (select array_agg(l.due_on order by l.ord) from open_loans l)) o
+  )
   select l.id, c.id, c.accession_no, b.id, b.title, b.author,
          l.student_id, l.staff_id, l.issued_on, d.due, l.renewals, d.left_on,
          greatest((now() at time zone 'Asia/Kolkata')::date - d.due, 0)
-    from public.library_loans l
+    from open_loans l
+    join open_days o on o.ord = l.ord
     join public.library_copies c on c.id = l.copy_id and c.school_id = l.school_id
     join public.library_books b on b.id = c.book_id and b.school_id = c.school_id
     left join public.staff st on st.id = l.staff_id and st.school_id = l.school_id
     left join lateral public.library_admission_on(l.school_id, l.student_id, (now() at time zone 'Asia/Kolkata')::date) adm on true
     cross join lateral (
       select coalesce(st.left_on, adm.left_on) as left_on,
-             least(public.library_open_from(l.school_id, l.student_id, l.due_on), coalesce(st.left_on, adm.left_on)) as due
-      -- Works the due day out once for each book, not once for each use of it.
-      offset 0
-    ) d
-   where l.school_id = s and l.ended_on is null
-     and (p_loan is null or l.id = p_loan)
-     and (p_student is null or l.student_id = p_student)
-     and (p_staff is null or l.staff_id = p_staff);
+             least(o.open_on, coalesce(st.left_on, adm.left_on)) as due
+    ) d;
 $$;
 revoke execute on function public.library_loans_out(uuid, uuid, uuid, uuid) from public, anon, authenticated, service_role;
 
@@ -1050,7 +1110,7 @@ comment on function public.library_child_books(uuid, uuid) is
 
 -- The library books one child or one member of staff still has, for the list
 -- Rahat shows before their last day is saved (docs/leaving.md). Read by
--- whoever admits this child (i_admit_child(), 20261223105000), as
+-- whoever admits this child (i_admit_child(), 20261223115000), as
 -- child_leaving_stands() is, and by the admin for staff
 -- (staff_leaving_stands()).
 -- A separate function, so neither of those has to be written out again. Books

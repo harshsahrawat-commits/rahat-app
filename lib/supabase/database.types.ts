@@ -18276,7 +18276,13 @@ export type Database = {
       }
       library_mark_copy: { Args: { p_copy: string; p_standing: string }; Returns: undefined }
       library_on: { Args: { s: string }; Returns: boolean }
-      library_open_from: { Args: { p_day: string; p_student: string; s: string }; Returns: string }
+      library_open_days: {
+        Args: { p_days: string[]; p_students: string[]; s: string }
+        Returns: {
+          open_on: string
+          ord: number
+        }[]
+      }
       library_out: {
         Args: { p_school: string }
         Returns: {

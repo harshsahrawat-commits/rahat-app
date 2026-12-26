@@ -66622,7 +66622,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
     const dayOf = async (days: number) => one(await client.query<{ d: string }>(`select (${TODAY} + $1::integer)::text as d`, [days])).d;
     /** On the owner connection: when a book given on a day for some days is due, for a child or (with none named) for staff. */
     const dueDay = async (from: string, days: number, child: string | null = null) =>
-      one(await client.query<{ d: string }>("select library_open_from($1, $2, $3::date + $4::integer)::text as d", [S1, child, from, days])).d;
+      one(await client.query<{ d: string }>("select open_on::text as d from library_open_days($1, array[$2::uuid], array[$3::date + $4::integer])", [S1, child, from, days])).d;
     /** On the owner connection: a week with every Saturday open, when the school has typed none. */
     const typedWeek = () =>
       client.query(
@@ -66754,6 +66754,72 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         await classClosed(s.lvl7, "2027-01-14", "2027-01-15");
         expect(await dueDay("2027-01-07", 7, s.stuPriA)).toBe("2027-01-14");
         expect(await dueDay("2027-01-07", 7, s.stuSec)).toBe("2027-01-16");
+      });
+    });
+
+    it("check 2: with 2,000 books due as a 44-day holiday begins, Rahat looks at each of its days once for a Class, not once for every book, and every book is due the day the Class opens", async () => {
+      await inTx(async (as) => {
+        await everyDayOpen();
+        await library(as);
+        await as(null);
+        await schoolDays("closed", await dayOf(5), await dayOf(48));
+        // 400 children of Class 3 with 5 books each.
+        await client.query("insert into students (school_id, full_name) select $1, 'Holiday reader ' || g from generate_series(1, 400) g", [S1]);
+        await client.query(
+          "insert into student_admissions (school_id, student_id, class_level_id, admitted_on) select $1, id, $2, '2025-04-01' from students where school_id = $1 and full_name like 'Holiday reader %'",
+          [S1, s.lvl3],
+        );
+        await client.query("insert into library_books (school_id, title) select $1, 'Holiday book ' || g from generate_series(1, 2000) g", [S1]);
+        await client.query("insert into library_copies (school_id, book_id) select $1, id from library_books where school_id = $1 and title like 'Holiday book %'", [S1]);
+        await client.query(
+          `insert into library_loans (school_id, copy_id, student_id, issued_on, due_on, issued_by)
+           select $1, c.id, k.id, ${TODAY}, ${TODAY} + 5, $2
+             from (select c.id, row_number() over () as n from library_copies c join library_books b on b.id = c.book_id where b.title like 'Holiday book %') c
+             join (select id, row_number() over () as n from students where full_name like 'Holiday reader %') k on k.n = (c.n - 1) % 400 + 1`,
+          [S1, LIBN],
+        );
+        // How often the calendar is asked about a day, counted by the database itself: the same on a slow machine.
+        await client.query("set local track_functions = 'all'");
+        const asked = async () =>
+          Number(one(await client.query<{ n: string }>("select coalesce(sum(calls), 0) as n from pg_stat_xact_user_functions where funcname = 'class_open_on'")).n);
+        const before = await asked();
+        await as(LIBN);
+        const list = await out();
+        await as(null);
+        expect(list).toHaveLength(2000);
+        expect(new Set(list.map((l) => l.due_on))).toEqual(new Set([await dayOf(49)]));
+        // The 44 closed days, then the day the Class opens.
+        expect((await asked()) - before).toBe(45);
+      });
+    });
+
+    it("check 2: in one list with other books, a child who moves from Class 3 to Class 7 in a holiday has their book due when Class 7 opens, their old classmate's when Class 3 opens, and a book of a child of Class 7 when Class 7 opens", async () => {
+      await inTx(async (as) => {
+        await everyDayOpen();
+        await library(as);
+        const moving = await issue("1041", { child: s.stuPriA }, null, await dayOf(5));
+        await as(null);
+        const mate = one(await client.query<{ id: string }>("insert into students (school_id, full_name) values ($1, 'Old classmate') returning id", [S1])).id;
+        await client.query("insert into student_admissions (school_id, student_id, class_level_id, admitted_on) values ($1, $2, $3, '2025-04-01')", [S1, mate, s.lvl3]);
+        await as(LIBN);
+        await issue("1042", { child: mate }, null, await dayOf(5));
+        await issue("1043", { child: s.stuSec }, null, await dayOf(15));
+        await as(null);
+        // Everyone is on holiday to day 20; Class 3 to day 30.
+        await schoolDays("closed", await dayOf(5), await dayOf(20));
+        await classClosed(s.lvl3, await dayOf(21), await dayOf(30));
+        await client.query("update enrollments set valid_to = $2, status = 'section_changed' where student_id = $1 and valid_to is null", [s.stuPriA, await dayOf(14)]);
+        await client.query(
+          `insert into enrollments (school_id, student_id, admission_id, section_id, session_id, valid_from)
+           values ($1, $2, (select id from student_admissions where student_id = $2), $3, $4, $5)`,
+          [S1, s.stuPriA, s.secSec, s.sess1, await dayOf(15)],
+        );
+        expect((await loanNow(moving.loan_id)).due_on).toBe(await dayOf(21));
+        await as(LIBN);
+        const due = new Map((await out()).map((l) => [l.accession_no, l.due_on]));
+        expect(due.get("1041")).toBe(await dayOf(21));
+        expect(due.get("1042")).toBe(await dayOf(31));
+        expect(due.get("1043")).toBe(await dayOf(21));
       });
     });
 
@@ -67901,7 +67967,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect(await can("authenticated", fn), fn).toBe(true);
         expect(await can("anon", fn), fn).toBe(false);
       }
-      for (const fn of ["library_admission_on(uuid, uuid, date)", "library_class_on(uuid, uuid, date)", "library_open_from(uuid, uuid, date)", "library_rule_for(uuid, uuid, uuid, date)", "library_borrower_there(uuid, uuid, uuid, date)", "library_loans_out(uuid, uuid, uuid, uuid)", "library_sheet_rows(jsonb)"]) {
+      for (const fn of ["library_admission_on(uuid, uuid, date)", "library_class_on(uuid, uuid, date)", "library_open_days(uuid, uuid[], date[])", "library_rule_for(uuid, uuid, uuid, date)", "library_borrower_there(uuid, uuid, uuid, date)", "library_loans_out(uuid, uuid, uuid, uuid)", "library_sheet_rows(jsonb)"]) {
         for (const role of ["authenticated", "anon", "service_role"]) expect(await can(role, fn), `${role} ${fn}`).toBe(false);
       }
       for (const table of ["library_books", "library_copies", "library_rules", "library_loans"]) {

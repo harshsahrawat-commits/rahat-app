@@ -47,7 +47,7 @@ same people as the child's fees (2 December 2026).
 the school's days when it sets none, moved on
 to the next day the child's own Class is open, since a Class may have its own
 Saturdays and holidays; for staff, the next day the school is open
-(`library_open_from()`). A child's Class is the one they are in on each day
+(`library_open_days()`). A child's Class is the one they are in on each day
 tried (`library_class_on()`), so a move in a break counts, and a child with no
 Section yet is in the Class they were admitted into; their loan rule follows
 the same Class. For someone with a last day it is never later than
