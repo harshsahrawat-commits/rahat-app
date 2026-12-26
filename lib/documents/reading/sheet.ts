@@ -24,6 +24,8 @@ const two = (n: number) => String(n).padStart(2, "0");
 export function cellWords(value: CellValue | undefined): string {
   if (value === null || value === undefined) return "";
   if (typeof value === "string") return value;
+  // A whole number is written out in full (a 13-digit ISBN); only a fraction carries noise to round off.
+  if (typeof value === "number" && Number.isSafeInteger(value)) return String(value);
   if (typeof value === "number") return Number.isFinite(value) ? String(Number(value.toPrecision(12))) : "";
   if (typeof value === "boolean") return value ? "TRUE" : "FALSE";
   if (value instanceof Date) {
@@ -98,15 +100,30 @@ export async function readExcel(file: Uint8Array): Promise<SheetReading> {
   return { ok: true, sheets, moreSheets: Math.max(0, visible.length - SHEETS_SHOWN) };
 }
 
+/** How many letters a file holds that an earlier program had already lost: a \ufffd written out in UTF-8. */
+function savedAsLost(file: Uint8Array): number {
+  let count = 0;
+  for (let i = file.indexOf(0xef); i !== -1; i = file.indexOf(0xef, i + 1)) if (file[i + 1] === 0xbf && file[i + 2] === 0xbd) count += 1;
+  return count;
+}
+
 /**
  * Each row of a CSV file in turn, as the words of its fields (RFC 4180:
  * commas, double quotes around a field that holds a comma, a quote or a line
  * break, a quote inside doubled). A semicolon-separated file, as Excel writes
- * in some countries, is read too. False when the file is not text. Making a
+ * in some countries, is read too, and so is a file in the Windows character
+ * set rather than UTF-8. False when the file is not text. Making a
  * Rahat sheet from the file (lib/sheets/import.ts) reads it the same way.
  */
 export function eachCsvRow(file: Uint8Array, onRow: (fields: string[]) => void): boolean {
   let text = new TextDecoder("utf-8").decode(file);
+  // Excel's plain "CSV (Comma delimited)" on Windows is not UTF-8 but the Windows character set, where
+  // hardly any accented letter reads as UTF-8. A UTF-8 file with a few damaged letters loses only those:
+  // one that starts with the UTF-8 mark is UTF-8, and a \ufffd saved in the file was lost before it came here.
+  const marked = file[0] === 0xef && file[1] === 0xbb && file[2] === 0xbf;
+  const kept = text.match(/[^\u0000-\u007f\ufeff\ufffd]/g)?.length ?? 0;
+  const damaged = (text.match(/\ufffd/g)?.length ?? 0) - savedAsLost(file);
+  if (!marked && damaged > kept) text = new TextDecoder("windows-1252").decode(file);
   if (text.charCodeAt(0) === 0xfeff) text = text.slice(1);
   if (text.includes("\u0000")) return false;
   const firstLine = text.slice(0, text.search(/\r?\n|$/));
