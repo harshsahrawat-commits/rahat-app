@@ -95,6 +95,10 @@ one for each new PDF, also when CBSE answers with an error page. CBSE posts a fe
 so about 2 credits a day and 40 to 80 a month, well inside the free plan's 1,000 a month; a paid plan
 starts at US$19 a month for 5,000. The key is `FIRECRAWL_API_KEY` (`.env.example`), set in Vercel
 for Production; without it each day's check is recorded as failed with "Rahat has no Firecrawl key."
+The account is shared: on 26 December 2026 other work's web research had used 97% of the last 30 days'
+credits, and Firecrawl had refused CBSE's check every day since the 23rd (#1820). So the clock reads the
+credits left each morning and emails the Rahat team before they run out, and when a check is refused
+(`docs/operations.md`, "The Firecrawl credit warning").
 
 The test-data wipe (`scripts/wipe-school-data.mjs`) empties these tables with the rest, but
 removes files from the `documents` bucket only, so the copies in `board-circulars` stay behind

@@ -22,7 +22,7 @@
 
 import Anthropic, { AnthropicError } from "@anthropic-ai/sdk";
 import { FEEDBACK_REVIEW_EFFORT, FEEDBACK_REVIEW_MODEL } from "@/lib/ai-models";
-import { noteClaudeFailure } from "@/lib/claude-credit";
+import { claudeFetch, noteClaudeFailure } from "@/lib/claude-credit";
 import { readReviewMessage, reviewParams, reviewRefusal, type FeedbackReview, type ReviewResult } from "./review";
 
 /** A custom_id as the Batches API takes it. */
@@ -53,7 +53,7 @@ export async function startReview(
   try {
     // No retries: a create whose reply was lost may already have made the batch, and a second would bill the fortnight twice.
     // The clock sends again on its next turn instead.
-    const client = new Anthropic({ maxRetries: 0 });
+    const client = new Anthropic({ maxRetries: 0, fetch: claudeFetch });
     const created = await client.messages.batches.create({ requests: [{ custom_id: customId, params }] });
     return { ok: true, batchId: created.id };
   } catch (e) {
@@ -95,7 +95,7 @@ export type CollectReviewResult =
 export async function collectReview(batchId: string, customId: string, review: FeedbackReview, stopIfRunning: boolean): Promise<CollectReviewResult> {
   if (!process.env.ANTHROPIC_API_KEY) return { state: "failed", reason: "no_key" };
   try {
-    const client = new Anthropic({ maxRetries: 2 });
+    const client = new Anthropic({ maxRetries: 2, fetch: claudeFetch });
     const batch = await client.messages.batches.retrieve(batchId);
     if (batch.processing_status === "canceling") return { state: "canceling" };
     if (batch.processing_status !== "ended") {

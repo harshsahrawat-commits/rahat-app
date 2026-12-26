@@ -3,8 +3,10 @@ import { POST } from "./route";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { runMemoryClock } from "@/lib/memory/clock";
 import { runCreditWatch } from "@/lib/memory/credit-watch";
-import { noteClaudeFailure, runClaudeCreditWatch, takeClaudeRefusals } from "@/lib/claude-credit";
+import { claudeFetch, noteClaudeFailure, runClaudeCreditWatch, takeClaudeOrganizations, takeClaudeRefusals } from "@/lib/claude-credit";
 import { APIError } from "@anthropic-ai/sdk";
+import { runFirecrawlCreditWatch } from "@/lib/board-circulars/firecrawl-credit";
+import { firecrawlPage } from "@/lib/board-circulars/firecrawl";
 import { memoryCopy } from "@/lib/memory/operations";
 import { runHabitsClock } from "@/lib/habits/clock";
 import { runPatternsClock } from "@/lib/memory/patterns-clock";
@@ -83,6 +85,10 @@ vi.mock("@/lib/requests/clock", async (importOriginal) => {
 vi.mock("@/lib/board-circulars/reader", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/board-circulars/reader")>();
   return { ...actual, runReaderClock: vi.fn() };
+});
+vi.mock("@/lib/board-circulars/firecrawl-credit", async (original) => {
+  const actual = await original<typeof import("@/lib/board-circulars/firecrawl-credit")>();
+  return { ...actual, runFirecrawlCreditWatch: vi.fn() };
 });
 vi.mock("@/lib/claude-credit", async (original) => {
   const actual = await original<typeof import("@/lib/claude-credit")>();
@@ -176,6 +182,7 @@ const BOARD = { outcome: "unchanged" as const, kept: 0, notFetched: 0 };
 /** The reader's counts as the answer gives them; the run's record also keeps which circulars failed by their own fault. */
 const BOARD_READING = { read: 0, failed: 0, waiting: 0, trouble: null };
 const BOARD_READING_KEPT = { ...BOARD_READING, misses: {} as Record<string, "own"> };
+const FIRECRAWL_CREDIT_IDLE = { checked: false, remaining: null, plan: null, periodEnds: null, refused: null, unreadable: null, dayUnread: false, emailed: null, emailFailed: false };
 const CLAUDE_CREDIT_IDLE = { refused: { credit: 0, setup: 0 }, dayUnread: false, emailed: [], emailFailed: [] };
 
 const RECHECK = { failed: false, counts: { schools: 1, raised: 0, withdrawn: 2, lapsed: 0, offered_back: 0 } };
@@ -214,6 +221,8 @@ beforeEach(() => {
   vi.mocked(runMemoryClock).mockReset().mockResolvedValue({ ...COUNTS });
   vi.mocked(runCreditWatch).mockReset().mockResolvedValue({ ...CREDIT_IDLE });
   takeClaudeRefusals();
+  takeClaudeOrganizations();
+  vi.mocked(runFirecrawlCreditWatch).mockReset().mockResolvedValue({ ...FIRECRAWL_CREDIT_IDLE });
   vi.mocked(runClaudeCreditWatch).mockReset().mockImplementation(async (_db, d) => ({ ...CLAUDE_CREDIT_IDLE, refused: d.refused, emailed: d.refused.credit > 0 ? ["credit" as const] : [] }));
   vi.mocked(runHabitsClock).mockReset().mockResolvedValue({ ...HABITS });
   vi.mocked(runPatternsClock).mockReset().mockResolvedValue({ ...PATTERNS });
@@ -273,7 +282,7 @@ describe("POST /api/clock", () => {
 
     expect(res.status).toBe(200);
     expect(res.headers.get("cache-control")).toBe("no-store");
-    expect(await res.json()).toEqual({ ok: true, outcome: "ok", memory: COUNTS, credit: CREDIT_IDLE, habits: HABITS, patterns: PATTERNS, patternTellings: TELLINGS, learned: LEARNED, noteLines: NOTE_LINES_OFF, documents: DOCUMENTS, planners: PLANNERS, rahat: RAHAT, requests: REQUESTS, recheck: RECHECK, leavers: LEAVERS, transfer: TRANSFER, board: BOARD, boardReading: BOARD_READING, feedback: FEEDBACK, fileSort: FILE_SORT, fileCopy: FILE_COPY_OFF, claudeCredit: CLAUDE_CREDIT_IDLE });
+    expect(await res.json()).toEqual({ ok: true, outcome: "ok", memory: COUNTS, credit: CREDIT_IDLE, habits: HABITS, patterns: PATTERNS, patternTellings: TELLINGS, learned: LEARNED, noteLines: NOTE_LINES_OFF, documents: DOCUMENTS, planners: PLANNERS, rahat: RAHAT, requests: REQUESTS, recheck: RECHECK, leavers: LEAVERS, transfer: TRANSFER, board: BOARD, boardReading: BOARD_READING, feedback: FEEDBACK, fileSort: FILE_SORT, fileCopy: FILE_COPY_OFF, claudeCredit: CLAUDE_CREDIT_IDLE, firecrawlCredit: { checked: false, remaining: null, emailed: null } });
     expect(runs.from).toHaveBeenCalledWith("clock_runs");
     expect(runs.insert).toHaveBeenCalledWith({ summary: {} });
     expect(runMemoryClock).toHaveBeenCalledWith(expect.anything(), null);
@@ -284,7 +293,7 @@ describe("POST /api/clock", () => {
     // The Workspace's calls start only before the same moment.
     expect(vi.mocked(runDocumentsClock).mock.calls[0]![1]!.stopBy).toBe(stopBy);
     expect(runs.update).toHaveBeenCalledWith(
-      expect.objectContaining({ outcome: "ok", summary: { memory: COUNTS, credit: CREDIT_IDLE, habits: HABITS, patterns: PATTERNS, patternTellings: TELLINGS, learned: LEARNED, noteLines: NOTE_LINES_OFF, documents: DOCUMENTS, planners: PLANNERS, rahat: RAHAT, requests: REQUESTS, recheck: RECHECK, leavers: LEAVERS, transfer: TRANSFER, board: BOARD, boardReading: BOARD_READING_KEPT, feedback: FEEDBACK, fileSort: FILE_SORT, fileCopy: FILE_COPY_OFF, claudeCredit: CLAUDE_CREDIT_IDLE }, finished_at: expect.any(String) }),
+      expect.objectContaining({ outcome: "ok", summary: { memory: COUNTS, credit: CREDIT_IDLE, habits: HABITS, patterns: PATTERNS, patternTellings: TELLINGS, learned: LEARNED, noteLines: NOTE_LINES_OFF, documents: DOCUMENTS, planners: PLANNERS, rahat: RAHAT, requests: REQUESTS, recheck: RECHECK, leavers: LEAVERS, transfer: TRANSFER, board: BOARD, boardReading: BOARD_READING_KEPT, feedback: FEEDBACK, fileSort: FILE_SORT, fileCopy: FILE_COPY_OFF, claudeCredit: CLAUDE_CREDIT_IDLE, claudeOrganizations: [], firecrawlCredit: FIRECRAWL_CREDIT_IDLE }, finished_at: expect.any(String) }),
     );
     expect(runs.eq).toHaveBeenCalledWith("id", RUN_ID);
     // The run's start is recorded before the work begins.
@@ -333,6 +342,48 @@ describe("POST /api/clock", () => {
     const idle = wireRuns();
     await call(`Bearer ${SECRET}`);
     expect(idle.update).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps which Anthropic account answered in the run's record and hands it to the warning, and leaves it out of the answer", async () => {
+    const runs = wireRuns();
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("{}", { headers: { "anthropic-organization-id": "org-1234" } })));
+    try {
+      vi.mocked(runReaderClock).mockImplementationOnce(async () => (await claudeFetch("https://api.anthropic.com/v1/messages"), { ...BOARD_READING_KEPT }));
+      const res = await call(`Bearer ${SECRET}`);
+      expect(await res.text()).not.toContain("org-1234");
+    } finally {
+      vi.unstubAllGlobals();
+    }
+    expect(vi.mocked(runClaudeCreditWatch).mock.calls[0]![1].organizations).toEqual(["org-1234"]);
+    expect(runs.update).toHaveBeenLastCalledWith(expect.objectContaining({ summary: expect.objectContaining({ claudeOrganizations: ["org-1234"] }) }));
+  });
+
+  it("warns about the credit for checking CBSE's page right after that check, with what refused it, and never while the circulars are switched off", async () => {
+    vi.stubEnv("FIRECRAWL_API_KEY", "fc-test");
+    try {
+      const runs = wireRuns();
+      vi.mocked(runBoardClock).mockImplementationOnce(async () => {
+        await firecrawlPage({ FIRECRAWL_API_KEY: "fc-test" }, async () => new Response(JSON.stringify({ error: "Insufficient credits" }), { status: 402 }))();
+        return { outcome: "failed", kept: 0, notFetched: 0 };
+      });
+      vi.mocked(runFirecrawlCreditWatch).mockResolvedValueOnce({ ...FIRECRAWL_CREDIT_IDLE, checked: true, remaining: 1000, refused: { kind: "ran_out", what: "page", said: "Insufficient credits" }, emailed: "ran_out" });
+      const answer = await (await call(`Bearer ${SECRET}`)).json();
+      expect(vi.mocked(runFirecrawlCreditWatch).mock.calls[0]![1]).toMatchObject({ key: "fc-test", refusal: { kind: "ran_out", what: "page", said: "Insufficient credits" } });
+      // Firecrawl's own words stay in the run's record.
+      expect(answer.firecrawlCredit).toEqual({ checked: true, remaining: 1000, emailed: "ran_out" });
+      expect(runs.update).toHaveBeenLastCalledWith(expect.objectContaining({ summary: expect.objectContaining({ firecrawlCredit: expect.objectContaining({ refused: { kind: "ran_out", what: "page", said: "Insufficient credits" } }) }) }));
+
+      // Saved at once, so a run that dies in a later part neither loses the refusal nor emails it again.
+      expect(runs.update).toHaveBeenNthCalledWith(1, { summary: { credit: CREDIT_IDLE, firecrawlCredit: expect.objectContaining({ emailed: "ran_out" }) } });
+      expect(runs.update.mock.invocationCallOrder[0]).toBeLessThan(vi.mocked(runReaderClock).mock.invocationCallOrder[0]);
+
+      wireRuns();
+      vi.stubEnv("BOARD_CIRCULARS", "");
+      await call(`Bearer ${SECRET}`);
+      expect(vi.mocked(runFirecrawlCreditWatch).mock.calls[1]![1]).toMatchObject({ key: null, refusal: null });
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 
   it("tells the team when Claude refused a call for want of credit in any of the clock's parts, after the last of them, and before the function is stopped", async () => {

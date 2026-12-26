@@ -77,7 +77,7 @@ describe("sending a fortnight's feedback to the model", () => {
     expect(requests).toEqual([{ custom_id: "review-2026-12-12", params: reviewParams(REVIEW) }]);
     expect(requests[0].params.model).toBe(FEEDBACK_REVIEW_MODEL);
     // Never sent again by the client itself: a create whose reply was lost may already have made the batch.
-    expect(clients.at(-1)).toEqual({ maxRetries: 0 });
+    expect(clients.at(-1)).toMatchObject({ maxRetries: 0 });
   });
 
   it("nothing is sent or paid for in a fortnight with no feedback, one too long to read, without a model key, or under a name the model's service would refuse", async () => {
