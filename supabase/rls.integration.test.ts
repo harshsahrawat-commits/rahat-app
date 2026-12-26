@@ -33,6 +33,7 @@ import { REAL_SETUP_KIND_READS } from "../lib/agent/tools/setup-kinds";
 import { addDays, isDayKind, isSaturdays, schoolDayIn, type DatedCalendar } from "../lib/calendar/days";
 import { dueDayProblem, dueDays } from "../lib/homework/due-days";
 import { atLimit, canBeGiven } from "../lib/library/may-give";
+import { notDoneOpen } from "../lib/homework/rules";
 import { NAMED_ROLES, canTakeNameAway, colleaguesToName, nameStillCounts, namesToList, namingDays, offeredDays, type Naming } from "../lib/attendance/naming";
 import { colleaguesToAsk, opensRegister } from "../lib/requests/cover";
 import { holderOf } from "../lib/pay/salaries";
@@ -75074,6 +75075,22 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         await takenAway(IYER, s.secPriB);
         await as(IYER);
         expect([await notDone(s.stuPriA), await notDone(s.stuPriB)], "Mrs Iyer, without 4-B").toEqual([read, read]);
+      });
+    });
+
+    it("check 10: the page offers Not done on the days the database takes it: not the day before homework is due, but on the due day and the day after", async () => {
+      await inTx(async (as) => {
+        const now = await today();
+        const offered: boolean[] = [];
+        for (const due of [addDays(now, 1), now, addDays(now, -1)]) {
+          await as(null);
+          const piece = await older(s.grpPriA, "Write page 12 again", due);
+          await as(TPRI);
+          const answer = await hintFrom(NOT_DONE, [piece, s.stuPriA, true]);
+          expect(answer, due).toBe(notDoneOpen(due, now) ? "no error" : "homework_not_due");
+          offered.push(answer === "no error");
+        }
+        expect(offered).toEqual([false, true, true]);
       });
     });
 

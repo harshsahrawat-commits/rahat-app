@@ -81,6 +81,19 @@ export function uploadPath(schoolId: string, userId: string, fileId: string, typ
   return `${schoolId}/uploads/${userId}/${fileId}.${UPLOAD_TYPES[type]}`;
 }
 
+/**
+ * The folder a file comes up into before Rahat's server has checked it
+ * (arrived-file.ts). What may be kept goes from here to its own address, so a
+ * photo that still says where it was taken never stands at the address of a
+ * kept one. The second copies of files leave this folder out
+ * (lib/file-copy/clock.ts, scripts/copy-files-to-drive-lib.mjs), and the clock
+ * takes out what is left in it after a day.
+ */
+export const ARRIVING = "arriving";
+
+/** Where the file with this address comes up first. */
+export const arrivingPath = (path: string): string => `${ARRIVING}/${path}`;
+
 export type UploadProblem = "none" | "too_many" | "type" | "size" | "empty";
 
 /** What is wrong with the files chosen for one upload, or null. */

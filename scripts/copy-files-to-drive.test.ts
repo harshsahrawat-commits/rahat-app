@@ -7,8 +7,9 @@ import { mkdtemp, mkdir, readFile, readdir, stat, writeFile } from "node:fs/prom
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { ARRIVING as RULES_ARRIVING } from "@/lib/documents/rules";
 import { BUCKETS as CLOCK_BUCKETS } from "@/lib/file-copy/buckets";
-import { BUCKETS, DriveRefusal, checkBucketsVisible, checkFolder, copyToDrive, destinationFor, placeFile, problemReport } from "./copy-files-to-drive-lib.mjs";
+import { ARRIVING, BUCKETS, DriveRefusal, checkBucketsVisible, checkFolder, copyToDrive, destinationFor, placeFile, problemReport } from "./copy-files-to-drive-lib.mjs";
 
 type Client = Parameters<typeof copyToDrive>[0]["supabase"];
 type Stored = Record<string, Record<string, string>>;
@@ -54,6 +55,14 @@ async function drive() {
 describe("Copying files to the owner's hard drive", () => {
   it("keeps the same five buckets as the hourly copy to Amazon", () => {
     expect([...BUCKETS]).toEqual([...CLOCK_BUCKETS]);
+  });
+
+  it("leaves out a photo that has only come up, still with the place in it, as the hourly copy does", async () => {
+    expect(ARRIVING).toBe(RULES_ARRIVING);
+    const folder = await drive();
+    const supabase = fakeStorage({ "workspace-files": { "arriving/s1/uploads/mrs-rao/a.jpg": "with the place", "s1/uploads/mrs-rao/a.jpg": "clean" } });
+    expect(await copyToDrive({ supabase, folder, buckets: ["workspace-files"] })).toMatchObject({ copied: 1 });
+    expect(await readdir(join(folder, "workspace-files"))).toEqual(["s1"]);
   });
 
   it("puts a file the drive lacks at its bucket and path, and a file inside a folder inside a folder", async () => {
