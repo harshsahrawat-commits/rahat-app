@@ -108,7 +108,8 @@ describe("screenNeeds", () => {
     expect(screenNeeds("/marks/tests/[testId]")).toBe("usesMarks");
     expect(screenNeeds("/remarks/children/[studentId]")).toBe("writesRemarks");
     expect(screenNeeds("/notices/new")).toBe("writesNotices");
-    expect(screenNeeds("/notices")).toBe("writesNotices");
+    // The list stays with whoever sent one, also once they may write to nobody (#1682).
+    expect(screenNeeds("/notices")).toBe("opensNotices");
     expect(screenNeeds("/salaries")).toBe("looksAfterSalaries");
     expect(screenNeeds("/salaries/[month]/[staffId]")).toBe("looksAfterSalaries");
     expect(screenNeeds("/transport")).toBe("keepsTransport");
@@ -134,6 +135,7 @@ describe("reachesScreen", () => {
     setsHomework: false,
     writesRemarks: false,
     writesNotices: false,
+    opensNotices: false,
     looksAfterSalaries: false,
     keepsFees: false,
     keepsTransport: false,
@@ -164,6 +166,7 @@ describe("who is offered Pin (audit F-035; Harsh, 5 December 2026: the office re
     setsHomework: false,
     writesRemarks: false,
     writesNotices: true,
+    opensNotices: true,
     looksAfterSalaries: false,
     keepsFees: false,
     keepsTransport: false,

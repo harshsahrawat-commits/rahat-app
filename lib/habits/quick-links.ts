@@ -188,7 +188,10 @@ export type QuickLinkReach = {
   /** Whoever sets a class homework today, its teacher or that day's substitute (groups_i_set_homework()): Homework (docs/homework.md). */
   setsHomework: boolean;
   writesRemarks: boolean;
+  /** Whoever may write a notice to anyone (notice_audiences()): "Write notice". */
   writesNotices: boolean;
+  /** Whoever may write one, sent one in the last year or holds one from a colleague who left: Notices (#1682). */
+  opensNotices: boolean;
   /** Whoever looks after salaries (schools_i_pay()): Salaries, every employee's pay (the owner's 3a, 15 November 2026). */
   looksAfterSalaries: boolean;
   /** Whoever keeps fees, and the admin, at a school using Rahat's fees (schools_i_keep_fees()): Fees, every child's fees by Class and the fee plan (docs/fees.md). */
@@ -216,8 +219,9 @@ export function screenNeeds(screen: string): keyof QuickLinkReach | null {
   if (under("/homework")) return "setsHomework";
   if (under("/remarks")) return "writesRemarks";
   // A notice's own page opens for whoever it reached, writer or not; the
-  // list and "Write a notice" are the Notices place's.
+  // list is the Notices place's, and "Write a notice" its writers' alone.
   if (screen === "/notices/[noticeId]") return null;
+  if (screen === "/notices") return "opensNotices";
   if (under("/notices")) return "writesNotices";
   if (under("/salaries")) return "looksAfterSalaries";
   if (under("/fees")) return "keepsFees";
