@@ -44703,6 +44703,24 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect(await read(addDays(p.to, 1), addDays(p.to, 5))).toHaveLength(0);
         expect(await read(addDays(p.from, -5), addDays(p.from, -1))).toHaveLength(0);
         expect(await hintFrom(HANDED, [S1, p.to, p.from])).toBe("leave_when");
+        // Another school's own handed over class is never among them, and its principal, who approves leave there, reads none of these.
+        await as(null);
+        const away2 = await insId("insert into staff (school_id, role, full_name) values ($1, 'teacher', 'Mrs Iyer') returning id", [S2]);
+        const took2 = await insId("insert into staff (school_id, role, full_name) values ($1, 'teacher', 'Mr Bose') returning id", [S2]);
+        const leave2 = await insId(
+          `insert into staff_absences (school_id, staff_id, starts_on, ends_on, source, reported_by, request_key)
+           values ($1, $2, $3, $4, 'leave', $5, gen_random_uuid()) returning id`,
+          [S2, away2, p.from, p.to, took2],
+        );
+        const theirs = await insId(
+          `insert into leave_plan_changes (school_id, absence_id, leave_staff_id, kind, teaching_group_id, staff_id, from_on, to_on, applied_by, lesson_ids)
+           values ($1, $2, $3, 'group', $4, $5, $6, $7, $8, array[gen_random_uuid()]) returning id`,
+          [S2, leave2, away2, s.grpS2, took2, p.from, p.to, took2],
+        );
+        await as(P2);
+        expect((await client.query("select 1 from staff_i_approve_leave()")).rowCount).toBeGreaterThan(0);
+        await as(VP);
+        expect((await read(p.from, p.to)).map((r) => r.id)).not.toContain(theirs);
         // The colleague who took them, a teacher, the office, a parent and another school's principal see no plan.
         for (const uid of [REL, TSEC, OFF, GPAR, P2]) {
           await as(uid);
