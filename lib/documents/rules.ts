@@ -74,12 +74,27 @@ export function fileAs(file: File, type: string): File {
 
 /**
  * Where a person's upload is stored, as record_upload() expects it:
- * <school>/uploads/<user>/<file>.<ending>. Only files under uploads/ are ever
- * erased, 30 days after nothing refers to them (Harsh, 1 November 2026).
+ * <school>/uploads/<user>/<file>.<ending>. Of the files kept at their own
+ * address, only those under uploads/ are ever erased: 30 days after nothing
+ * refers to them (Harsh, 1 November 2026), and 30 days after they arrived when
+ * they were never recorded (clock.ts).
  */
 export function uploadPath(schoolId: string, userId: string, fileId: string, type: UploadType): string {
   return `${schoolId}/uploads/${userId}/${fileId}.${UPLOAD_TYPES[type]}`;
 }
+
+/**
+ * The folder a file comes up into before Rahat's server has checked it
+ * (arrived-file.ts). What may be kept goes from here to its own address, so a
+ * photo that still says where it was taken never stands at the address of a
+ * kept one. The second copies of files leave this folder out
+ * (lib/file-copy/clock.ts, scripts/copy-files-to-drive-lib.mjs), and the clock
+ * takes out what is left in it after a day.
+ */
+export const ARRIVING = "arriving";
+
+/** Where the file with this address comes up first. */
+export const arrivingPath = (path: string): string => `${ARRIVING}/${path}`;
 
 export type UploadProblem = "none" | "too_many" | "type" | "size" | "empty";
 

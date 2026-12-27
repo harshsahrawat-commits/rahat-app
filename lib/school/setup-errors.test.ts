@@ -12,6 +12,7 @@ const STRUCTURE_MIGRATIONS = [
   "20261001130000_small_rules_before_the_first_school.sql",
   "20261003120000_staff_presets_and_abilities.sql",
   "20261109120000_group_children.sql",
+  "20261226190000_an_ability_for_one_section_ends_with_its_year.sql",
 ];
 // Step 5a's records migration raises many hints for the screens 5b rebuilds;
 // of them, only its re-poured session guard's reaches School set-up.
@@ -97,6 +98,22 @@ const STUDENT_GROUPS_MIGRATION = readFileSync(
   "utf8",
 );
 const STUDENT_GROUP_HINTS = ["responsibility_group_wrong", "student_group_closed", "student_group_gone", "student_group_child_gone", "student_group_not_yours"];
+// The admin account handed on (audit F-039): of the re-poured staff guard's
+// hints, the Staff page can meet the one that keeps a school's last admin
+// account without a last day, and the one that refuses a sign-in handed on a
+// moment before the save (handed_on_sign_in_guard()).
+const ADMIN_HAND_ON_MIGRATION = readFileSync(
+  path.join(__dirname, "../../supabase/migrations", "20261223150000_the_admin_account_handed_on.sql"),
+  "utf8",
+);
+const ADMIN_HAND_ON_HINTS = ["admin_account_stays", "admin_hand_on_moved"];
+
+// Giving the houses points, and taking a mistake back, meets these.
+const HOUSE_POINTS_MIGRATION = readFileSync(path.join(__dirname, "../../supabase/migrations", "20261224020000_house_points.sql"), "utf8");
+const HOUSE_POINTS_HINTS = ["house_points_amount", "house_points_day", "house_points_reason", "house_points_saved", "house_points_gone"];
+// Writing what a club is, and asking the families to choose, meets these.
+const CLUB_CHOICES_MIGRATION = readFileSync(path.join(__dirname, "../../supabase/migrations", "20261223230000_club_choices.sql"), "utf8");
+const CLUB_CHOICES_HINTS = ["club_details_bad", "club_about_missing", "club_round_running", "club_round_clubs", "club_round_day", "club_round_over", "club_round_early", "club_places_bad", "club_round_undrawn", "club_round_drawn"];
 // One operations department for each person: the Departments page meets the
 // first three, the Staff page the fourth.
 const ONE_DEPARTMENT_MIGRATION = readFileSync(
@@ -131,6 +148,9 @@ describe("setupErrorKind", () => {
     for (const hint of MEMBERSHIP_GUARD_HINTS) expect(MEMBERSHIP_GUARD_MIGRATION).toContain(`hint = '${hint}'`);
     for (const hint of LEAVE_APPROVER_HINTS) expect(LEAVE_APPROVER_MIGRATION).toContain(`hint = '${hint}'`);
     for (const hint of STUDENT_GROUP_HINTS) expect(STUDENT_GROUPS_MIGRATION).toContain(`hint = '${hint}'`);
+    for (const hint of ADMIN_HAND_ON_HINTS) expect(ADMIN_HAND_ON_MIGRATION).toContain(`hint = '${hint}'`);
+    for (const hint of HOUSE_POINTS_HINTS) expect(HOUSE_POINTS_MIGRATION).toContain(`hint = '${hint}'`);
+    for (const hint of CLUB_CHOICES_HINTS) expect(CLUB_CHOICES_MIGRATION).toContain(`hint = '${hint}'`);
     for (const hint of ONE_DEPARTMENT_HINTS) expect(ONE_DEPARTMENT_MIGRATION).toContain(`hint = '${hint}'`);
     expect(
       new Set([
@@ -143,6 +163,9 @@ describe("setupErrorKind", () => {
         ...MEMBERSHIP_GUARD_HINTS,
         ...LEAVE_APPROVER_HINTS,
         ...STUDENT_GROUP_HINTS,
+        ...ADMIN_HAND_ON_HINTS,
+        ...HOUSE_POINTS_HINTS,
+        ...CLUB_CHOICES_HINTS,
         ...ONE_DEPARTMENT_HINTS,
       ]),
     ).toEqual(new Set(TRIGGER_HINTS));

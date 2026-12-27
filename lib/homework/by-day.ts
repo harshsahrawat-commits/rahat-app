@@ -25,6 +25,8 @@ export type HomeworkItem = {
   changedAt: string | null;
   /** On one child's page: when he was marked as not having done it. */
   notDoneAt?: string | null;
+  /** Its worksheets and photos, in the teacher's order; `id` is what each is opened by. */
+  files: readonly { id: string; name: string }[];
 };
 
 export type HomeworkDay<T extends HomeworkItem = HomeworkItem> = { day: string; heading: string; items: T[] };

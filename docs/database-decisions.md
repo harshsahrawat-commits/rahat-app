@@ -2,7 +2,7 @@
 purpose: The lasting database decisions that code and finished migrations cite as ADR 0006, 0008, 0011 and 0012
 read_when: Following an ADR number from code or a migration, or changing tenancy, the events ledger, identity reads or document checking
 kind: living
-verified: 2026-12-26 at 4e70fee1
+verified: 2026-12-26 at fd3d3d7
 ---
 
 # Database decisions
@@ -103,7 +103,10 @@ store, and a full event-stream stack, were rejected.
   refers to has its bytes erased 30 days after it arrived, so a file in use
   that is deleted keeps its bytes until about 30 days after the deletion, once
   it has left the Deleted list; its record and fingerprint stay
-  ([documents](documents.md), section 9). The other is the school's year
+  ([documents](documents.md), section 9). One that was never recorded, because
+  the page was closed or the database could not be reached just then, goes 30
+  days after it arrived too, with no record to keep (`20261227130000`; #1950).
+  The other is the school's year
   planner, in the `school-guides` bucket (the owner, 5 December 2026, answer
   C2 (a); audit F-096): a data upload Rahat reads in, whose pages' bytes are
   erased once a day of the calendar is saved from it, or 30 days after it
@@ -272,8 +275,8 @@ keep their original numbers, which migrations cite ("ADR 0011, decision 4").
 
 `service_role` (the role behind the server's secret key) reads no child's
 record. Of the school's data it may read only two columns of `guardians` (`id`,
-`user_id`; `20260920120000`). Supabase's leftover default privileges on older
-tables are #46.
+`user_id`; `20260920120000`). A table grants the three API roles nothing but
+row rights, and a new one starts with none (`20261227090000`, #46).
 
 ## ADR 0012: The self-verifying form reader
 

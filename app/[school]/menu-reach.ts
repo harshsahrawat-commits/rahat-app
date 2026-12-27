@@ -1,10 +1,11 @@
 /**
  * Which of the side menu's places a member of staff has
  * (components/app/SideMenu.tsx): Your Class, Classes, Marks, Homework, Remarks,
- * Notices, Substitution, Timetable, Admissions, Salaries and School set-up appear only to
+ * Notices, Substitution, Timetable, Admissions, Salaries, Fees, Medical room and School set-up appear only to
  * those who use them. Board circulars has no row yet (it is reached from
- * the items and the principal's home), nor has Transport, but their places say
- * who may pin them and whom Rahat's bar may open them for.
+ * the items and the principal's home), nor has Transport, nor Board
+ * registration (it is reached from Students), but their places say who may pin
+ * them and whom Rahat's bar may open them for.
  * The layout draws the menu and the Quick links from it, and Rahat's bar
  * opens only a page the person's own menu would lead to (lib/agent/pages.ts),
  * so the two never disagree.
@@ -41,7 +42,7 @@ export async function readMenuReach(
   // Classes, every Class's live view with its Sections' report cards inside,
   // is the principal's and the admin's (Harsh, 3 November 2026).
   const seesClasses = classesFor(role);
-  const [read, audiences, classTeacher, marking, seeing, setsHomework, teaching, paying, keeping, transporting, arranging, timetabling, boards, school] = await Promise.all([
+  const [read, audiences, classTeacher, marking, seeing, setsHomework, teaching, paying, keeping, transporting, lending, arranging, timetabling, boards, school, nursing] = await Promise.all([
     // Admissions (docs/admissions.md) are set up by the admin and whoever
     // holds "admit children"; remarks need "Write remarks about children".
     codes ? Promise.resolve(null) : supabase.rpc("my_codes", { s: schoolId }),
@@ -86,6 +87,11 @@ export async function readMenuReach(
     // while the school uses it in Rahat: the database's own answer, which the
     // Transport pages ask too (docs/transport.md; the owner, 22 December 2026).
     supabase.rpc("schools_i_keep_transport"),
+    // Library, the school's books and who has them, for whoever keeps the
+    // library and the admin while the school uses Rahat's library: the
+    // database's own answer, schools_i_keep_library(), which the library's
+    // tables and functions keep (docs/library.md; the owner, 22 December 2026).
+    supabase.rpc("schools_i_keep_library"),
     // Cover, who is away and who covers, for whoever arranges cover for some
     // Section of this school today: the Substitution in Charge of some Classes,
     // the principal for any Class without one, or the admin for every Section
@@ -106,6 +112,11 @@ export async function readMenuReach(
     // ...and only when this school's own board is CBSE: boards_i_follow()
     // answers for all the person's schools, and the tick is on by kind in each.
     supabase.from("schools").select("board").eq("id", schoolId).maybeSingle(),
+    // Medical room, each child's visit, for whoever works in the medical room
+    // today: the database's own answer, schools_i_record_health(), which the
+    // page asks too (lib/medical-room/reads.ts). The admin reads it without
+    // working there, so is not asked (Harsh, 22 December 2026).
+    isAdmin ? Promise.resolve(null) : supabase.rpc("schools_i_record_health"),
   ]);
   const held: readonly string[] | null = codes ?? (read && !read.error ? (read.data ?? []) : null);
   const runsAdmissions = isAdmin || Boolean(held?.includes("pupils.admit"));
@@ -122,8 +133,10 @@ export async function readMenuReach(
   const looksAfterSalaries = !paying.error && (paying.data ?? []).includes(schoolId);
   const keepsFees = !keeping.error && (keeping.data ?? []).includes(schoolId);
   const keepsTransport = !transporting.error && (transporting.data ?? []).includes(schoolId);
+  const keepsLibrary = !lending.error && (lending.data ?? []).includes(schoolId);
+  const opensMedicalRoom = isAdmin || Boolean(nursing && !nursing.error && (nursing.data ?? []).includes(schoolId));
   // boards_i_follow() answers for all the person's schools, so this school's own tick and board are asked too.
-  const followsBoard =
-    Boolean(held?.includes("circulars.receive")) && !boards.error && (boards.data ?? []).length > 0 && !school.error && isCbse(school.data?.board);
-  return { isAdmin, runsAdmissions, isClassTeacher, seesClasses, usesMarks, setsHomework, writesRemarks, writesNotices, looksAfterSalaries, keepsFees, keepsTransport, arrangesCover: arranging, entersTimetable: timetabling, followsBoard };
+  const cbse = !school.error && isCbse(school.data?.board);
+  const followsBoard = Boolean(held?.includes("circulars.receive")) && !boards.error && (boards.data ?? []).length > 0 && cbse;
+  return { isAdmin, runsAdmissions, registersBoard: runsAdmissions && cbse, isClassTeacher, seesClasses, usesMarks, setsHomework, writesRemarks, writesNotices, looksAfterSalaries, keepsFees, keepsTransport, keepsLibrary, opensMedicalRoom, arrangesCover: arranging, entersTimetable: timetabling, followsBoard };
 }

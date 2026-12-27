@@ -3,7 +3,7 @@
  * migration 20261101200000_documents_core.sql): what /api/clock runs for
  * documents each hour, as service_role, after memory's and habits'.
  *
- * Two things nobody's visit would do:
+ * Four things nobody's visit would do:
  *   1. A document in the Deleted list for more than 30 days goes for good,
  *      with its versions, shares and comments (documents_purge_deleted()),
  *      except one an issued document came from.
@@ -16,16 +16,24 @@
  *      with documents_uploads_erased(). The file's row stays, with its
  *      fingerprint. An erase that fails is not confirmed, so the next hour
  *      tries it again.
+ *   3. A file that came up and was never kept, because its person left the
+ *      page before Rahat had checked it, is taken out of the store a day
+ *      later (ARRIVING in rules.ts). It has no row anywhere, nobody can open
+ *      it, and a photo there still says where it was taken.
+ *   4. A file that was put in a person's upload folder and never recorded,
+ *      because the page was closed or the database could not be reached, is
+ *      taken out 30 days after it arrived, as an unused one is (#1950). It has
+ *      no row either: documents_unrecorded_uploads() finds it.
  *
  * Each call is capped, so a backlog is caught up over several hours. No call
  * starts after the moment the route gives (stopBy). Counts only, never a
  * name, an id or a path. Nothing here throws: a failed call is counted and
- * logged, and the next hour tries again.
+ * logged, the steps after it still run, and the next hour tries again.
  */
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/database.types";
-import { WORKSPACE_BUCKET } from "./rules";
+import { ARRIVING, WORKSPACE_BUCKET } from "./rules";
 
 type Db = SupabaseClient<Database>;
 
@@ -35,6 +43,8 @@ export const PURGE_PER_CALL = 500;
 export const ERASE_PER_CALL = 200;
 /** Paths in one request to the Storage API, well under its limit of a thousand. */
 export const PATHS_PER_REMOVE = 100;
+/** How long a file that came up may wait to be kept: far longer than its one-time link works. */
+export const ARRIVING_KEPT_MS = 24 * 60 * 60 * 1000;
 
 export type DocumentsClockCounts = {
   /** Documents removed for good from the Deleted list. */
@@ -43,6 +53,8 @@ export type DocumentsClockCounts = {
   erased: number;
   /** Claimed uploads left for the next hour: their erase failed, or there was no time. */
   waiting: number;
+  /** Files with no record, taken out of the store: they came up and were never kept, or were never recorded. */
+  neverKept: number;
   /** Calls made (to the database and the Storage API), and those that failed. */
   calls: number;
   callsFailed: number;
@@ -57,11 +69,24 @@ export type DocumentsClockOptions = {
 export async function runDocumentsClock(db: Db, options: DocumentsClockOptions = {}): Promise<DocumentsClockCounts> {
   const now = options.now ?? Date.now;
   const stopBy = options.stopBy ?? Infinity;
-  const counts: DocumentsClockCounts = { purged: 0, erased: 0, waiting: 0, calls: 0, callsFailed: 0 };
+  const counts: DocumentsClockCounts = { purged: 0, erased: 0, waiting: 0, neverKept: 0, calls: 0, callsFailed: 0 };
   const failed = (what: string, error: { code?: string; message?: string } | unknown) => {
     counts.callsFailed += 1;
     const e = (error ?? {}) as { code?: string; message?: string };
     console.error(`[clock] documents: ${what} failed:`, e.code ?? "", e.message ?? (error instanceof Error ? error.message : "unknown error"));
+  };
+
+  /** Takes files with no record out of the store. There is nothing to confirm: one that stays is found again the next hour. */
+  const takeOut = async (paths: string[]) => {
+    if (paths.length === 0 || now() >= stopBy) return;
+    counts.calls += 1;
+    try {
+      const removed = await db.storage.from(WORKSPACE_BUCKET).remove(paths);
+      if (removed.error) throw removed.error;
+      counts.neverKept += removed.data.length;
+    } catch (e) {
+      failed("taking out files that were never kept", e);
+    }
   };
 
   // 1. The Deleted list, first: a document removed here frees its uploads for step 2.
@@ -75,10 +100,7 @@ export async function runDocumentsClock(db: Db, options: DocumentsClockOptions =
   if (now() >= stopBy) return counts;
   counts.calls += 1;
   const claimed = await db.rpc("documents_claim_unused_uploads", { p_limit: ERASE_PER_CALL });
-  if (claimed.error) {
-    failed("documents_claim_unused_uploads", claimed.error);
-    return counts;
-  }
+  if (claimed.error) failed("documents_claim_unused_uploads", claimed.error);
   const uploads = (claimed.data ?? []).filter((u) => typeof u.file_id === "string" && typeof u.storage_path === "string");
   const gone: string[] = [];
   for (let i = 0; i < uploads.length; i += PATHS_PER_REMOVE) {
@@ -101,6 +123,26 @@ export async function runDocumentsClock(db: Db, options: DocumentsClockOptions =
     else counts.erased = typeof confirmed.data === "number" ? confirmed.data : 0;
   }
   counts.waiting = uploads.length - counts.erased;
+
+  // 3. What came up and was never kept, the oldest first.
+  if (now() >= stopBy) return counts;
+  counts.calls += 1;
+  try {
+    const came = await db.storage
+      .from(WORKSPACE_BUCKET)
+      .listV2({ prefix: `${ARRIVING}/`, limit: PATHS_PER_REMOVE, sortBy: { column: "created_at", order: "asc" } });
+    if (came.error) throw came.error;
+    await takeOut(came.data.objects.filter((o) => Date.parse(o.created_at) < now() - ARRIVING_KEPT_MS).map((o) => o.name));
+  } catch (e) {
+    failed("reading the folder where files come up", e);
+  }
+
+  // 4. What was never recorded.
+  if (now() >= stopBy) return counts;
+  counts.calls += 1;
+  const lost = await db.rpc("documents_unrecorded_uploads", { p_limit: PATHS_PER_REMOVE });
+  if (lost.error) failed("documents_unrecorded_uploads", lost.error);
+  else await takeOut((lost.data ?? []).filter((path) => typeof path === "string"));
   return counts;
 }
 
@@ -110,7 +152,7 @@ export async function runDocumentsClock(db: Db, options: DocumentsClockOptions =
  * hour goes on.
  */
 export function documentsOutcome(counts: DocumentsClockCounts): "ok" | "partial" | "failed" {
-  if (counts.callsFailed > 0) return counts.purged > 0 || counts.erased > 0 ? "partial" : "failed";
+  if (counts.callsFailed > 0) return counts.purged > 0 || counts.erased > 0 || counts.neverKept > 0 ? "partial" : "failed";
   if (counts.calls === 0) return "partial";
   return counts.waiting > 0 ? "partial" : "ok";
 }

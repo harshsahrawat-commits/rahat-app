@@ -2,7 +2,7 @@
 purpose: Salaries as built, group 2's salary flow. Each employee's own payslips, the accounts office's month from a sheet or by ticks, the principal's count, the Rahat bar's answer about one's own pay, who reads and writes each, the ticks "Look after salaries" and "See salaries", the owner's decisions and what is not built
 read_when: Changing pay_batches, payslips or their functions, the ticks pay.manage and pay.see, My pay, the Salaries page, the monthly sheet's upload, "Not received", the principal's salaries tile, or the bar's my_pay
 kind: living
-verified: 2026-12-26 at f8019241
+verified: 2026-12-26 at 7aca33de
 ---
 # Salaries
 
@@ -211,7 +211,17 @@ staff row in this school, never the database's rule alone: that rule lets
 whoever looks after salaries read the whole school's payslips, and "My pay"
 must stay their own (`app/[school]/pay/pay-pages.test.ts` holds both reads
 to it). My pay reads every version a page at a time, so no month is left off
-however many corrections the months had.
+however many corrections the months had. On an admin account handed on to the next person, My pay
+and the paid-month line start with the first month that begins on or after
+the hand-over (`my_own_pay_from()`, migration `20261223150000`): Kavita never
+sees Anita's payslips as hers, and they stay on Salaries as the school's
+records, under Anita's name: Salaries, the month's sheet and its template,
+and a payslip's PDF name the person of that month at her own address
+(`pay_names_in_month()`), though the account's staff record now carries
+Kavita's ([leaving](leaving.md), "When the admin account is handed on"). The
+sheet counts an employee code only from payslips of the same person's
+months (`admin_hand_over_months()`, `holderOf()`), so Anita's code finds
+nobody in Kavita's months and Kavita's template row has none.
 
 **The PDF.** `GET /api/pay/<payslip id>/pdf` prints that version afresh as
 an A4 payslip with headless Chromium (`lib/pay/print.ts`,
@@ -416,9 +426,17 @@ shows that before anything is sent:
   the screen says so and to ask the accounts office in person. `pay_contact()`
   picks only people with a Rahat account on the staff today, the same people
   the address book (`request_people()`) lets a member of staff write to. A
-  request already open with one person stays with them; if that person
-  leaves with nobody in their post, the clock still moves it to the office
-  (#860, for a school without Finance).
+  salary question already with one person stays with them while they look
+  after salaries. Once the admin takes their salary work away, they stop
+  reading and answering it at once, and when they leave the school the same
+  holds; either way the clock moves it on by the order a new one follows:
+  to Finance for its Payslips job while Finance is on and someone in it
+  besides the asker looks after salaries (with its one Payslips holder at
+  work that day), else to the one person Rahat names for pay, else the
+  admin, with Rahat's line ("Rahat moved this to Finance."). Only when
+  nobody at all takes it does a leaver's go to the office, as before
+  (#1561, #860; migration
+  `20261225100000_a_salary_question_moves_when_salary_work_is_taken_away.sql`).
 
 Send works it out again and sends there with `send_request()`, as
 **something to do** (a task, so the accounts office can say "I'll do it" and

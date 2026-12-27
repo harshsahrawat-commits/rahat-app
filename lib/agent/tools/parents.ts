@@ -37,6 +37,7 @@ import { CALENDAR_PATH, SCHOOL_CALENDAR_PATH, childPath, GUIDE_PATH, MEMORY_PATH
 import { todayInIndia } from "@/lib/attendance/register";
 import { addDays, daysBetween } from "@/lib/calendar/days";
 import { childDay, childPlaces, placeOn, type ChildPlace } from "@/lib/calendar/parent";
+import { PTM_WORDS, ptmSlot } from "@/lib/calendar/ptm-times";
 import { closedWhy, KIND_LABEL } from "@/lib/calendar/words";
 import { formatMarks, percentOf } from "@/lib/marks/sheet";
 import { familyMeetings, type FamilyMeeting, type ParentMeetingRow } from "@/lib/my-calendar/family";
@@ -148,7 +149,9 @@ export const REAL_PARENT_READS: ParentReads = {
     return familyNotices(rows, new Map(children.map((c) => [c.id, c.name])), await readClearedNotices(db, rows));
   },
   async places(db, studentId) {
-    return childPlaces(readData(await db.rpc("parent_child_calendar", { stu: studentId })) ?? []);
+    // Each place's roll number and the school's parent-teacher meeting times ride with it (audit F-286).
+    const [calendar, times] = await Promise.all([db.rpc("parent_child_calendar", { stu: studentId }), db.rpc("parent_child_ptm_times", { stu: studentId })]);
+    return childPlaces(readData(calendar) ?? [], readData(times) ?? []);
   },
   async meetings(db, schoolId, children) {
     const rows = (readData(await db.rpc("parent_meetings")) ?? []) as ParentMeetingRow[];
@@ -599,7 +602,7 @@ export function parentTools(
   const calendar: RahatTool<{ from: string; to: string }> = {
     name: "family_calendar",
     does: "read",
-    description: `The school calendar for the parent's children here between two dates, at most ${CALENDAR_SPAN} days apart: holidays and breaks, exam weeks, PTMs and events, with which child each is for, and the days the school is closed for them, with why; and the meetings and classes a member of staff invited the children to on those days (an online class such as an Olympiad class, a meeting with a teacher), with the times, the joining link's service, the room, who set each up, which child it is for, a day cancelled, and a day the family said a child can't come. Sundays are closed and not listed.`,
+    description: `The school calendar for the parent's children here between two dates, at most ${CALENDAR_SPAN} days apart: holidays and breaks, exam weeks, PTMs and events, with which child each is for and, for a PTM where the school gives times by roll number, each child's time, and the days the school is closed for them, with why; and the meetings and classes a member of staff invited the children to on those days (an online class such as an Olympiad class, a meeting with a teacher), with the times, the joining link's service, the room, who set each up, which child it is for, a day cancelled, and a day the family said a child can't come. Sundays are closed and not listed.`,
     input: z.object({ from: DATE, to: DATE }),
     async run({ from, to }) {
       if (to < from) return { output: { notRead: "The second date comes before the first." }, line: "Dates the wrong way round" };
@@ -607,15 +610,17 @@ export function parentTools(
       const kids = await ctx.children();
       const [places, meetings] = await Promise.all([Promise.all(kids.map((k) => reads.places(ctx.db, k.id))), reads.meetings(ctx.db, ctx.schoolId, kids)]);
 
-      const entries = new Map<string, { kind: string; name: string; from: string; to: string; for: string[] }>();
+      const entries = new Map<string, { kind: string; name: string; from: string; to: string; for: string[]; times?: string[] }>();
       kids.forEach((k, i) => {
         for (const place of places[i]) {
           for (const d of place.calendar.days) {
             if (d.endsOn < from || d.startsOn > to || d.endsOn < place.from || d.startsOn > place.to) continue;
-            const known = entries.get(d.id);
-            if (known) {
-              if (!known.for.includes(k.name)) known.for.push(k.name);
-            } else entries.set(d.id, { kind: KIND_LABEL[d.kind], name: d.name, from: d.startsOn, to: d.endsOn, for: [k.name] });
+            const known = entries.get(d.id) ?? { kind: KIND_LABEL[d.kind], name: d.name, from: d.startsOn, to: d.endsOn, for: [] };
+            entries.set(d.id, known);
+            if (known.for.includes(k.name)) continue;
+            known.for.push(k.name);
+            // A PTM's time by the roll number of the child's Section that day, as the family's School calendar shows it.
+            if (d.kind === "ptm" && place.ptm) known.times = [...(known.times ?? []), PTM_WORDS.familyLine(k.name, ptmSlot(place.ptm.rollNo, place.ptm.times))];
           }
         }
       });

@@ -51,8 +51,9 @@ describe("recordAbility", () => {
     setup();
     expect(await recordAbility("sunrise", { ...health, code: "setup.manage" })).toMatchObject({ ok: false, field: "codes" });
     // A feature not built is not an ability (fees.manage became one once payments were built, docs/fees.md part 4,
-    // and transport.manage once the Transport pages were, docs/transport.md part 2).
-    expect(await recordAbility("sunrise", { ...health, code: "library.manage" })).toMatchObject({ ok: false, field: "codes" });
+    // transport.manage once the Transport pages were, docs/transport.md part 2, and library.manage once the Library
+    // page was, docs/library.md part 2).
+    expect(await recordAbility("sunrise", { ...health, code: "documents.capture" })).toMatchObject({ ok: false, field: "codes" });
     expect(await recordAbility("sunrise", { ...health, scope: "classes", classLevelIds: [] })).toMatchObject({ ok: false, field: "classLevel" });
     expect(await recordAbility("sunrise", { ...health, scope: "section", sectionId: null })).toMatchObject({ ok: false, field: "section" });
     expect(await recordAbility("sunrise", { ...health, from: "3/10/2026" })).toMatchObject({ ok: false, field: "from" });
@@ -169,6 +170,13 @@ describe("recordAbility", () => {
     expect(await recordAbility("sunrise", { ...health, scope: "classes", classLevelIds: [CLASS_IV] })).toMatchObject({
       ok: false,
       field: "classLevel",
+    });
+    // The page was open since before "Start 2027-28" (#1741).
+    setup({ "staff_abilities.insert": { error: { code: "23514", hint: "ability_session_over" } } });
+    expect(await recordAbility("sunrise", { ...health, code: "health.see", scope: "section", sectionId: SECTION })).toEqual({
+      ok: false,
+      error: "That Section's year is over. Reload the page and choose one of this year's.",
+      field: "section",
     });
   });
 });

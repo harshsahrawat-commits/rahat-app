@@ -2,7 +2,7 @@
 purpose: Early collection as built. Who may collect a child early at reception, the list of people a school lets collect and who keeps it, the office recording each collection after an ID check, who reads it and who is told
 read_when: Changing the early_collection setting, early_collection_people or early_collections, add_collect_person(), remove_collect_person(), record_early_collection(), early_collection_in_error(), child_collect_rule(), section_children_collected_early() or early_collections_to_tell_me(), or the screens that show a child collected early
 kind: living
-verified: 2026-12-22 at 9991960
+verified: 2026-12-23 at a7c7664
 ---
 # Early collection
 
@@ -66,6 +66,10 @@ list holds at most ten people at once.
   taken off with the rest or refused.
 - Who reads the list: the admin, staff whose reach gives them the child's
   family or his admission (`pupils.family`, `pupils.admit`), and his family.
+- The same list says who may take a small child at the bus stop
+  (`bus_may_collect()`, `docs/transport.md`, "The boarding record"): the
+  marshal of the child's bus reads the names on it while the bus is on its way
+  home, and hands the child to nobody else.
 
 ## Each collection
 

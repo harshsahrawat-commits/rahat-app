@@ -85,6 +85,8 @@ export async function readFeePlan(actor: Pick<StaffActor, "supabase" | "schoolId
       .select("id, name, charged_by, months, due_day, sort_order, created_at")
       .eq("school_id", schoolId)
       .eq("plan_id", plan.id)
+      // The Library's head (docs/library.md, part 3) is Rahat's own: it has no amounts to type and nobody may change it.
+      .neq("charged_by", "library")
       .order("sort_order")
       .order("created_at"),
     supabase.from("fee_concessions").select("id, name, percent, created_at").eq("school_id", schoolId).eq("plan_id", plan.id).order("created_at"),
@@ -126,6 +128,18 @@ export async function readFeePlan(actor: Pick<StaffActor, "supabase" | "schoolId
 // ─── The Fees page by Class, a Section's children, one child ────────────────
 
 /** Every row of a read, page by page until an empty page (a short page proves nothing; lib/register.ts). */
+/**
+ * Each leaving child's last day at the school, by child, for whoever keeps fees (fee_leavers(), audit d55): the
+ * child and the day, never why or who told it. The day the office recorded, else the day the family told; only
+ * days from the current session's first day on. Paged, and a failed read throws.
+ */
+export async function readFeeLeavers(actor: Pick<StaffActor, "supabase" | "schoolId">): Promise<Map<string, string>> {
+  const rows = await everyRow((from, to) =>
+    actor.supabase.rpc("fee_leavers", { s: actor.schoolId }).order("student_id", { ascending: true }).range(from, to),
+  );
+  return new Map(rows.map((r) => [r.student_id, r.last_day]));
+}
+
 export async function everyRow<T>(page: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: unknown }>): Promise<T[]> {
   const rows: T[] = [];
   for (let from = 0; ; from += 1000) {
@@ -444,6 +458,8 @@ export async function readTaxHeads(actor: Pick<StaffActor, "supabase" | "schoolI
         .from("fee_heads")
         .select("id, plan_id, name, counts_for_tax")
         .eq("school_id", schoolId)
+        // The Library's own head never counts (20261224220000), so there is nothing to mark.
+        .neq("charged_by", "library")
         .order("sort_order")
         .order("created_at")
         .order("id")

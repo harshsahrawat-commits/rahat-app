@@ -22,7 +22,7 @@ import ChildRemarks from "../../remarks/ChildRemarks";
 import { readChildRemarks } from "../../remarks/read";
 import HomeworkList from "@/components/homework/HomeworkList";
 import { HOMEWORK_COPY } from "../../homework/copy";
-import { readChildHomework } from "../../homework/read";
+import { readChildHomework, staffHomeworkFile } from "../../homework/read";
 import CertificateRequests from "./CertificateRequests";
 import ChildDocuments from "./ChildDocuments";
 import TeacherToldNote from "../TeacherToldNote";
@@ -49,6 +49,7 @@ import { showsChildConversations } from "@/lib/requests/on-record";
 import { readNames } from "../../messages/names";
 import ChildConversations from "./ChildConversations";
 import Leaving from "./Leaving";
+import { readCertificatesOfThisStay, readLastDayCorrections } from "./last-day-read";
 import { istDayOf } from "@/lib/admissions/status-view";
 import { readLeaving, transferCertificateFormats } from "@/lib/admissions/leaving";
 import { keepsFeesAt } from "@/lib/fees/reads";
@@ -69,12 +70,15 @@ import ChildHealth from "./ChildHealth";
 import { confirmationBox } from "../confirmation";
 import FamilyConfirmation from "./FamilyConfirmation";
 import { checkLabel, confirmationLine, toChecks, toConfirmation } from "@/lib/parent/confirmation";
+import ChildVisits from "./ChildVisits";
+import { readChildVisits } from "@/lib/medical-room/reads";
 import { readAdmissionEntry, stillFresh } from "@/lib/admissions/entered-in-error";
 import { readSchoolFormats } from "@/lib/documents/layouts";
 import { readLeaverOwed } from "@/lib/fees/reads";
 import { leaverOwedDay } from "@/lib/fees/owed";
 import { readCardTerms } from "@/lib/documents/card-records";
 import { transferClockState, udiseWaitingFor, type PackageRow } from "@/lib/leaving/transfer-package";
+import { alreadyDone } from "@/lib/leaving/correct-last-day";
 import { daysOver, familyReadsUntil } from "@/lib/leaving/leaver-days";
 import type { FamilyKeeps } from "@/lib/leaving/send-package";
 import TransferPackage, { type PackageSend } from "./TransferPackage";
@@ -342,6 +346,9 @@ export default async function StudentRecordPage({
       ])
     : [null, null, false, false];
 
+  // His visits to the medical room, for the same readers (medical_visits' read rule, 20261223200000).
+  const visits = sees.health ? await readChildVisits(actor, studentId) : null;
+
   const section = placeNow?.sections?.class_levels
     ? sectionLabel(
         { name: placeNow.sections.class_levels.name, shortName: placeNow.sections.class_levels.short_name },
@@ -464,9 +471,12 @@ export default async function StudentRecordPage({
         over: daysOver(leaving.leftOn, settings.familyLeaverAccessDays, today),
       }
     : null;
+  // The reminder speaks only from the last day on. A mark is read whatever the day is: it stays when the day is
+  // corrected to one still to come, and "Correct" then names it (#1871).
+  const udiseDue = packageDay ? packageDay.last_day <= today : false;
   let udise: "waiting" | { on: string } | null = null;
-  if (packageDay?.recorded && packageDay.last_day <= today) {
-    const waiting = readData(await supabase.rpc("transfer_udise_waiting", { p_school: schoolId })) ?? [];
+  if (packageDay?.recorded) {
+    const waiting = udiseDue ? (readData(await supabase.rpc("transfer_udise_waiting", { p_school: schoolId })) ?? []) : [];
     if (udiseWaitingFor(waiting, studentId, packageDay.last_day)) udise = "waiting";
     else {
       // The mark of this leaving only: releases are kept per admission, and his newest admission is the one that ended.
@@ -532,6 +542,11 @@ export default async function StudentRecordPage({
     documents: r.issue_ids.length,
     byName: r.sent_by_staff_id ? (senderName.get(r.sent_by_staff_id) ?? null) : null,
   }));
+  // "Correct" beside a recorded last day (#1871), for whoever records the leaving; the corrections already made show
+  // to whoever may read the leaving (student_last_days_staff_read answers anyone else none).
+  const mayCorrectLastDay = admitsChild && Boolean(leaving?.leftOn) && !takenBack && !student.archived_at;
+  const certificates = mayCorrectLastDay ? await readCertificatesOfThisStay(supabase, { schoolId, studentId, stayFrom: stayFrom ?? null }) : { characters: [], signings: [] };
+  const lastDayCorrections = leaving?.leftOn && !takenBack ? await readLastDayCorrections(supabase, { schoolId, studentId, leftOn: leaving.leftOn }) : [];
   // Leave: recording is for a child on the roll; the part shows to whoever records or has a leave to read.
   const leaves = childLeaves ?? [];
   const recordsLeave = mayRecordLeave === true && !student.archived_at;
@@ -838,6 +853,7 @@ export default async function StudentRecordPage({
             mayNote={mayNoteHealth}
           />
         ) : null}
+        {visits ? <ChildVisits visits={visits} today={today} /> : null}
 
         {homework.length > 0 ? (
           <section aria-label={HOMEWORK_COPY.child.heading} className="mt-10">
@@ -846,6 +862,7 @@ export default async function StudentRecordPage({
               items={homework}
               today={today}
               none={HOMEWORK_COPY.child.none}
+              fileAt={staffHomeworkFile}
               open={(p) => (p.mayChange ? `/${school}/homework/${p.id}?child=${studentId}` : null)}
               wide
             />
@@ -903,13 +920,15 @@ export default async function StudentRecordPage({
             noticeDays={settings.familyNoticeDays}
             owed={leaverOwed}
             familyDays={settings.familyLeaverAccessDays}
+            corrections={lastDayCorrections}
+            correct={mayCorrectLastDay ? { alreadyDone: alreadyDone({ rows: packageRows, characters: certificates.characters, udise, sends: packageSends, signings: certificates.signings }) } : null}
             tc={mayMakeTc ? { formats: tcFormats, terms: tcTerms.terms, firstTerm: tcTerms.first } : null}
             today={today}
           />
         ) : null}
 
         {packageRows.length > 0 && familyKeeps ? (
-          <TransferPackage school={school} studentId={studentId} first={first} rows={packageRows} clock={clock} udise={udise} idsMissing={idsMissing} sends={packageSends} familyKeeps={familyKeeps} />
+          <TransferPackage school={school} studentId={studentId} first={first} rows={packageRows} clock={clock} udise={udiseDue ? udise : null} idsMissing={idsMissing} sends={packageSends} familyKeeps={familyKeeps} />
         ) : null}
 
         {mayTakeBack ? <EnteredInError school={school} studentId={studentId} first={first} place={section ?? comingSection} /> : null}

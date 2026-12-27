@@ -44,6 +44,10 @@ export const MENU_COPY = {
   fees: "Fees",
   /** The school's buses, routes and the children on them, for whoever keeps transport and the admin (docs/transport.md; the owner, 22 December 2026). */
   transport: "Transport",
+  /** The school's books and who has them, for whoever keeps the library and the admin (docs/library.md; the owner, 22 December 2026). */
+  library: "Library",
+  /** Each child's visit, for the medical room and the admin (Harsh, 22 December 2026). */
+  medicalRoom: "Medical room",
   setUp: "School set-up",
   /** The admin asks Rahat for a change to her school in her own words, beside School set-up (docs/fit-my-school.md; decision card D-0010). button-words-allow: the owner's own name for it, "Fit my school sounds good" (8 December 2026). */
   fit: "Fit my school",
@@ -101,6 +105,8 @@ export type MenuPlace =
   | "salaries"
   | "fees"
   | "transport"
+  | "library"
+  | "medicalRoom"
   | "setUp"
   | "fit"
   | "chats"
@@ -140,6 +146,8 @@ export function currentPlace(pathname: string, school: string): MenuPlace | null
   if (under("salaries")) return "salaries";
   if (under("fees")) return "fees";
   if (under("transport")) return "transport";
+  if (under("library")) return "library";
+  if (under("medical-room")) return "medicalRoom";
   if (under("admin")) return "setUp";
   if (under("fit")) return "fit";
   if (under("chats")) return "chats";
@@ -210,7 +218,8 @@ export function rowClass(current: boolean, collapsed: boolean): string {
  * added with leave on 17 November 2026; and Feedback and ideas' bubble with
  * a heart beats once, added with it on 28 November 2026; and School rules'
  * scroll unrolls a little, added with it on 12 December 2026; and Transport's
- * bus drives on, added with transport on 22 December 2026. Once,
+ * bus drives on, added with transport on 22 December 2026; and Medical room's
+ * stethoscope beats once, added with it the same day. Once,
  * in about a third of a second; the row itself never moves. motion-safe: when
  * the computer asks for less motion, nothing moves.
  */

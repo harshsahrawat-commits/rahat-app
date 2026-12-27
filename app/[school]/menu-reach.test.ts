@@ -25,6 +25,22 @@ describe("Board circulars in the menu", () => {
   });
 });
 
+describe("Board registration, reached from Students (Harsh, 22 December 2026)", () => {
+  const at = (board: string | null, who: { role: string; codes?: readonly string[] }) =>
+    read({ "rpc.notice_audiences": NONE, "schools.select": { data: { board }, error: null } }, who).reach;
+
+  it("is Mrs Iyer's (office; admits children) and the admin's at a CBSE school, and nobody's at another", async () => {
+    expect(await at("CBSE", { role: "office", codes: ["pupils.admit"] })).toMatchObject({ registersBoard: true });
+    expect(await at("CBSE", { role: "admin", codes: [] })).toMatchObject({ registersBoard: true });
+    expect(await at("ICSE", { role: "admin", codes: ["pupils.admit"] })).toMatchObject({ registersBoard: false, runsAdmissions: true });
+    expect(await at(null, { role: "office", codes: ["pupils.admit"] })).toMatchObject({ registersBoard: false });
+  });
+
+  it("is not Mr Verma's (teacher; Class teacher of 9-B)", async () => {
+    expect(await at("CBSE", { role: "teacher", codes: ["pupils.details", "pupils.family"] })).toMatchObject({ registersBoard: false });
+  });
+});
+
 describe("the side menu's places", () => {
   it("gives a Class teacher who keeps marks and writes remarks those places, with the codes they already hold", async () => {
     const { db, reach } = read(
@@ -40,6 +56,7 @@ describe("the side menu's places", () => {
     expect(await reach).toEqual({
       isAdmin: false,
       runsAdmissions: false,
+      registersBoard: false,
       isClassTeacher: true,
       seesClasses: false,
       usesMarks: true,
@@ -49,6 +66,8 @@ describe("the side menu's places", () => {
       looksAfterSalaries: false,
       keepsFees: false,
       keepsTransport: false,
+      keepsLibrary: false,
+      opensMedicalRoom: false,
       arrangesCover: false,
       entersTimetable: false,
       followsBoard: false,
@@ -130,6 +149,15 @@ describe("the side menu's places", () => {
     expect(asked).toContainEqual(["in", "id", ["maths-6-a-elsewhere"]]);
   });
 
+  it("gives Library to whoever keeps the library at this school with Rahat's library on, as the database answers it, and to nobody for another school", async () => {
+    const at = (rpc: { data: string[] | null; error: null }) =>
+      read({ "rpc.notice_audiences": NONE, "rpc.schools_i_keep_library": rpc }, { role: "custom", codes: ["library.manage"] }).reach;
+    expect(await at({ data: ["school-dev"], error: null })).toMatchObject({ keepsLibrary: true });
+    expect(await at({ data: ["school-other"], error: null })).toMatchObject({ keepsLibrary: false });
+    // The tick alone is not the answer: a school that does not use Rahat's library gives nobody the row.
+    expect(await at(NONE)).toMatchObject({ keepsLibrary: false });
+  });
+
   it("gives Fees to whoever keeps fees at this school with Rahat's fees on, as the database answers it, and to nobody for another school", async () => {
     const here = read({ "rpc.notice_audiences": NONE, "rpc.schools_i_keep_fees": { data: ["school-dev"], error: null } }, { role: "custom", codes: ["fees.manage"] });
     expect(await here.reach).toMatchObject({ keepsFees: true });
@@ -148,6 +176,18 @@ describe("the side menu's places", () => {
     // The tick alone is not the answer: a school that does not use transport in Rahat gives nobody the page.
     const moduleOff = read({ "rpc.notice_audiences": NONE, "rpc.schools_i_keep_transport": NONE }, { role: "custom", codes: ["transport.manage"] });
     expect(await moduleOff.reach).toMatchObject({ keepsTransport: false });
+  });
+
+  it("gives Medical room to Ms Joseph, who works in the medical room of this school, and to the admin, who only reads it; not to a nurse of another school or a teacher", async () => {
+    const works = (school: string) => ({ "rpc.notice_audiences": NONE, "rpc.schools_i_record_health": { data: [school], error: null } });
+    expect(await read(works("school-dev"), { role: "custom", codes: ["health.manage"] }).reach).toMatchObject({ opensMedicalRoom: true });
+    expect(await read(works("school-other"), { role: "custom", codes: ["health.manage"] }).reach).toMatchObject({ opensMedicalRoom: false });
+    // Reading a child's health is not working in the medical room: the database's answer decides, not the tick.
+    const teacher = read({ "rpc.notice_audiences": NONE, "rpc.schools_i_record_health": NONE }, { role: "teacher", codes: ["health.see", "health.manage"] });
+    expect(await teacher.reach).toMatchObject({ opensMedicalRoom: false });
+    const failed = read({ "rpc.notice_audiences": NONE, "rpc.schools_i_record_health": FAILED }, { role: "custom", codes: ["health.manage"] });
+    expect(await failed.reach).toMatchObject({ opensMedicalRoom: false });
+    expect(await read({ "rpc.notice_audiences": NONE }, { role: "admin", codes: [] }).reach).toMatchObject({ opensMedicalRoom: true });
   });
 
   it("gives Cover to whoever arranges cover for a Section of this school, and not for a Section of another school of theirs", async () => {
@@ -209,6 +249,7 @@ describe("the side menu's places", () => {
     expect(await reach).toEqual({
       isAdmin: false,
       runsAdmissions: false,
+      registersBoard: false,
       isClassTeacher: true,
       seesClasses: false,
       usesMarks: true,
@@ -218,6 +259,8 @@ describe("the side menu's places", () => {
       looksAfterSalaries: false,
       keepsFees: false,
       keepsTransport: false,
+      keepsLibrary: false,
+      opensMedicalRoom: false,
       arrangesCover: false,
       entersTimetable: false,
       followsBoard: false,

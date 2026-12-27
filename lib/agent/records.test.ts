@@ -31,4 +31,21 @@ describe("a chat's messages read back from the database", () => {
       { author: "person", body: "yes", typed: false },
     ]);
   });
+
+  it("says which conversation a prepared reply's question was about, by the id kept beside it", async () => {
+    const id = "eeeeeeee-0000-4000-8000-000000000001";
+    const db = createMockSupabase({
+      responses: {
+        "rahat_messages.select": {
+          data: [
+            { author: "person", body: "Prepare my reply to this message.", parts: [{ type: "about", requestId: id }], run_id: "run-1" },
+            { author: "person", body: "try again", parts: [{ type: "about", requestId: "not an id" }], run_id: "run-2" },
+          ],
+          error: null,
+        },
+        "rahat_runs.select": { data: [], error: null },
+      },
+    });
+    expect((await supabaseRecords(db as never).history("chat-1")).map((m) => m.about)).toEqual([id, undefined]);
+  });
 });
