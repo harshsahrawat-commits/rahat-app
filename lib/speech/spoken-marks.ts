@@ -1075,6 +1075,8 @@ export function readSpokenMarks(transcript: string, children: SheetChild[], maxM
   // "Harsh twenty and a" | "half": see `LastWhole`. What she says again ("and a" | "and a half") is there already.
   const saysItAgain = /^(?:and|a)$/.test(ws.find((w) => !SOUNDS.has(w)) ?? "");
   const hanging = saysItAgain ? [] : (dictation.lastWhole?.hanging ?? []);
+  // An "um" or a comma before the half is no part of it, and must not come between it and her "a".
+  if (hanging.length > 0) while (SOUNDS.has(ws[0])) ws.shift();
   ws.unshift(...hanging);
   // The words of the children's names, to tell a name from a number when a
   // word is both: Neel sounds like "nil".

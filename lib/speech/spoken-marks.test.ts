@@ -1150,6 +1150,24 @@ describe("the rarer ways a part of a mark is said are read whole or asked about 
     expect(onPage(["Harsh twenty and", "pens down", "Viraj 40"])).toEqual([["harsh 20"], [], ["viraj 40"]]);
   });
 
+  it("takes the mark back when an \"um\" or a comma stands between the \"and a\" she stopped at and the half", () => {
+    for (const first of ["and a", "and um a", "and a um", "and"]) {
+      for (const sound of ["um, ", "uh ", "ok ", ", ", ", um, "]) {
+        for (const part of ["half", "quarter", "three quarters", "fourth"]) {
+          expect([first, sound, part, onPage([`Harsh 5 ${first}`, `${sound}${part}. Viraj 40`])]).toEqual([first, sound, part, [["harsh 5"], ["undo harsh", `harsh ${part} (not_whole)`, "viraj 40"]]]);
+          expect([first, sound, part, onPage([`roll order 5 ${first}`, `${sound}${part}`], ROLL)]).toEqual([first, sound, part, [["roll order", "aadhya 5"], ["undo aadhya", `aadhya ${part} (not_whole)`]]]);
+        }
+      }
+    }
+    // With talk, another child or a correction after the "um", the mark stays or is corrected, as without it. A "so" is no "um".
+    for (const next of ["um, half the class is noisy", ", fourth row sit down", "um, a very good answer", "so half sleeves today", "um"]) {
+      expect([next, onPage(["Harsh 5 and", next]).flat()]).toEqual([next, ["harsh 5"]]);
+    }
+    expect(onPage(["Harsh 5 and a", "um, Viraj 40"])).toEqual([["harsh 5"], ["viraj 40"]]);
+    expect(onPage(["roll order 5 and", "um, 18"], ROLL)).toEqual([["roll order", "aadhya 5"], ["bikash 18"]]);
+    expect(onPage(["Harsh 5 and", "um, no, 6"])).toEqual([["harsh 5"], ["undo harsh", "harsh 6"]]);
+  });
+
   it("never adds the half of \"and half the ten questions are wrong\" to the mark before it", () => {
     for (const talk of ["And half the ten questions are wrong", "And half the next ten questions are wrong", "And half so the ten questions are wrong", "And a half the next ten questions", "And a half a ten rupee note", "And a half the hundred of you", "And a quarter of the ten questions", "And half a ten rupee note", "And half his ten answers are blank"]) {
       for (const mark of ["twenty", "twenty two"]) {
