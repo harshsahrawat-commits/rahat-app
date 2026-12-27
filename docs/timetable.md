@@ -2,7 +2,7 @@
 purpose: The timetable and cover as built (group 2's first flow), with the school's bell times, rooms, each Section's week and its upload from Excel, a teacher's absence, the cover the Substitution in Charge confirms, who reads and writes each, the guards, the three cover settings, a teacher's own week on My calendar, telling people about each cover, the principal's "Substitutions this month", the Rahat bar's timetable tools, the first lesson's register, the owner's decisions and what is still to build
 read_when: Changing timetable_periods, rooms, lessons, staff_absences, substitutions or their functions, the Substitution in Charge, the cover settings, School set-up's timetable or its Excel upload, "Can't come" on the home page or in the Rahat bar, who covers a Section's lesson or arranging cover in the Rahat bar, the Substitution page, a teacher's lessons on My calendar, telling people about a cover, how covers are counted or the principal's "Substitutions this month", or registers_i_cover()
 kind: living
-verified: 2026-12-22 at b50b100
+verified: 2026-12-26 at 1e683542
 ---
 # The timetable and cover
 
@@ -401,20 +401,26 @@ list still read "Arrangement in-charge" (a school that renamed it keeps its
 own name) and in the list a new school starts with; the code
 `arrangement_in_charge`, which the functions below read, stays.
 
-- `sections_i_arrange()` lists the Sections the signed-in person arranges cover
-  for today: those of the Classes their Substitution in Charge covers (every
-  Section when it names no Class); for the principal, those of every Class
-  that no current Substitution in Charge holds; and for the admin, every
-  Section of their school (20261213160000). Who is told about a leaver's
-  lessons (`cover_arrangers_on()`) does not ask this function and leaves the
-  admin out.
+- `sections_i_arrange()` lists the Sections the signed-in person arranges
+  substitutions for today: those of the Classes their Substitution in Charge
+  covers (every Section when it names no Class); for the principal, from her
+  joining day, those of every Class that no current Substitution in Charge who
+  has joined holds, so she arranges a newcomer's Classes until their first day
+  (the admin account holding it counts from the day it is set up); and for the
+  admin, every Section of their school (20261213160000; the joining day,
+  20261225020000, #1580). Who is told about a leaver's lessons
+  (`cover_arrangers_on()`) does not ask this function and leaves the admin out.
 - `sections_i_am_reminded_of()` lists the Sections whose substitutions
   "Waiting for you" reminds the signed-in person of (the days needing a
   substitute, a leaver's lessons nobody has taken over, and the re-check
   cards): the same as `sections_i_arrange()` gives by the job or as the
-  principal, and for the admin only a Section nobody else arranges, as
-  `cover_arrangers_on()` finds them (no Substitution in Charge and no
-  principal with a sign-in). So nobody is reminded twice, as the admin is not
+  principal, and for the admin only a Section nobody else who has joined
+  arranges: nobody `cover_arrangers_on()` names has joined (it still names one
+  who has not, until #1760), and no principal with a sign-in, at the school
+  today and joined, stands in for it, as she does where no Substitution in
+  Charge who has joined holds its Class, with a sign-in or without one. So a
+  principal who has left, or whose first day is ahead, leaves the admin
+  reminded (#1580). So nobody is reminded twice, as the admin is not
   asked to take attendance registers (#1025), and a school its admin runs
   alone still has someone told.
 - `schools_i_arrange()` lists the schools where they arrange cover for any
