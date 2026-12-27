@@ -2,7 +2,7 @@
 purpose: The kinds of staff a CBSE school has, and how each school defines its own kinds of Rahat account and their permissions
 read_when: Changing staff accounts, kinds, designations or permissions
 kind: living
-verified: 2026-12-26 at 6209647d
+verified: 2026-12-27 at 7aca33de
 ---
 # Staff in a CBSE school, and the school's own kinds of account
 
@@ -131,7 +131,7 @@ whatever the admin's kind says.
 | `marks.enter` | Add tests and enter marks for the groups they teach, and publish them | only the group's teachers |
 | `marks.see_published` | See marks once the teacher has published them | by reach |
 | `health.see` | See children's health information | by reach: the Principal, Teacher and Counsellor kinds by default, and the school's admin for every child (`admin_holds()`). Added by migration `20261222040000` (b37, audit F-003): until then those kinds held `health.manage` only to read, and the admin could let a teacher read a Section's health only by giving her the medical room's tick. Who reads full health notes is as Harsh kept it on 16 Dec 2026 (draft card D-0029, awaiting his tap; he chose to keep the code): the teachers who teach a child, his Class teacher, the principal (an in-charge for her Classes), the counsellor, the medical room and the admin; every other member of staff sees only the "In an emergency" box (`child_emergency_card()`, Harsh, 14 Dec 2026). The child's page asks the same question as the database (`seesFullHealth()`, `lib/school/health-readers.ts`), and `supabase/rls.integration.test.ts` compares the two for each kind of person |
-| `health.manage` | See children's health information; records it only in Medical | Rahat's Medical kind, and anyone in Medical today while it is switched on, unless the admin unticks it for that person (D5 of the departments, migration `20261122070000`); by reach. Decided by Harsh on 5 Dec 2026: a child's standing health facts (blood group, an allergy such as Aarav's asthma, a past injury) are entered by the parents and kept up to date by them and the medical room's teacher, nurse or doctor (audit F-002, F-003, F-025); staff may add dated notes, such as the nurse's "inhaler used at 10:40 on 3 December", and the Class teacher sees both (audit F-002); the admin sees a child's health but does not record it (audit F-003). Built (migration `20261221200000`): only the medical room writes it (Rahat's own Medical kind, or a place in Medical carrying its access, `schools_i_record_health()`); anyone else given this tick only reads, and since migration `20261222040000` the see-only `health.see` is the tick to give them. A school's own kind that held this tick before keeps it, and so keeps reading. Since migration `20261222130000` the family records the standing facts too (`family_change_health()`), every change of the family's or the medical room's is kept with who and when, and whoever holds `health.see` or `health.manage` for a child, but the admin, adds dated notes (`add_health_note()`), both on the child's page, in "Health" ("Change" for the medical room, "Add note" for the readers but the admin) |
+| `health.manage` | See children's health information; records it only in Medical | Rahat's Medical kind, and anyone in Medical today while it is switched on, unless the admin unticks it for that person (D5 of the departments, migration `20261122070000`); by reach. Decided by Harsh on 5 Dec 2026: a child's standing health facts (blood group, an allergy such as Aarav's asthma, a past injury) are entered by the parents and kept up to date by them and the medical room's teacher, nurse or doctor (audit F-002, F-003, F-025); staff may add dated notes, such as the nurse's "inhaler used at 10:40 on 3 December", and the Class teacher sees both (audit F-002); the admin sees a child's health but does not record it (audit F-003). Built (migration `20261221200000`): only the medical room writes it (Rahat's own Medical kind, or a place in Medical carrying its access, `schools_i_record_health()`); anyone else given this tick only reads, and since migration `20261222040000` the see-only `health.see` is the tick to give them. A school's own kind that held this tick before keeps it, and so keeps reading. Since migration `20261222130000` the family records the standing facts too (`family_change_health()`), every change of the family's or the medical room's is kept with who and when, and whoever holds `health.see` or `health.manage` for a child, but the admin, adds dated notes (`add_health_note()`), both on the child's page, in "Health" ("Change" for the medical room, "Add note" for the readers but the admin). Since 22 December 2026 the medical room, and the admin to read only, also have "Medical room" in the side menu, each child's visit (`medical_visits`, migrations `20261223200000` and `20261226220000`; [school-architecture.md](school-architecture.md)) |
 | `remarks.write` | Write remarks about children for their parent-teacher meetings | by reach: the children a teacher teaches or looks after, every child for a `school` kind; a subject remark names only a subject the writer teaches the child. The child's Class teacher shares her Section's remarks after the meeting, and only then do parents read them. In the catalogue since 30 October 2026 (migration `20261030130000`); the Principal, Teacher and Counsellor kinds hold it since migration `20261030150000`, which came after an app that knows the tick, so the app deployed before never met a tick it could not save. Written from Remarks in the side menu (for a Class teacher or a teacher with a group), Your Class and a child's page (`app/[school]/remarks`) |
 | `notices.send` | Send notices to parents | by reach: the whole school for a `school` kind, an in-charge's Classes, a Class teacher's Section, the groups a teacher teaches (not the rest of their Sections, #326), the houses, clubs and teams a teacher is in charge of (migration `20261223095000`), each of them only while no child in it is of a Class or a Section this was taken away from the teacher for (a teaching group since migration `20261225130000`, #1570), one child's parents for anyone whose work reaches the child; the Principal, Teacher and Office kinds by default (29 October 2026, migration `20261029180000`), and the school's admin for the whole school since #1051 (below), written on "Write notice". Notices to staff need no tick: they follow the 19 October 2026 lines (`notice_audiences()`), and since D7 of the departments whoever leads all staff can also write to a department, and a department's head to their own (`docs/departments.md`) |
 | `documents.capture`, `tasks.review` | Upload and read forms; the Tasks queue | not in Rahat: the paperwork pipeline is parked (#210). The owner confirmed on 5 December 2026 that the pipeline for a school's onboarding week stays on hold, and that it is separate from the everyday upload that lets any member of staff put an image, a PDF, a Word or an Excel file into Rahat for it to read, which needs no tick ([documents.md](documents.md), "Uploads and reading files"; audit F-095); there is no Tasks queue of documents Rahat could not read until the pilot (audit F-171) |
@@ -163,7 +163,11 @@ every child.
 **Responsibilities bring what they need.** The examination in-charge sees every published
 mark; a head of department or subject coordinator sees the published marks of their
 subject's groups; a Class teacher sees the published marks of their Section's children in
-every subject; Section allotment, for its Classes, brings `pupils.place`.
+every subject; Section allotment, for its Classes, brings `pupils.place`, and, until the first
+day carries out a list of next year for one of them, the published marks of the children
+coming up to it, with each test and its date, and nothing else of theirs: no table's rule
+opens, so neither the marking teacher's private note nor Rahat's lines about the marks nor
+who published a test (`incoming_published_marks_i_see()`, migration `20261227170000`).
 
 **A person's abilities.** The admin can give one person a code beyond their kind, or take one
 away, for the whole school, some Classes or one Section, from a date (`staff_abilities`).
@@ -288,7 +292,11 @@ The database enforces the ticks (migration `20261003180000_access_rule_in_force.
   (`children_closed_to_me_among()` for a teacher's lists, `test_children_closed_to_me()` for one
   test, also for a coordinator, who can't read who is in a group she doesn't teach;
   `app/[school]/marks/read.ts`). Before a delete the sheet says that any mark of theirs goes
-  with the test too. Sharing with parents needs
+  with the test too.
+  Whoever holds Section allotment for a Class reads the published marks of the children
+  coming up to its list of next year, with each test's name and date, through
+  `incoming_published_marks_i_see()` only, never the test's or the mark's row. Sharing with
+  parents needs
   publishing first (`share_needs_publish`), and unpublishing withdraws the share; a parent sees
   shared marks through `parent_child_results(child)`, with the class average and when a
   correction reached them (migration `20261030120000`, which also keeps every Publish,
@@ -404,7 +412,9 @@ left-on date: `my_staffing()`, `my_abilities(code)` and `my_responsibilities()` 
 the others); `sections_in_scope(code)` and `children_in_scope(code)`, the sets the table rules
 ask for; `has_ability(school, code)`; `my_codes`, `codes_for_child`, `codes_for_section`;
 `groups_i_teach()`, `groups_i_mark()`, `tests_i_mark()`, `groups_i_see_published()`,
-`published_tests_i_see_whole()`, `tests_published()`, `schools_i_admin()`. `assessments`
+`published_tests_i_see_whole()`, `tests_published()`, `schools_i_admin()`; for Next year's
+Sections page alone, `incoming_children_i_see_published()` and
+`incoming_published_marks_i_see()`, which no table rule asks. `assessments`
 gained `published_at`/`published_by` and `shared_with_parents_at`/`shared_by`, stamped from
 the signed-in person by `assessments_guard`; `marks_published_guard` keeps a published test's
 marks. The attendance, test and mark guards now run for anyone who holds the ability, not only
@@ -415,6 +425,52 @@ school's own row, its staff list, its lists and the ledger ask `is_school_staff`
 leaver reads only their own staff row; `is_member` itself is unchanged, and no rule asks it
 alone any more. The page that tells them their time there has ended finds the school through
 `my_schools()`. The tenant-isolation suite proves the rule ("the access rule in force (#64)").
+
+**The joining day opens the children (#1580, migration
+`20261225020000_staff_read_children_from_their_joining_day.sql`).** A member of staff the admin
+adds with a joining day still ahead (`staff.joined_on`) reads no child, in any table, until that
+day (Harsh, 22 December 2026, answer (a): every kind of staff). Before it they still sign in and
+see their own details, letters and payslips (`my_staff_ids()` asks only who they are and their
+last day), the school, its staff list, the school calendar and the timetable (`is_school_staff()`
+is unchanged and still opens the school's frame). `my_staffing()` counts a person from their
+joining day, so every kind, tick, responsibility and teaching that reads through it waits too,
+as do `has_role()`, `schools_i_principal()` and `fees_class_teacher_today()`. The rules that
+let any member of staff read every child (`students`, `enrollments`, the patterns Rahat notices
+and their tellings, the emergency box `child_emergency_card()`, a note's lines through
+`child_note_line_note()`, the children in a house, club or team and their captains
+(`student_group_members`, `student_group_posts`, `student_group_children()`), and a move to
+another Section planned for a later day (`section_move_plans`)) ask `staff_has_joined(school)`
+in place of `is_school_staff`, and a working document made for a child (`student_id` set) opens
+to them only from that day (`document_access()`); one about nothing in particular opens as
+before. How many children each house, club or team holds (`student_group_sizes()`,
+`houses_by_section()`) stays open, since a count names no child. The admin account is the one
+exception: it reads every child from the day it is added, because it sets the school up before
+anyone's first day; only a child's fees, bus place and library loans still wait for its joining
+day, because the keepers' checks (`schools_i_keep_fees()`, `schools_i_keep_transport()`,
+`schools_i_keep_library()`) count everyone from it (#1925). The suite proves it ("a member of
+staff added before their joining day (#1580)"), and one of its tests fails when a read rule on a
+table that holds a child asks nothing but `is_school_staff(school_id)`. A rule that adds other
+conditions to it, or a function, is not caught by that test, so a new one that names a child
+asks `staff_has_joined()` itself. The steps where Rahat picks the next person to hand work on to
+(the next holder of a signing place or a notice, the Class teacher told of a pattern, the teacher
+named on an attendance register) count a person from their joining day too (`20261226010000`, #1616).
+So do the steps where work waits on one person, so that nothing waits on someone who can open
+nothing yet: a person is chosen to sign, and signs, only from their joining day
+(`signing_staff_today()`), and a signing of a child's document already waiting on them opens to
+them, or shows in their Waiting list, only from then (`signing_reaches_me()`,
+`signings_waiting_for_me()`, `signings_passed_for_me()`); a Leave approver, or the principal when nobody holds
+it, decides a colleague's leave only from their joining day (`leave_approvers()`,
+`leave_approvers_without()`); and a Substitution in Charge arranges a Class's substitutions only
+from theirs, the principal arranging them until then (`sections_i_arrange()`,
+`sections_i_am_reminded_of()`), and the admin is reminded of a Class's substitutions that nobody
+who has joined arranges. The admin account counts from the day it is set up here too. Who is told
+of a leaver's lessons (`cover_arrangers_on()`) still counts a Substitution in Charge or a
+principal who has not joined, until #1760. A signing's sender whose joining day the school moves
+ahead counts until then like one who has left, in the relieving-letter checks
+(`staff_letter_being_written()`): their letter being signed stops no other letter about that
+person, and completing it is refused if another was issued first. A signing already waiting on
+someone whose joining day the school then moves ahead waits for that day, with nobody told: both
+cases are issue #1980.
 
 **The tidy-up (`20261003230000_access_rule_tidy_up.sql`).** Column grants on `students` (all
 but `date_of_birth`, `father_name` and `mother_name`) and `class_roster` without them; table

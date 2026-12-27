@@ -2,7 +2,7 @@
 purpose: Staff leave as built, group 2's leave flow. The school's leave types and each person's days, applying and approving, the Leave approver, same-day emergency leave, its one paid-or-unpaid decision and the admin's correction of it, a training she chose decided paid or unpaid, coming back early and saying so ahead, who reads and writes each, the school-day count, the Rahat bar's leave tools, the plan for a long leave and applying it, the owner's decisions and what is still to build
 read_when: Changing leave_types, leave_staff_days, staff_leaves, leave_emergencies or their functions (change_leave_last_day() among them), the Leave approver, how a same-day absence becomes leave or is decided paid or unpaid, how leave feeds staff_absences, school_open_on() or lib/calendar/days.ts, days without pay, or any leave screen, the Rahat bar's leave tools the plan for a long leave or applying it (leave_plan_changes, apply_long_leave_plan()), Rahat's kept plan (long_leave_plans), the leave year or the long-leave length (leave_year_rules, set_leave_year(), long_leave_plan_days), whether the holidays inside one leave count (leave_holiday_rules, set_leave_holidays(), leave_day_counts())
 kind: living
-verified: 2026-12-26 at 0ebb44ad
+verified: 2026-12-26 at 44288352
 ---
 # Staff leave
 
@@ -187,12 +187,21 @@ only by `set_leave_staff_days()`.
 The leave year is each school's own choice (Harsh, 5 Dec 2026, audit F-278;
 migration 20261209183000). `leave_year_rules` holds the admin's choices, each
 from a day: the month leave years begin in (1 to 12), or none for the academic
-sessions. A school with no row keeps the old count: the academic session a day
-falls in, or April to March when it falls in none (`leave_session_year_start()`,
-`leave_session_year_end()`). `leave_year_start()` and `leave_year_end()` take
+sessions. A school with no row counts by its academic sessions: a leave year
+runs from a session's first day to the day before the next one's, so a break
+belongs to the year before it; a year no session is dated for yet begins on the
+same day of the year, and only a school with no session at all counts April to
+March (`leave_session_year_start()`, `leave_session_year_end()`; 20261225160000,
+Harsh, 22 December 2026). `leave_year_start()` and `leave_year_end()` take
 the rule in force on a day, and a year never runs past the day the next rule
 begins. Every member of staff reads the rules; only `set_leave_year()` writes
 them, for the admin alone (`leave_not_yours`), recording `leave_year.set`.
+A month still waiting follows a session recorded or re-dated afterwards that
+leaves less than six months between the start of the sessions' own year and the
+waiting day: the change then holds from that year's first day, one short year,
+and the days saved stay with the leave year that holds the day that waited (the
+trigger `leave_year_change_follows_session`). A year that had already begun when
+the change was made is never moved, and renaming a session moves nothing.
 
 - **Before any leave is counted** (no leave, other than withdrawn,
   declined or cancelled, ending on or after the current year's start or the
@@ -264,7 +273,8 @@ for the whole school). Only a Leave approver holds departments, each the
 school's own and each once, and they never change once given, like its
 Classes (hints `responsibility_department_unknown`, `responsibility_moves`).
 `leave_approvers(school, staff, day)` names whoever approves one person's
-leave on a day: every holder then, not herself and not past their last day,
+leave on a day: every holder then, not herself, not past their last day and
+from their joining day (the admin account from the day it is set up, #1580),
 whose Classes include one she works in (the Classes of the teaching groups
 she teaches, and the Section she is Class teacher of), whose departments
 include one she is in that day while it is switched on
@@ -276,10 +286,11 @@ Several holders may reach the same person, and the first to decide settles
 it. Someone reached by none of them (the office, with no approver for the
 Office) reaches the whole-school holders. When nobody holds it for her, the
 principal does (the Principal kind, not an
-in-charge of only some Classes). The principal's own leave, with nobody
+in-charge of only some Classes), from her joining day. The principal's own leave, with nobody
 holding it for her, is approved as she applies; anyone else's, with nobody to
-approve it (a school with no principal on its staff), waits until someone
-holds it.
+approve it (a school with no principal on its staff, or whose principal and
+Leave approvers have not reached their joining day, #1580), waits until
+someone holds it.
 
 `staff_i_approve_leave()`: the staff whose leave the signed-in person approves
 today, in every school they are on the staff of. A leave's readers and the
@@ -708,9 +719,7 @@ principal approves all leave"):
   Below, the people with their own days this leave year (emptying both
   boxes keeps the row, so it no longer counts them). When the database does
   not take the leave year the page sent, the save says so in its own words
-  and not that the person is gone: between two sessions, at a school whose
-  last session still holds that 1 April, nobody's days can be saved until
-  the next session begins (#875).
+  and not that the person is gone.
 - **Words made in the browser:** the page hands its three interactive parts
   the school's words for Class and Section (`terms`), and each makes its own
   copy with `leaveSetupCopy(terms)`, as the other School set-up pages do. The

@@ -73,6 +73,8 @@ const SETTING_PLACES: Record<SettingKey, string> = {
   ptm_times: "the times families come to a parent-teacher meeting by their child's roll number: when the first slot starts, how many roll numbers each slot holds and how many minutes it lasts",
   homework_hand_in: "how finished homework comes back: on paper in class, or on paper or as photos and PDFs a family hands in through Rahat",
   next_year_sections_way: "how the school arranges its children into next year's Sections: each Section kept together, or spread by this year's results so each has a like share of high, middle and low achievers",
+  bus_handover_class: "up to which Class a child gets off the school bus only by being handed to a parent or a named person, Class 5 unless the school chooses 0 to 12",
+  bus_phone: "the phone number a family, a driver or a marshal calls about the school bus, digits only; none until the school gives one",
 };
 
 /**
