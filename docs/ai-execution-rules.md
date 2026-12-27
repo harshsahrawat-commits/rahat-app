@@ -2,7 +2,7 @@
 purpose: When Rahat uses a direct model call or a managed agent, and how tools, memory and communication fit together
 read_when: Designing or changing an AI feature
 kind: living
-verified: 2026-12-07 at 2c93c5b
+verified: 2026-12-27 at fd3d3d75
 ---
 # Choosing how Rahat uses AI
 
@@ -86,9 +86,9 @@ This document does not replace either.
   borderline patterns is to be measured against them, as section 7 of the
   product architecture requires, and has not run; if it is measurably better
   it is used from a later version, never in version 1.
-- **Documents inside Rahat: the core and the helper's tools are built,
-  signing is not** (capability 5, agreed on 21 October 2026; the core built 1
-  to 3 November 2026, the helper's four document tools on 9 November 2026).
+- **Documents inside Rahat are built** (capability 5, agreed on 21 October
+  2026; the core built 1 to 3 November 2026, the helper's four document tools
+  on 9 November 2026, Rahat's own signing 11 to 13 November 2026).
   Each person's Workspace, the school's templates and issuing are described
   in [documents](documents.md), and the tools (find and read a file, make a
   new document, change the one open on screen, and the admin's change to a
@@ -124,7 +124,7 @@ This document does not replace either.
 - **The NextGen School dataset is separate work.** This guide neither
   specifies that dataset nor authorizes a database operation.
 
-The product today makes these model calls, all listed in
+The product today makes these model calls; the first ones are described in
 [what Rahat is, section 13](rahat-product-architecture.md#13-what-exists-today-and-what-this-document-does-not-decide).
 Bounded Claude calls, each checked against a schema and reviewed by the admin
 before anything is used: the permissions Rahat proposes for a school's new
@@ -139,6 +139,13 @@ a photo of it ([reader](../lib/library/photo-reader.ts)). One more is built and
 switched off: which child a teacher meant by a name she spoke that no child on
 her page matches, offered to her for one tap
 ([reader](../lib/speech/meant.ts), [voice](voice.md#6-a-name-rahat-could-not-place)).
+Others are described where they are used: a school's papers and answers read,
+and feedback grouped, for the Rahat team ([adapting](adapting-plan.md)); the
+board's circulars ([circulars](board-circulars.md)); a leaver's files sorted to
+the parts of the work ([leaving](leaving-plan.md)); a kept answer checked before
+it is given again, and a note before a family is told of it
+([requests](communication.md)); and a note repeated in short lines on a child's
+memory page ([memory](memory.md)).
 Two JEV judgements: how
 urgent a notice is, from four yes-or-no questions about its words asked once
 as it is sent, which code turns into its level ([level](../lib/notices/level.ts));

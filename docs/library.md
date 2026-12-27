@@ -2,7 +2,7 @@
 purpose: The Library as built, part by part. The school's books and copies, the school's own loan rules, who has which book until when, who sees it, the owner's decision, and what is not built yet
 read_when: Changing library_books, library_copies, library_rules or library_loans, giving, renewing or taking back a book, the library module, the tick library.manage, or what a last day does to a library book
 kind: living
-verified: 2026-12-26 at 445b2c86
+verified: 2026-12-27 at 445b2c86
 ---
 # The Library
 
@@ -241,7 +241,8 @@ in the title, in the language the book prints it in, and the author. The person
 at the library checks both, may change them, and presses Give; nothing is saved
 before that. Where there is no camera, a photo is chosen instead. When the
 photo can't be read, Rahat says so and the title is typed, and everything else
-works the same. An author already typed stays when the photo shows none.
+works the same. An author typed for the same book stays when the photo shows
+none; another book's author is taken away.
 
 | Piece | What it does |
 |---|---|

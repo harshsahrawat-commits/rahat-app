@@ -30,7 +30,7 @@ export function BookPhoto({ school, title: firstTitle, author: firstAuthor }: { 
   const authorRead = useRef("");
 
   function fill(book: BookWords) {
-    const kept = authorAfterPhoto(author, authorRead.current, book.author);
+    const kept = authorAfterPhoto(author, authorRead.current, book.author, title, book.title);
     authorRead.current = book.author;
     setTitle(book.title);
     setAuthor(kept);

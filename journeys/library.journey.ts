@@ -54,9 +54,21 @@ test("27. A library book from the school's sheet to the child and back: Anita se
     await expect(said).toBeVisible();
     return (await said.innerText()).replace(/^.*, until (.+)\.$/, "$1");
   };
+  await step("Step 3: Anita takes a photo of the book, and is told to type its title when Rahat can't read photos", async () => {
+    await findAarav();
+    await anita.getByRole("region", { name: "Aarav Test" }).getByRole("button", { name: "Photo", exact: true }).click();
+    const box = anita.getByRole("dialog", { name: "Photo of the book" });
+    // The test stack has no camera and no model key, so any picture is chosen, and none can be read.
+    await expect(box).toContainText("choose a photo");
+    await box.getByLabel("Choose photo").setInputFiles({ name: "book.png", mimeType: "image/png", buffer: await anita.screenshot() });
+    await expect(box.getByRole("alert")).toHaveText("Rahat can't read photos at the moment. Type the title.");
+    await box.getByRole("button", { name: "Close" }).click();
+    await expect(box).toBeHidden();
+  });
+
   let dueNow = "";
   let dueOld = "";
-  await step("Step 3: Anita looks Aarav up, gives him one copy today, and writes down one given 60 days ago", async () => {
+  await step("Step 4: Anita looks Aarav up, gives him one copy today, and writes down one given 60 days ago", async () => {
     dueNow = await give(now);
     dueOld = await give(old, inDays(-60));
     expect(dueOld).not.toBe(dueNow);
@@ -65,7 +77,7 @@ test("27. A library book from the school's sheet to the child and back: Anita se
   // Pooja (parent; mother of Aarav in 4-A).
   const pooja = await cast.as("pooja");
   const books = pooja.getByRole("region", { name: "Aarav Test" }).getByRole("listitem");
-  await step("Step 4: Pooja reads on her Home that Aarav borrowed a book, by when to return it and the late fee, and that the older one is late", async () => {
+  await step("Step 5: Pooja reads on her Home that Aarav borrowed a book, by when to return it and the late fee, and that the older one is late", async () => {
     await pooja.goto("/parent");
     // With one child, her Home opens on Aarav's own page.
     await expect(pooja.getByRole("heading", { level: 1, name: "Aarav Test" })).toBeVisible();
@@ -75,7 +87,7 @@ test("27. A library book from the school's sheet to the child and back: Anita se
     await expect(lines.filter({ hasText: "is still out, a week late" })).toContainText(`It was due on ${dueOld}.`);
   });
 
-  await step("Step 5: Anita renews the first book for longer, and Pooja's Home says the new return date", async () => {
+  await step("Step 6: Anita renews the first book for longer, and Pooja's Home says the new return date", async () => {
     await findAarav();
     const loan = anita.getByRole("region", { name: "Aarav Test" }).getByRole("listitem").filter({ hasText: now });
     await loan.getByRole("button", { name: `Renew ${TITLE} for Aarav Test` }).click();
@@ -92,7 +104,7 @@ test("27. A library book from the school's sheet to the child and back: Anita se
     await expect(lines.filter({ hasText: `Return it by ${before}.` })).toHaveCount(0);
   });
 
-  await step("Step 6: Pooja opens Library in her menu and sees both books, and that the older one is late", async () => {
+  await step("Step 7: Pooja opens Library in her menu and sees both books, and that the older one is late", async () => {
     await pooja.getByRole("link", { name: "Library", exact: true }).click();
     await expect(pooja.getByRole("heading", { level: 1, name: "Library" })).toBeVisible();
     await expect(books.filter({ hasText: `Copy ${now}` })).toContainText(`Due ${dueNow}`);
@@ -104,7 +116,7 @@ test("27. A library book from the school's sheet to the child and back: Anita se
 
   // Tarun (teacher; Class teacher of 4-A).
   const tarun = await cast.as("tarun");
-  await step("Step 7: Tarun sees the same two books on Aarav's page, and no money, which is between the family and the library", async () => {
+  await step("Step 8: Tarun sees the same two books on Aarav's page, and no money, which is between the family and the library", async () => {
     await tarun.goto(`${SCHOOL}/students`);
     const find = tarun.getByRole("search").filter({ has: tarun.getByRole("searchbox", { name: "Find child" }) });
     await find.getByRole("searchbox", { name: "Find child" }).fill("Aarav");
@@ -121,7 +133,7 @@ test("27. A library book from the school's sheet to the child and back: Anita se
     await expect(pooja.getByRole("region", { name: "Aarav Test" })).toBeVisible();
     await expect(pooja.getByText("One moment.")).toHaveCount(0);
   };
-  await step("Step 8: Anita takes one back and marks the other lost, and Pooja sees no book out but the lost one's MRP, ₹199, to pay with the school fees", async () => {
+  await step("Step 9: Anita takes one back and marks the other lost, and Pooja sees no book out but the lost one's MRP, ₹199, to pay with the school fees", async () => {
     await anita.goto(`${SCHOOL}/library?find=${now}`);
     await anita.getByRole("region", { name: TITLE }).getByRole("button", { name: `Return ${TITLE} from Aarav Test` }).click();
     await expect(anita.getByRole("status").filter({ hasText: `${TITLE} is back.` })).toBeVisible();
@@ -142,7 +154,7 @@ test("27. A library book from the school's sheet to the child and back: Anita se
     await expect(books.filter({ hasText: TITLE })).toContainText("Pay it with the school fees.");
   });
 
-  await step("Step 9: the lost book turns up, Anita marks it found, and Pooja has nothing to pay for it", async () => {
+  await step("Step 10: the lost book turns up, Anita marks it found, and Pooja has nothing to pay for it", async () => {
     await anita.goto(`${SCHOOL}/library?find=${old}`);
     await anita.getByRole("region", { name: TITLE }).getByRole("button", { name: "Found" }).click();
     await expect(anita.getByRole("status").filter({ hasText: `${TITLE} is back on the shelf. The family no longer pays its MRP, ₹199.` })).toBeVisible();

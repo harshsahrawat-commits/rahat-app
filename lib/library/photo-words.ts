@@ -26,11 +26,15 @@ export const PHOTO_WORDS = {
 } as const;
 
 /**
- * The Author box after a photo was read. An author nobody could read empties
- * only what an earlier photo filled in (another book's author), never what the
- * person at the library typed.
+ * The Author box after a photo was read. When the photo shows no author, the
+ * box is emptied if what stands there belongs to another book: an earlier photo
+ * filled it in, or the photo's title is not the one already in the Title box (a
+ * refused Give opens the page again with the first book in both boxes, and by
+ * then nothing says who filled them). What was typed for this book stays.
  */
-export function authorAfterPhoto(inBox: string, lastRead: string, read: string): string {
+export function authorAfterPhoto(inBox: string, lastRead: string, read: string, titleInBox = "", titleRead = ""): string {
   if (read) return read;
-  return inBox === lastRead ? "" : inBox;
+  const plain = (title: string) => title.trim().replace(/\s+/g, " ").toLowerCase();
+  const another = plain(titleInBox) !== "" && plain(titleInBox) !== plain(titleRead);
+  return inBox === lastRead || another ? "" : inBox;
 }
