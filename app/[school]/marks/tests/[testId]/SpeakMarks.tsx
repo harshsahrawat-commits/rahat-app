@@ -52,6 +52,8 @@ type Line = {
   text: string;
   /** For a question: the children it could be, and the mark to save for the one she chooses. */
   ask?: { studentIds: string[]; mark: string };
+  /** What was heard, for a line that asks or refuses: a later "quarters" can belong to it (`SpokenEntry.asked`). */
+  entry?: SpokenEntry;
   /** For a name no child matched: what was heard, and the children a model thinks she meant. */
   offer?: MarkOffer & { heard: string };
 };
@@ -171,18 +173,18 @@ export default function SpeakMarks({ schoolId, asksAbout, rows, currentRows, max
       for (const e of result.entries) {
         if (e.kind === "mark") {
           if (e.match.kind === "none") {
-            latestAsked.current = add({ tone: "problem", text: S.notOnSheet(e.heard) });
+            latestAsked.current = add({ tone: "problem", text: S.notOnSheet(e.heard), entry: e });
             // A mark the sheet would refuse whoever it was for is not asked about.
             if (!e.problem) askWho(latestAsked.current, e.heard, e.mark);
           } else if (e.problem) {
             // Refused whoever it was for, so not asked about first.
-            latestAsked.current = add({ tone: "problem", text: S.refused(e.match.kind === "one" ? nameOf(e.match.studentId) : e.heard, refusal(e, outOf)) });
+            latestAsked.current = add({ tone: "problem", text: S.refused(e.match.kind === "one" ? nameOf(e.match.studentId) : e.heard, refusal(e, outOf)), entry: e });
           } else if (e.match.kind === "one") {
             latestAsked.current = null;
             saveSpoken(e.match.studentId, e.mark);
             add({ tone: "done", text: S.saved(nameOf(e.match.studentId), markText(e.mark)) });
           } else {
-            latestAsked.current = add({ tone: "ask", text: S.which(e.heard), ask: { studentIds: e.match.studentIds, mark: e.mark } });
+            latestAsked.current = add({ tone: "ask", text: S.which(e.heard), ask: { studentIds: e.match.studentIds, mark: e.mark }, entry: e });
           }
         } else if (e.kind === "undo") {
           if (e.studentId) {
@@ -196,8 +198,8 @@ export default function SpeakMarks({ schoolId, asksAbout, rows, currentRows, max
               add({ tone: "info", text: S.undone(name) });
             }
           } else {
-            // The latest thing heard was a question or a refusal still showing: it goes.
-            const open = linesNow.current.find((l) => l.id === latestAsked.current) ?? linesNow.current.find((l) => l.tone === "ask" || l.tone === "problem");
+            // The question it names goes, or the latest thing heard when that was a question or a refusal still showing.
+            const open = linesNow.current.find((l) => (e.asked ? l.entry === e.asked : l.id === latestAsked.current)) ?? linesNow.current.find((l) => !e.asked && (l.tone === "ask" || l.tone === "problem"));
             if (open) change((ls) => ls.filter((l) => l.id !== open.id));
             add({ tone: "info", text: open ? S.cleared : S.nothingToUndo });
           }
@@ -206,7 +208,7 @@ export default function SpeakMarks({ schoolId, asksAbout, rows, currentRows, max
           latestAsked.current = null;
           add({ tone: "info", text: S.rollOrder });
         } else {
-          latestAsked.current = add({ tone: "problem", text: S.unclear(e.heard) });
+          latestAsked.current = add({ tone: "problem", text: S.unclear(e.heard), entry: e });
         }
       }
       if (result.entries.some((e) => e.kind === "roll order") && !result.voice.dictation.held) {
@@ -236,7 +238,7 @@ export default function SpeakMarks({ schoolId, asksAbout, rows, currentRows, max
 
   function pick(line: Line, studentId: string, mark: string) {
     const latest = latestAsked.current === line.id;
-    voice.current = pickedOnSheet(voice.current, childrenOf(currentRows()), studentId, latest);
+    voice.current = pickedOnSheet(voice.current, childrenOf(currentRows()), studentId, latest, line.entry);
     saveSpoken(studentId, mark);
     change((ls) => ls.filter((l) => l.id !== line.id));
     add({ tone: "done", text: S.saved(nameOf(studentId), markText(mark)) });

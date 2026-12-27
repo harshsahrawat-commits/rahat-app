@@ -166,6 +166,80 @@ describe("Speak marks on the page", () => {
       expect([boxOf("Aarav Sharma").value, boxOf("Aarav Gupta").value]).toEqual(["10", ""]);
     });
 
+    it("takes back the 22 she tapped for, and no other line, when \"quarters\" comes after \"twenty two and three\"", async () => {
+      await say("Harsh sixty", "Aarav twenty two and three");
+      await press("Aarav Sharma, roll 4");
+      expect(boxOf("Aarav Sharma").value).toBe("22");
+      await say("quarters");
+      expect([boxOf("Aarav Sharma").value, boxOf("Aarav Gupta").value]).toEqual(["", ""]);
+      expect(lines()[0]).toBe(`Aarav Sharma: Didn't catch the whole mark in "quarters". Say the name and the mark again.`);
+      expect(lines().filter((l) => l?.startsWith("Harsh Verma"))).toHaveLength(1);
+    });
+
+    it("leaves a mark she tapped for from an older question when \"quarters\" belongs to a newer one", async () => {
+      await say("Aarav ten", "Aarav twenty two and three");
+      await press("Aarav Sharma, roll 4", 1);
+      await say("quarters");
+      expect([boxOf("Aarav Sharma").value, boxOf("Aarav Gupta").value, choices()]).toEqual(["10", "", 0]);
+    });
+
+    it("leaves the mark she tapped for when \"quarters\" belongs to the same mark of another child", async () => {
+      await say("Aarav twenty two", "Harsh twenty two and three");
+      await press("Aarav Sharma, roll 4");
+      await say("quarters");
+      expect([boxOf("Aarav Sharma").value, boxOf("Harsh Verma").value]).toEqual(["22", ""]);
+    });
+
+    it("leaves the mark she tapped for from one question when \"quarters\" belongs to another with the same mark", async () => {
+      await say("Aarav twenty two", "Aarav twenty two and three");
+      // The newest question comes first: the first "twenty two" is the second pair.
+      await press("Aarav Sharma, roll 4", 1);
+      await say("quarters");
+      expect([boxOf("Aarav Sharma").value, boxOf("Aarav Gupta").value, choices()]).toEqual(["22", "", 0]);
+      expect(lines()).not.toContain("Took back Aarav Sharma's mark.");
+    });
+
+    it("takes back the mark she tapped for from the newer of two questions with the same mark, and leaves the older one", async () => {
+      await say("Aarav twenty two", "Aarav twenty two and three");
+      await press("Aarav Sharma, roll 4");
+      await say("quarters");
+      expect([boxOf("Aarav Sharma").value, boxOf("Aarav Gupta").value, choices()]).toEqual(["", "", 2]);
+    });
+
+    it("keeps the line that says another child's mark was not saved when \"quarters\" clears the question before it", async () => {
+      let fail = () => {};
+      saveMark.mockReturnValueOnce(new Promise((resolve) => (fail = () => resolve({ ok: false, error: "Couldn't reach Rahat just now. Try again." }))));
+      await say("Harsh 40", "Aarav twenty two and three");
+      await act(async () => fail());
+      await say("quarters");
+      expect(choices()).toBe(0);
+      expect(lines()).toContain("Harsh Verma's mark wasn't saved. Couldn't reach Rahat just now. Try again.");
+    });
+
+    it("clears the line \"quarters\" belongs to when it says a name is not on the sheet, a mark is too high, or a figure was not placed", async () => {
+      for (const [heard, line] of [
+        ["Swavik twenty two and three", /swavik/],
+        ["Aarav sixty, three", /sixty/],
+        ["Aarav twenty two and three, two", /"three"/],
+      ] as const) {
+        await say(heard);
+        expect([heard, lines().filter((l) => line.test(l!)).length]).toEqual([heard, 1]);
+        await say("quarters");
+        expect([heard, lines().filter((l) => line.test(l!)).length]).toEqual([heard, 0]);
+      }
+    });
+
+    it("clears no other child's line when the question before \"quarters\" has already left the page", async () => {
+      const fails: (() => void)[] = [];
+      saveMark.mockImplementation(() => new Promise((resolve) => fails.push(() => resolve({ ok: false, error: "Couldn't reach Rahat just now. Try again." }))));
+      // Eight lines stay on the page: these push the question off it.
+      await say(...["31", "32", "33", "34", "35", "36"].map((mark) => `Harsh ${mark}`), "Bikash 40", "Aadhya 41", "Aarav twenty two and three");
+      for (const fail of fails) await act(async () => fail());
+      expect(choices()).toBe(0);
+      await say("quarters");
+      expect(lines()).toContain("Bikash Gogoi's mark wasn't saved. Couldn't reach Rahat just now. Try again.");
+    });
+
     it("clears the question, not a line about another child's mark that came in after it", async () => {
       let fail = () => {};
       saveMark.mockReturnValueOnce(new Promise((resolve) => (fail = () => resolve({ ok: false, error: "Couldn't reach Rahat just now. Try again." }))));
