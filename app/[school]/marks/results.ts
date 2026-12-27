@@ -34,8 +34,10 @@ export type ResultTest = {
   name: string;
   conductedOn: string | null;
   maxMarks: number;
-  /** The class average from the database (test_average); null below five marks, or when it wasn't asked for. */
+  /** The class average from the database (test_average); null below five marks, when it is closed to the person, or when it wasn't asked for. */
   average: number | null;
+  /** Five marks or more are in and there is still no average: one to four of them are closed to the person (#1713). */
+  averageClosed?: boolean;
   /** The term the teacher put the test in; a test with none counts in the term its date falls in (testInTerm). */
   termId: string | null;
   /** The subject of the test's group, which the Section's "How it is doing" pages are addressed by. */
@@ -89,14 +91,17 @@ async function allRows<T>(page: (from: number, to: number) => PromiseLike<{ data
   return rows;
 }
 
-async function averages(actor: ResultsReader, testIds: readonly string[]): Promise<Map<string, number | null>> {
-  const answers: (readonly [string, number | null])[] = [];
+type Average = Pick<ResultTest, "average" | "averageClosed">;
+
+async function averages(actor: ResultsReader, testIds: readonly string[]): Promise<Map<string, Average>> {
+  const answers: (readonly [string, Average])[] = [];
   for (const piece of inPieces(testIds, AVERAGES_AT_ONCE)) {
     answers.push(
       ...(await Promise.all(
         piece.map(async (id) => {
           const row = (readData(await actor.supabase.rpc("test_average", { p_test: id })) ?? [])[0];
-          return [id, row?.class_average === null || row?.class_average === undefined ? null : Number(row.class_average)] as const;
+          if (row?.class_average !== null && row?.class_average !== undefined) return [id, { average: Number(row.class_average) }] as const;
+          return [id, { average: null, ...((row?.marks_entered ?? 0) >= 5 ? { averageClosed: true } : {}) }] as const;
         }),
       )),
     );
@@ -215,7 +220,7 @@ export async function readSectionResults(actor: ResultsReader, sectionId: string
     tests.length === 0 || childIds.length === 0 ? Promise.resolve([]) : blanksOf(actor, childIds),
     subjectsOfGroups(actor, [...new Set(tests.map((t) => t.teaching_group_id))]),
     opts.averages === false
-      ? Promise.resolve(new Map<string, number | null>())
+      ? Promise.resolve(new Map<string, Average>())
       : averages(
           actor,
           tests.map((t) => t.id),
@@ -246,7 +251,7 @@ export async function readSectionResults(actor: ResultsReader, sectionId: string
         name: t.name,
         conductedOn: t.conducted_on,
         maxMarks: Number(t.max_marks),
-        average: average.get(t.id) ?? null,
+        ...(average.get(t.id) ?? { average: null }),
         termId: t.term_id,
         subjectId: of?.id ?? null,
       },
@@ -312,7 +317,7 @@ export async function readChildResults(actor: StaffActor, studentId: string): Pr
       name: t.name,
       conductedOn: t.conducted_on,
       maxMarks: Number(t.max_marks),
-      average: average.get(t.id) ?? null,
+      ...(average.get(t.id) ?? { average: null }),
       termId: t.term_id,
       subjectId: subjectOf.get(t.teaching_group_id)?.id ?? null,
       subject: subjectOf.get(t.teaching_group_id)?.name ?? "",

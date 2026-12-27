@@ -92,6 +92,7 @@ export const MARKS_COPY = {
         .join(" · "),
     average: (avg: string, outOf: string) => `Class average: ${avg} out of ${outOf}`,
     averageLater: "The class average shows once 5 marks are in.",
+    averageClosed: "You can't see the class average for this test.",
     noChildren: "No children were in this class on the day of the test.",
     frozen: "Published: the marks can't be changed. To correct one, unpublish the test first.",
     readOnly: "Only the teachers of this class change its marks.",
@@ -178,6 +179,7 @@ export const MARKS_COPY = {
     outOf: (outOf: string) => `out of ${outOf}`,
     average: "Class average",
     averageLater: "After 5 marks",
+    averageClosed: "Not shown",
     absent: "Absent",
     dash: "—",
     // A child of the test with no mark: never a zero (Harsh, 22 December 2026, audit F-268).
