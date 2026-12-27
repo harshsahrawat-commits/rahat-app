@@ -2,15 +2,16 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { fetchChildren, fetchGuide, fetchPending } from "./parent-api";
+import { fetchChildren, fetchConsent, fetchGuide, fetchPending } from "./parent-api";
 import { GUIDE_PATH, homeModel, opensAfterConfirming, type HomeModel } from "./parent-view";
 import { PARENT_COPY } from "./copy";
 import { PAGE_GUTTER } from "@/lib/page-frame";
 import ConfirmationFlow from "./ConfirmationFlow";
+import ConsentPage from "./ConsentPage";
 import FamilyHome from "./FamilyHome";
 
 /**
- * The parent's home — a state machine over two endpoint calls.
+ * The parent's home — a state machine over three endpoint calls.
  *
  * WHICH SCREEN is decided by `homeModel` in parent-view.ts, not here. This
  * component fetches, holds, and renders; it does not choose. That is what makes
@@ -19,9 +20,14 @@ import FamilyHome from "./FamilyHome";
  * a failed read is never an empty family — is proven there.
  *
  * A REFRESH DOES NOT BLANK THE SCREEN. The previous model stays mounted while
- * the two reads run again, because unmounting the confirmation flow between
+ * the three reads run again, because unmounting the confirmation flow between
  * siblings would reset it to stage one and ask a parent who just confirmed one
  * child whether this is really their school.
+ *
+ * THE CONSENT PAGE COMES AFTER THE CHILD IS CONFIRMED and before anything
+ * else of the family's (the owner, 22 December 2026; docs/parents-consent.md):
+ * one page for the children of one school, then the next school's. A page that
+ * changed while it was open is drawn afresh, from its top, saying so.
  *
  * THE WELCOME GUIDE OPENS BY ITSELF ONCE (docs/admissions.md, step 11): when
  * the last question is answered, the children the parent has just said yes to
@@ -35,9 +41,13 @@ export default function ParentHome() {
   // The children confirmed in this visit, until the guide has been checked for them.
   const [justConfirmed, setJustConfirmed] = useState<string[]>([]);
 
-  const refresh = useCallback(async () => {
-    const [pending, children] = await Promise.all([fetchPending(), fetchChildren()]);
-    setModel(homeModel(pending, children, children.staff));
+  // How many times in a row the consent page has changed under the parent.
+  const [changed, setChanged] = useState(0);
+
+  const refresh = useCallback(async (consentChanged = false) => {
+    const [pending, children, consent] = await Promise.all([fetchPending(), fetchChildren(), fetchConsent()]);
+    setModel(homeModel(pending, children, consent, children.staff));
+    setChanged((n) => (consentChanged ? n + 1 : 0));
   }, []);
 
   useEffect(() => {
@@ -115,12 +125,32 @@ export default function ParentHome() {
     );
   }
 
-  if (model.kind === "children") {
-    // The one state that is a PAGE rather than a question, so it uses the
-    // whole screen like every other family page (lib/page-frame.ts).
+  if (model.kind === "consent") {
+    // A page to read, not a one-line question, so it uses the whole screen.
     return (
       <section className={`${PAGE_GUTTER} py-10 sm:py-14`}>
-        <FamilyHome groups={model.groups} total={model.total} />
+        <ConsentPage
+          key={`${model.group.key}#${changed}`}
+          group={model.group}
+          languages={model.languages}
+          changed={changed > 0}
+          onAnswered={async () => {
+            await refresh();
+            // Home is shorter than the page just answered, so without this it opens at its own foot.
+            window.scrollTo(0, 0);
+          }}
+          onWordsChanged={() => refresh(true)}
+        />
+      </section>
+    );
+  }
+
+  if (model.kind === "children") {
+    // A page too, so it uses the whole screen like every other family page
+    // (lib/page-frame.ts).
+    return (
+      <section className={`${PAGE_GUTTER} py-10 sm:py-14`}>
+        <FamilyHome groups={model.groups} total={model.total} closed={model.closed} />
       </section>
     );
   }

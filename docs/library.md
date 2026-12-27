@@ -2,7 +2,7 @@
 purpose: The Library as built, part by part. The school's books and copies, the school's own loan rules, who has which book until when, who sees it, the owner's decision, and what is not built yet
 read_when: Changing library_books, library_copies, library_rules or library_loans, giving, renewing or taking back a book, the library module, the tick library.manage, or what a last day does to a library book
 kind: living
-verified: 2026-12-26 at fd3d3d75
+verified: 2026-12-26 at 4428835
 ---
 # The Library
 
@@ -111,8 +111,12 @@ head, "Library late fee", in the month the book came back, when the session has
 a fee plan and the school uses Fees (never counted on the fee certificate for
 income tax, and Accounts has nothing to mark): the family pays it there with the rest,
 and `library_late_fee_paid()` refuses (`library_fee_in_fees`). At a school
-without Fees, or once that session is no longer the current one (Fees takes
-money only for the current one), the Library marks what is left of it paid. `library_waive_late_fee()` needs a
+without Fees, or once that session is no longer the current one, the Library marks what is left of it paid. Since
+last year's unpaid fees stay in reach after Make current ([fees](fees.md), part 10), Fees takes an earlier session's
+late fee too: Kabir's unpaid ₹50 of 2025-26 shows on his 2025-26 fees page with Record payment, while the Library
+still offers Paid for it. It is never taken twice, since Fees counts only what the Library has not taken
+(`fee_months_of()`) and the Library only what Fees has not (`library_late_fees_of()`), but both desks can ask the
+family for it; which one should take it needs a database change (issue #2050). `library_waive_late_fee()` needs a
 reason and refuses one that is settled, partly paid, or that the family says it
 has paid (`waiting`, until Accounts confirms). `library_child_late_fees()` is
 read by the same people as the child's books. A child who owes a late fee may
@@ -147,9 +151,18 @@ Joshi". Meera, who brought every book back and still owes, may borrow.
 | `library_loans.allowed_by` | Who allowed it; empty when nothing stood against the child, even if `p_allow` was sent. |
 | Library, a child's card | Says before Give that another book needs the librarian's word (`needsAllow()`, compared with the database in the tenant-isolation suite). Allow is a form of its own with nothing to type, so Enter after a scanned number never presses it. |
 
+## Part 6: the Books page
+
+| Piece | What it does |
+|---|---|
+| Books (`app/[school]/library/books/page.tsx`) | Finds a title by its words, its author or a copy's number, 50 at a time. The title opened is corrected there, and so is each copy's number and whether it is for reference. A copy given before it had a number shows so, and takes its number there. |
+| Add book, Add copies | By hand, through `library_add_books()`, which the sheet will use too: a number already in the library stays as it is. When one is refused, everything typed comes back with the reason, as it does when a title or a copy is corrected; only a list of numbers too long for the page's address (3,000 letters) has to be pasted again, and the refusal says so. |
+| One way of writing a title | `libraryWords()` (`lib/library/words-kept.ts`) writes a book's words one way however they came in, so a Hindi title typed with ज़ as one character or as two is one title. |
+| Withdraw, Restore, Lost, Found | `library_mark_copy()`. No book and no copy is ever deleted, so who had it is kept; a copy that is out is taken back on the Library page first. |
+
 ## Not built yet
 
-- Pages for the books and the sheet, and what a family and a Class teacher see.
+- Uploading the library's own sheet, and what a family and a Class teacher see.
 - The photo that fills in a book's title and author.
 - Telling the family of a book given, with its return date and the late fee,
   then when it is late, and once more a week later (the owner, 22 December 2026).

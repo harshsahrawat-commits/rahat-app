@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { PRESET_RESPONSIBILITIES } from "./presets";
 import {
   checkStudentGroup,
+  firstDayInGroup,
   HOUSE_COLOURS,
   IN_CHARGE_CODE,
   isHouseColour,
@@ -105,5 +106,26 @@ describe("a club and a team that share a name", () => {
   it("leave a closed club of the same kind and name out of it: its kind tells nothing apart", () => {
     const closed = { ...club, id: "closed" };
     expect(studentGroupCalled([club, closed], club)).toBe("Football");
+  });
+});
+
+describe("a child who may be put in a house, a club or a team", () => {
+  const stay = (admittedOn: string, leftOn: string | null = null) => ({ studentId: "diya", admittedOn, leftOn });
+  const on = (...own: ReturnType<typeof stay>[]) => firstDayInGroup(own, "2026-12-22");
+
+  it("is one still at the school, up to their last day and that day too, and is in it from today", () => {
+    expect([null, "2026-12-23", "2026-12-22", "2026-12-21"].map((d) => on(stay("2026-04-01", d)))).toEqual(["2026-12-22", "2026-12-22", "2026-12-22", null]);
+  });
+
+  it("is in it from their first day when that is still to come: Meera, admitted from 5 January", () => {
+    expect([on(stay("2027-01-05")), on(stay("2026-12-23")), on(stay("2026-12-22"))]).toEqual(["2027-01-05", "2026-12-23", "2026-12-22"]);
+  });
+
+  it("is one who left and came back, or is to come back, and not one never admitted", () => {
+    expect(on(stay("2025-04-01", "2026-06-30"), stay("2026-10-01"))).toBe("2026-12-22");
+    expect(on(stay("2025-04-01", "2026-06-30"), stay("2027-01-05"))).toBe("2027-01-05");
+    // Still here for a few days, and admitted again from January: in it from today.
+    expect(on(stay("2027-01-05"), stay("2025-04-01", "2026-12-24"))).toBe("2026-12-22");
+    expect(on()).toBeNull();
   });
 });

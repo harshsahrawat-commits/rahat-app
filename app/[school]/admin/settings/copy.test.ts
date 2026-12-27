@@ -50,6 +50,14 @@ function everyString(t: Terms): string[] {
     c.passMark.remove,
     c.passMark.removeWhat(33),
     c.passMark.removed,
+    c.familyContact.heading,
+    c.familyContact.current(null),
+    c.familyContact.current("Mrs Gupta"),
+    c.familyContact.left("Mrs Gupta"),
+    c.familyContact.phoneHint,
+    c.familyContact.emailHint,
+    c.familyContact.note,
+    ...Object.values(c.familyContact.errors),
     ...Object.values(c.errors),
   ];
 }

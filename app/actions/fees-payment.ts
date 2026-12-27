@@ -11,7 +11,7 @@
  * (fees_cancel_payment()), and those months are owed again.
  *
  * Each answers the address of the child's page with what
- * happened, which the page's SaveForm opens as a full page load (#252) (?recorded=<number>, ?cancelled=<number> or ?printed=<number>, with &shown=no when the family could not be shown it, or ?shown_now=<number> after Show family) or ?pay_error=<word>
+ * happened (with ?year=<session> when it was an earlier year's page, #1606), which the page's SaveForm opens as a full page load (#252) (?recorded=<number>, ?cancelled=<number> or ?printed=<number>, with &shown=no when the family could not be shown it, or ?shown_now=<number> after Show family) or ?pay_error=<word>
  * (lib/fees/words.ts, FEES_PAY_ERRORS). The database holds every rule
  * (migration 20261222100000): who may record (schools_i_keep_fees()), a line
  * the child owes, never more than is still owed, one payment for a child at
@@ -30,6 +30,7 @@ import { fileServerPdf, printIssue } from "@/lib/documents/issuing";
 import { readDocumentLook } from "@/lib/documents/look-read";
 import { cancelFrom, paymentFrom } from "@/lib/fees/payment-form";
 import { keepsFeesAt, readCurrentSession } from "@/lib/fees/reads";
+import { readChildEarlierYears } from "@/lib/fees/earlier-years";
 import { printFeeIssue, type FeePrintDeps, type FeePrintOutcome } from "@/lib/fees/receipts";
 import type { FeesPayError } from "@/lib/fees/words";
 import { isUuid } from "@/lib/school/sessions";
@@ -79,21 +80,45 @@ function idFrom(form: FormData, name: string): string | null {
  * SaveForm that sent the save opens it as a full page load (#252). `n` is new
  * on every save, so the page opens again even when nothing else changed.
  */
-function answer(slug: string, student: string | null, outcome: Outcome, done: "recorded" | "cancelled" | "printed" | "shown_now"): string {
+function answer(slug: string, student: string | null, outcome: Outcome, done: "recorded" | "cancelled" | "printed" | "shown_now", year: string | null): string {
   const page = student ? `/${slug}/fees/children/${student}` : `/${slug}/fees`;
   revalidatePath(page);
-  const mark = { n: saveMark() };
-  if (!outcome.ok) return `${page}?${new URLSearchParams({ pay_error: outcome.error, ...mark })}`;
+  // An earlier year's page (#1606) opens on that year again; the page itself checks the year is one of the child's.
+  // A year refused as not the child's would not open, so this year's page opens to say why.
+  const back = student && year && !(!outcome.ok && outcome.error === "year");
+  const mark = { ...(back ? { year } : {}), n: saveMark() };
+  const { n, ...on } = mark;
+  if (!outcome.ok) return `${page}?${new URLSearchParams({ ...on, pay_error: outcome.error, n })}`;
   if (outcome.print === "failed") {
     const error = done === "recorded" ? "not_printed" : done === "cancelled" ? "cancel_not_printed" : "print_failed";
-    return `${page}?${new URLSearchParams({ pay_error: error, ...mark })}`;
+    return `${page}?${new URLSearchParams({ ...on, pay_error: error, n })}`;
   }
-  return `${page}?${new URLSearchParams({ [done]: outcome.number, ...(outcome.print === "not_shown" ? { shown: "no" } : {}), ...mark })}`;
+  return `${page}?${new URLSearchParams({ ...on, [done]: outcome.number, ...(outcome.print === "not_shown" ? { shown: "no" } : {}), n })}`;
 }
 
 export async function recordFeePayment(slug: string, form: FormData): Promise<string> {
   const student = idFrom(form, "student");
-  return answer(slug, student, await record(slug, student, form), "recorded");
+  return answer(slug, student, await record(slug, student, form), "recorded", idFrom(form, "year"));
+}
+
+/**
+ * The session a payment is for: this year, or, from an earlier year's page
+ * (#1606), that year when it is one of the child's earlier years as the
+ * database lists them (fees_child_earlier_sessions()). The database records a
+ * payment for any session with a fee plan; this keeps it to the year the page
+ * showed.
+ */
+async function yearOf(actor: StaffActor, student: string, year: string | null): Promise<{ ok: true; id: string } | { ok: false; error: FeesPayError }> {
+  const session = await readCurrentSession(actor);
+  // No year, or the year the school has made current meanwhile: this year's.
+  if (!year || year === session?.id) return session ? { ok: true, id: session.id } : { ok: false, error: "no_plan" };
+  try {
+    const earlier = await readChildEarlierYears(actor, student);
+    return earlier.some((y) => y.id === year) ? { ok: true, id: year } : { ok: false, error: "year" };
+  } catch (error) {
+    console.error("[fees] reading a child's earlier years failed:", error);
+    return { ok: false, error: "try_again" };
+  }
 }
 
 async function record(slug: string, student: string | null, form: FormData): Promise<Outcome> {
@@ -102,8 +127,8 @@ async function record(slug: string, student: string | null, form: FormData): Pro
   if (!student) return { ok: false, error: "try_again" };
   const typed = paymentFrom(form, todayInIndia());
   if (!typed.ok) return typed;
-  const session = await readCurrentSession(me.actor);
-  if (!session) return { ok: false, error: "no_plan" };
+  const session = await yearOf(me.actor, student, idFrom(form, "year"));
+  if (!session.ok) return session;
   const p = typed.payment;
   const code = makeCheckCode();
   const { data, error } = await me.actor.supabase.rpc("fees_record_payment", {
@@ -131,7 +156,7 @@ async function record(slug: string, student: string | null, form: FormData): Pro
 /** Marks a payment returned by the bank, or cancelled with the reason, and prints the cancellation. */
 export async function cancelFeePayment(slug: string, form: FormData): Promise<string> {
   const student = idFrom(form, "student");
-  return answer(slug, student, await cancel(slug, student, form), "cancelled");
+  return answer(slug, student, await cancel(slug, student, form), "cancelled", idFrom(form, "year"));
 }
 
 async function cancel(slug: string, student: string | null, form: FormData): Promise<Outcome> {
@@ -169,7 +194,7 @@ async function cancel(slug: string, student: string | null, form: FormData): Pro
 /** Prints a receipt or cancellation again, under a new number, ten minutes after its printing failed. */
 export async function printFeeReceiptAgain(slug: string, form: FormData): Promise<string> {
   const student = idFrom(form, "student");
-  return answer(slug, student, await again(slug, student, form), "printed");
+  return answer(slug, student, await again(slug, student, form), "printed", idFrom(form, "year"));
 }
 
 async function again(slug: string, student: string | null, form: FormData): Promise<Outcome> {
@@ -199,7 +224,7 @@ async function again(slug: string, student: string | null, form: FormData): Prom
  */
 export async function showFeeIssueToFamily(slug: string, form: FormData): Promise<string> {
   const student = idFrom(form, "student");
-  return answer(slug, student, await show(slug, student, form), "shown_now");
+  return answer(slug, student, await show(slug, student, form), "shown_now", idFrom(form, "year"));
 }
 
 async function show(slug: string, student: string | null, form: FormData): Promise<Outcome> {

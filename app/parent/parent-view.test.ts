@@ -25,6 +25,8 @@ import {
   type PendingRow,
 } from "./parent-view";
 import { PARENT_COPY } from "./copy";
+import type { Consent, ConsentChild } from "@/lib/parent/consent";
+import { TEST_WORDS_EN } from "@/lib/test-utils/consent-words";
 
 /**
  * The parent surface has no component tests because it cannot: this repo's
@@ -69,6 +71,25 @@ function childRow(over: Partial<ChildRow> = {}): ChildRow {
     ...over,
   };
 }
+
+/** No consent words in force: the state until they are put in (20261225030000). */
+const NOTHING_ASKED: Loaded<Consent> = { ok: true, value: { languages: [], children: [] } };
+const WORDS = { version: 1, language: "en", revision: 1, words: TEST_WORDS_EN };
+function consentChild(over: Partial<ConsentChild> = {}): ConsentChild {
+  return {
+    studentId: "child-1",
+    studentName: "Aarav Sharma",
+    schoolId: SCHOOL_A.schoolId,
+    schoolName: SCHOOL_A.schoolName,
+    people: [{ id: "g-1", name: "Meena Sharma", relation: "mother" }],
+    contact: null,
+    needsAnswer: true,
+    answer: null,
+    ...over,
+  };
+}
+const consentOf = (...children: ConsentChild[]): Loaded<Consent> => ({ ok: true, value: { languages: [WORDS], children } });
+const SAID_NO = { needsAnswer: false, answer: { agreed: false, at: "2027-06-03T05:00:00Z", byName: "Meena Sharma", byRelation: "mother" } };
 
 // ── The rule this whole surface exists to keep ───────────────────────────────
 // A child's DATE OF BIRTH appears at NO stage before the parent confirms
@@ -155,6 +176,7 @@ describe("the home state machine", () => {
     const model = homeModel(
       { ok: true, value: [pendingRow()] },
       { ok: true, value: [childRow({ id: "other" })] },
+      NOTHING_ASKED,
     );
 
     expect(model.kind).toBe("confirm");
@@ -167,6 +189,7 @@ describe("the home state machine", () => {
     const model = homeModel(
       { ok: true, value: [pendingRow({ ...SCHOOL_B }), pendingRow()] },
       noChildren,
+      NOTHING_ASKED,
     );
 
     expect(model.kind).toBe("confirm");
@@ -175,7 +198,7 @@ describe("the home state machine", () => {
   });
 
   it("shows the children once nothing is pending", () => {
-    const model = homeModel(noPending, { ok: true, value: [childRow()] });
+    const model = homeModel(noPending, { ok: true, value: [childRow()] }, NOTHING_ASKED);
 
     expect(model.kind).toBe("children");
     if (model.kind !== "children") throw new Error("unreachable");
@@ -184,22 +207,23 @@ describe("the home state machine", () => {
   });
 
   it("falls to the calm empty state when both lists are empty", () => {
-    expect(homeModel(noPending, noChildren)).toEqual({ kind: "empty" });
+    expect(homeModel(noPending, noChildren, NOTHING_ASKED)).toEqual({ kind: "empty" });
   });
 
   it("sends a member of staff with no family here to their own home (#202)", () => {
-    expect(homeModel(noPending, noChildren, true)).toEqual({ kind: "staff" });
-    expect(gateDecision(homeModel(noPending, noChildren, true))).toEqual({ kind: "staff" });
+    expect(homeModel(noPending, noChildren, NOTHING_ASKED, true)).toEqual({ kind: "staff" });
+    expect(gateDecision(homeModel(noPending, noChildren, NOTHING_ASKED, true))).toEqual({ kind: "staff" });
   });
 
   it("gives a member of staff who is also a parent their own children, or the question first", () => {
-    expect(homeModel(noPending, { ok: true, value: [childRow()] }, true).kind).toBe("children");
+    expect(homeModel(noPending, { ok: true, value: [childRow()] }, NOTHING_ASKED, true).kind).toBe("children");
   });
 
   it("reports the pending endpoint's own words when it fails", () => {
     const model = homeModel(
       { ok: false, error: "Couldn't load right now. Try again in a moment." },
       noChildren,
+      NOTHING_ASKED,
     );
 
     expect(model).toEqual({
@@ -209,16 +233,62 @@ describe("the home state machine", () => {
   });
 
   it("reports the children endpoint's own words when it fails", () => {
-    const model = homeModel(noPending, { ok: false, error: "Sign in again." });
+    const model = homeModel(noPending, { ok: false, error: "Sign in again." }, NOTHING_ASKED);
     expect(model).toEqual({ kind: "failed", message: "Sign in again." });
   });
 
   it("never shows a family when a read failed — a failure is not an empty list", () => {
     // The trap: treating "couldn't load" as "no children" and rendering the
     // empty state, which tells a parent their child is not on the register.
-    const model = homeModel(noPending, { ok: false, error: "Sign in again." });
+    const model = homeModel(noPending, { ok: false, error: "Sign in again." }, NOTHING_ASKED);
     expect(model.kind).not.toBe("empty");
     expect(model.kind).not.toBe("children");
+  });
+});
+
+// ── Whether the school may keep the child's record ───────────────────────────
+// Harsh, 22 December 2026, option A: the first time any parent signs in they
+// see one page and answer it (docs/parents-consent.md).
+describe("the consent page on the parent's home", () => {
+  const noPending: Loaded<PendingRow[]> = { ok: true, value: [] };
+  const aarav: Loaded<ChildRow[]> = { ok: true, value: [childRow()] };
+
+  it("Meena Sharma, mother of Aarav, sees it before Aarav's pages, and no link to them goes round it", () => {
+    const model = homeModel(noPending, aarav, consentOf(consentChild()));
+    expect(model.kind).toBe("consent");
+    if (model.kind !== "consent") throw new Error("unreachable");
+    expect(model.group.children.map((c) => c.studentName)).toEqual(["Aarav Sharma"]);
+    expect(gateDecision(model)).toEqual({ kind: "home" });
+  });
+
+  it("she first says that Aarav is her child", () => {
+    expect(homeModel({ ok: true, value: [pendingRow({ ...SCHOOL_B })] }, aarav, consentOf(consentChild())).kind).toBe("confirm");
+  });
+
+  it("once she has agreed she goes to Aarav, with nothing closed", () => {
+    const model = homeModel(noPending, aarav, consentOf(consentChild({ needsAnswer: false, answer: { ...SAID_NO.answer, agreed: true } })));
+    expect(model).toMatchObject({ kind: "children", total: 1, closed: null });
+    expect(gateDecision(model).kind).toBe("family");
+  });
+
+  it("a read of it that fails is never taken for 'answered'", () => {
+    const model = homeModel(noPending, aarav, { ok: false, error: "Couldn't load right now." });
+    expect(model).toEqual({ kind: "failed", message: "Couldn't load right now." });
+  });
+
+  it("after a Don't agree that closed Aarav's pages her home still names him, with the way back, and there is no family page to open", () => {
+    const model = homeModel(noPending, { ok: true, value: [] }, consentOf(consentChild(SAID_NO)));
+    if (model.kind !== "children") throw new Error(model.kind);
+    expect(model.total).toBe(0);
+    expect(model.closed?.children.map((c) => c.studentName)).toEqual(["Aarav Sharma"]);
+    expect(gateDecision(model)).toEqual({ kind: "home" });
+  });
+
+  it("a brother whose pages are open stays open beside him, and a no that closes nothing names nobody as closed", () => {
+    const model = homeModel(noPending, { ok: true, value: [childRow({ id: "child-2", fullName: "Vihaan Sharma" })] }, consentOf(consentChild(SAID_NO)));
+    expect(model).toMatchObject({ kind: "children", total: 1, closed: { children: [{ studentId: "child-1" }] } });
+    expect(gateDecision(model)).toMatchObject({ kind: "family", total: 1 });
+    expect(homeModel(noPending, aarav, consentOf(consentChild(SAID_NO)))).toMatchObject({ closed: null });
   });
 });
 
@@ -231,7 +301,7 @@ describe("the family gate", () => {
   const noChildren: Loaded<ChildRow[]> = { ok: true, value: [] };
 
   it("opens for a family the parent has confirmed, and hands the list on", () => {
-    const decision = gateDecision(homeModel(noPending, { ok: true, value: [childRow()] }));
+    const decision = gateDecision(homeModel(noPending, { ok: true, value: [childRow()] }, NOTHING_ASKED));
 
     expect(decision.kind).toBe("family");
     if (decision.kind !== "family") throw new Error("unreachable");
@@ -246,6 +316,7 @@ describe("the family gate", () => {
       homeModel(
         { ok: true, value: [pendingRow({ ...SCHOOL_B, studentId: "child-2" })] },
         { ok: true, value: [childRow()] },
+        NOTHING_ASKED,
       ),
     );
 
@@ -253,14 +324,14 @@ describe("the family gate", () => {
   });
 
   it("sends a sign-in with no children back to the home", () => {
-    expect(gateDecision(homeModel(noPending, noChildren))).toEqual({ kind: "home" });
+    expect(gateDecision(homeModel(noPending, noChildren, NOTHING_ASKED))).toEqual({ kind: "home" });
   });
 
   it("stays put on a failed read and says so in the endpoint's words", () => {
     // Going home would only fail there instead, one screen further from where
     // the parent was trying to get to.
     const decision = gateDecision(
-      homeModel(noPending, { ok: false, error: "Sign in again." }),
+      homeModel(noPending, { ok: false, error: "Sign in again." }, NOTHING_ASKED),
     );
     expect(decision).toEqual({ kind: "failed", message: "Sign in again." });
   });
@@ -578,6 +649,9 @@ describe("the parent surface's data path", () => {
       "parent_child_remarks",
       "parent_child_homework",
       "homework_files",
+      "parent_child_handed_in",
+      "hand_in_homework",
+      "homework_handed_in",
       "parent_child_documents",
       "issued_documents",
     ];

@@ -29,6 +29,8 @@ import { findPatterns, type PatternDay } from "@/lib/memory/patterns";
 import { endAtTheDatabase, sharedConnection } from "@/lib/test-utils/shared-connection";
 import { normalizeAdmissionNo } from "../lib/admission-no";
 import { bookedFor } from "../lib/leave/long-leave-plan";
+import { REAL_CLUB_CHILDREN_NOW } from "../lib/agent/changes/club-children-run";
+import { REAL_CLUB_CHILDREN_READS } from "../lib/agent/tools/club-children";
 import { REAL_SETUP_KIND_READS } from "../lib/agent/tools/setup-kinds";
 import { addDays, isDayKind, isSaturdays, schoolDayIn, type DatedCalendar } from "../lib/calendar/days";
 import { dueDayProblem, dueDays } from "../lib/homework/due-days";
@@ -43,6 +45,7 @@ import { handOverCouldClose, sideOf, staffMeFrom } from "../lib/requests/read";
 import { familyMe } from "../lib/requests/family";
 import { readsSectionAttendance } from "../app/[school]/classes/read";
 import { countTest } from "../app/[school]/marks/read";
+import { readHousesOf } from "../app/[school]/admin/clubs/houses/read";
 import { readPlacedChildren } from "../app/[school]/admin/teaching/read";
 import { childNoticeOpenUntil, opensTest } from "../lib/leaving/handover-contents";
 import { mayDownloadRegister } from "../lib/attendance/register-download";
@@ -67,7 +70,10 @@ import { saveDocument } from "../lib/documents/operations";
 import { familyPackage, transferClockState, type PackageRow } from "../lib/leaving/transfer-package";
 import { speaksFor } from "../lib/parent/details";
 import { dueByAsk } from "../lib/parent/confirmation";
+import { checkFamilyContact } from "../app/[school]/admin/settings/family-contact";
+import { consentGroups, consentShown, toConsentChildren } from "../lib/parent/consent";
 import { confirmationBox, sessionBegun } from "../app/[school]/students/confirmation";
+import { familyAsked } from "../app/[school]/students/consent";
 import { claimLines, linesPaise } from "../lib/parent/fees";
 import { upiPayeeFrom } from "../lib/fees/upi";
 import { daysOver, familyReadsUntil } from "../lib/leaving/leaver-days";
@@ -109,6 +115,7 @@ import { housesOn } from "../lib/school/house-places";
 import { checkClubDetails, choosingIsOver, isLastDay, isReadyForFamilies, type ClubDetailsTyped } from "../lib/school/club-choices";
 import { clubsAfter, placesToSave, whichChoice, type Places } from "../lib/school/club-places";
 import { HOUSE_POINTS_MAX, HOUSE_POINTS_REASON_MAX, typedPoints } from "../lib/school/house-points";
+import { firstDayInGroup } from "../lib/school/student-groups";
 import { howManyChoices, toFamilyClubRound } from "../lib/parent/club-choices";
 import { cleanLeavingReason } from "../lib/admissions/leaving";
 import { holdsNoNumber } from "../lib/admissions/child-ids";
@@ -82433,6 +82440,59 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       const read = `select student_id from enrollments join students on students.id = enrollments.student_id where ${rules.join(" and ")}`;
       return (await client.query<{ student_id: string }>(read, values)).rows.map((r) => r.student_id).sort();
     };
+    /**
+     * The app's own reads for the Rahat bar's cards, answered by this database as the person signed in: every filter a
+     * read asks for goes into the SQL, so one it leaves out lets the wrong rows in here too.
+     */
+    const appReads = () => {
+      const tables: Record<string, { from: string; row: string }> = {
+        schools: { from: "schools t", row: "jsonb_build_object('current_session_id', t.current_session_id)" },
+        student_groups: { from: "student_groups t", row: "jsonb_build_object('name', t.name, 'closed_on', t.closed_on)" },
+        student_admissions: { from: "student_admissions t", row: "jsonb_build_object('student_id', t.student_id, 'admitted_on', t.admitted_on, 'left_on', t.left_on)" },
+        enrollments: {
+          from: "enrollments t join students on students.id = t.student_id",
+          row: "jsonb_build_object('student_id', t.student_id, 'section_id', t.section_id, 'roll_no', t.roll_no, 'students', jsonb_build_object('full_name', students.full_name))",
+        },
+        student_group_members: {
+          from: "student_group_members t join student_groups on student_groups.id = t.group_id",
+          row: `jsonb_build_object('student_id', t.student_id, 'valid_from', t.valid_from,
+            'student_groups', jsonb_build_object('id', student_groups.id, 'name', student_groups.name),
+            'student_group_posts', (select coalesce(jsonb_agg(jsonb_build_object('post', p.post, 'valid_to', p.valid_to)), '[]') from student_group_posts p where p.member_id = t.id))`,
+        },
+      };
+      const query = (from: string, row: string, values: unknown[]) => {
+        const [where, order]: [string[], string[]] = [[], []];
+        let [page, one] = ["", false];
+        const value = (v: unknown) => `$${values.push(v)}`;
+        const column = (name: string) => (name.includes(".") ? name : `t.${name}`);
+        const run = async () => {
+          const sql = `select ${row} as r from ${from}${where.length ? ` where ${where.join(" and ")}` : ""}${order.length ? ` order by ${order.join(", ")}` : ""}${page}`;
+          const rows = (await client.query<{ r: unknown }>(sql, values)).rows.map((x) => x.r);
+          return { data: one ? (rows[0] ?? null) : rows, error: null };
+        };
+        const asked = {
+          select: () => asked,
+          eq: (name: string, v: unknown) => (where.push(`${column(name)} = ${value(v)}`), asked),
+          in: (name: string, v: readonly unknown[]) => (where.push(`${column(name)} = any(${value(v)})`), asked),
+          lte: (name: string, v: unknown) => (where.push(`${column(name)} <= ${value(v)}`), asked),
+          is: (name: string, v: null) => (where.push(`${column(name)} is ${v}`), asked),
+          or(filter: string) {
+            const [, open, gte, day] = /^(\w+)\.is\.null,(\w+)\.gte\.([\d-]+)$/.exec(filter)!;
+            where.push(`(${column(open!)} is null or ${column(gte!)} >= ${value(day)})`);
+            return asked;
+          },
+          order: (name: string) => (order.push(column(name)), asked),
+          range: (first: number, last: number) => ((page = ` limit ${last - first + 1} offset ${first}`), asked),
+          maybeSingle: () => ((one = true), asked),
+          then: (...then: Parameters<ReturnType<typeof run>["then"]>) => run().then(...then),
+        };
+        return asked;
+      };
+      return {
+        from: (table: string) => query(tables[table]!.from, tables[table]!.row, []),
+        rpc: (fn: string, args: { p_group: string }) => query(`${fn}($1) t`, "to_jsonb(t)", [args.p_group]),
+      } as never;
+    };
     /** The office records a child's last day at the school. */
     const lastDay = async (as: (uid: string | null) => Promise<void>, student: string, on: string) => {
       await as(null);
@@ -82724,6 +82784,136 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         await client.query("select enter_admission_in_error($1, null)", [child]);
         await as(ADM);
         expect(await placesOf(child)).toEqual([]);
+      });
+    });
+
+    it("Rahat puts on a card exactly the children the database lets into a club, each from the day the database writes: one whose last day is today or still to come, one admitted for a later day from that day, not one who left yesterday until admitted again, and nobody it may not read", async () => {
+      await inTx(async (as) => {
+        const w = await world(as);
+        const today = await day(0);
+        const ctx = { db: appReads(), schoolId: S1, today } as never;
+        /** The day Rahat's card says and the day the database lets the child in from; null when they are left out, and when they are refused. */
+        const both = async (student: string) => {
+          await as(ADM);
+          const rahat = firstDayInGroup(await REAL_CLUB_CHILDREN_READS.admissions(ctx, [student]), today);
+          const gone = (await refused(joins(w.chess, student))) === "student_group_child_gone";
+          return { rahat, database: gone ? null : (await placesOf(student)).find((p) => p.name === "Chess Club")?.valid_from };
+        };
+        const from = (d: string | null) => ({ rahat: d, database: d });
+
+        expect(await both(s.stuPriA)).toEqual(from(today));
+        await lastDay(as, s.stuPriA, await day(5));
+        expect(await both(s.stuPriA)).toEqual(from(today));
+        await lastDay(as, s.stuPriB, today);
+        expect(await both(s.stuPriB)).toEqual(from(today));
+        await lastDay(as, s.stuSec, await day(-1));
+        expect(await both(s.stuSec)).toEqual(from(null));
+        await as(null);
+        await client.query(`select admit_student($1, null, ${TODAY} + 5, $2, '41')`, [s.stuSec, s.secPriA]);
+        expect(await both(s.stuSec)).toEqual(from(await day(5)));
+        await as(null);
+        const [zoya, riya] = [await insStudent(S1, "Zoya Later"), await insStudent(S1, "Riya Twice")];
+        await client.query(`select admit_student($1, null, ${TODAY} + 14, $2, '39')`, [zoya, s.secPriA]);
+        expect(await both(zoya)).toEqual(from(await day(14)));
+        await as(null);
+        await client.query(`select admit_student($1, null, ${TODAY}, $2, '40')`, [riya, s.secPriA]);
+        await as(OFF);
+        await client.query("select enter_admission_in_error($1, null)", [riya]);
+        expect(await both(riya)).toEqual(from(null));
+
+        // Mr Rao, in charge of the Football team, reads no admission of a child he doesn't teach, though the database would let him put one in.
+        await as(TSEC);
+        expect(await REAL_CLUB_CHILDREN_READS.admissions(ctx, [s.stuPriA])).toEqual([]);
+        expect(await change(joins(w.football, s.stuPriA))).toEqual({ joined: 1, left: 0 });
+      });
+    });
+
+    it("Rahat's card names the house the database takes a child out of: Udaigiri for Aarav, in Nilgiri until March, with the captain's post he holds in it; the house Zoya is to join; for Kabir, who leaves in five days and comes back after twenty, the house of both stays; none for Meera, who is in none", async () => {
+      await inTx(async (as) => {
+        const w = await world(as);
+        const aravali = await makeGroup("house", "Aravali", "red");
+        const today = await day(0);
+        await as(null);
+        const [zoya, kabir] = [await insStudent(S1, "Zoya Later"), await insStudent(S1, "Kabir Twice")];
+        await client.query(`select admit_student($1, null, ${TODAY} + 14, $2, '39')`, [zoya, s.secPriA]);
+        await client.query(`select admit_student($1, null, ${TODAY}, $2, '40')`, [kabir, s.secPriA]);
+        await lastDay(as, kabir, await day(5));
+        await as(null);
+        await client.query(`select admit_student($1, null, ${TODAY} + 20, $2, '40')`, [kabir, s.secPriA]);
+        await placeSince(w.chess, s.stuPriA, 200);
+        const old = await placeSince(w.nilgiri, s.stuPriA, 200);
+        await client.query(`update student_group_members set valid_to = ${TODAY} - 31 where id = $1`, [old]);
+        const place = await placeSince(w.udaigiri, s.stuPriA, 30);
+        await as(ADM);
+        await client.query(POST, [place, "captain"]);
+        await change(joins(w.nilgiri, zoya), joins(w.nilgiri, kabir));
+        const kabirs = await client.query<{ id: string }>("select id from student_group_members where student_id = $1 order by valid_from", [kabir]);
+        expect(kabirs.rows).toHaveLength(2);
+        await client.query(POST, [kabirs.rows[0]!.id, "vice_captain"]);
+
+        const children = [s.stuPriA, s.stuPriB, zoya, kabir];
+        const said = await readHousesOf(appReads(), S1, children, today);
+        expect(Object.fromEntries(said)).toEqual({
+          [s.stuPriA]: { id: w.udaigiri, name: "Udaigiri", post: "captain" },
+          [zoya]: { id: w.nilgiri, name: "Nilgiri", post: null },
+          [kabir]: { id: w.nilgiri, name: "Nilgiri", post: "vice_captain" },
+        });
+        // What the database ends when each of them joins Aravali: a house they are in or are to join, and nothing else.
+        const running = async () => {
+          const rows = await client.query<{ student_id: string; name: string }>(
+            `select distinct m.student_id, g.name from student_group_members m join student_groups g on g.id = m.group_id
+              where m.student_id = any($1) and g.name <> 'Aravali' and (m.valid_to is null or m.valid_to >= ${TODAY})`,
+            [children],
+          );
+          return rows.rows.map((r) => `${r.student_id} ${r.name}`);
+        };
+        const before = await running();
+        expect(await change(...children.map((c) => joins(aravali, c)))).toEqual({ joined: 4, left: 3 });
+        const after = await running();
+        expect(before.filter((x) => !after.includes(x)).sort()).toEqual([...said].map(([child, house]) => `${child} ${house.name}`).sort());
+      });
+    });
+
+    it("before a card is carried out, Rahat reads from the database where each child is: Aarav, captain of the Chess Club, and Meera in it without a post; the house each is in with its captain; each child's own place, never another's; and only 3-A's children for 3-A", async () => {
+      await inTx(async (as) => {
+        const w = await world(as);
+        const db = appReads();
+        await change(joins(w.chess, s.stuPriA), joins(w.chess, s.stuPriB), joins(w.udaigiri, s.stuPriA), joins(w.nilgiri, s.stuPriB));
+        const memberOf = async (group: string, student: string) => (await childrenOf(group)).find((c) => c.student_id === student)!.member_id;
+        await client.query(POST, [await memberOf(w.chess, s.stuPriA), "captain"]);
+        await client.query(POST, [await memberOf(w.nilgiri, s.stuPriB), "vice_captain"]);
+        const now = REAL_CLUB_CHILDREN_NOW;
+        const children = [s.stuPriA, s.stuPriB, s.stuSec];
+
+        expect(await now.places(db, S1, { id: w.chess, kind: "club" }, children)).toEqual({
+          [s.stuPriA]: { groupId: w.chess, post: "captain" },
+          [s.stuPriB]: { groupId: w.chess, post: null },
+          [s.stuSec]: null,
+        });
+        expect(await now.places(db, S1, { id: w.udaigiri, kind: "house" }, children)).toEqual({
+          [s.stuPriA]: { groupId: w.udaigiri, post: null },
+          [s.stuPriB]: { groupId: w.nilgiri, post: "vice_captain" },
+          [s.stuSec]: null,
+        });
+        for (const [child, post] of [[s.stuPriA, "captain"], [s.stuPriB, null]] as const) {
+          expect(await now.place(db, w.chess, child)).toEqual({ memberId: await memberOf(w.chess, child), post });
+        }
+        expect(await now.place(db, w.nilgiri, s.stuPriB)).toEqual({ memberId: await memberOf(w.nilgiri, s.stuPriB), post: "vice_captain" });
+        expect(await now.place(db, w.chess, s.stuSec)).toBeNull();
+
+        expect(await now.group(db, S1, w.chess)).toEqual({ name: "Chess Club", closedOn: null });
+        expect(await now.group(db, S1, w.football)).toEqual({ name: "Football", closedOn: null });
+        expect(await now.group(db, S2, w.chess)).toBeNull();
+        await client.query("update student_groups set closed_on = $2 where id = $1", [w.chess, await day(0)]);
+        expect(await now.group(db, S1, w.chess)).toEqual({ name: "Chess Club", closedOn: await day(0) });
+
+        const ctx = { db, schoolId: S1, today: await day(0) } as never;
+        const session = await insId("select current_session_id as id from schools where id = $1", [S1]);
+        for (const [section, child] of [[s.secPriA, s.stuPriA], [s.secPriB, s.stuPriB]] as const) {
+          const listed = (await REAL_CLUB_CHILDREN_READS.section(ctx, section)).map((c) => c.id).sort();
+          expect(listed).toEqual(await childrenListed(session, section));
+          expect(listed.filter((id) => children.includes(id))).toEqual([child]);
+        }
       });
     });
 
@@ -92375,6 +92565,31 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    it("The names the parent's page sends back are the ones the database asks for: for two children, for a school with nobody to name, and for a parent whose relation is not on record or was saved empty", async () => {
+      await inTx(async (as) => {
+        await family();
+        await words(1);
+        const shownBy = async (agree: boolean) => {
+          await as(GPAR);
+          const groups = consentGroups(toConsentChildren((await mine()) as unknown as Parameters<typeof toConsentChildren>[0]));
+          for (const g of groups) await answer(s.gdnS1, agree, { students: g.children.map((c) => c.studentId), shown: consentShown(g, s.gdnS1) });
+          return groups.map((g) => g.children.length);
+        };
+        expect(await shownBy(true)).toEqual([2]);
+        for (const [i, change] of [
+          "update staff set full_name = '' where school_id = $1 and role = 'admin'",
+          "update student_guardians set relation = null where school_id = $1",
+          "update student_guardians set relation = ' ' where school_id = $1",
+        ].entries()) {
+          await as(null);
+          await client.query(change, [S1]);
+          await shownBy(i % 2 === 1);
+          expect(await mineOf(s.stuPriB), change).toMatchObject({ agreed: i % 2 === 1 });
+        }
+        expect((await mineOf(s.stuPriB))?.contact).toBeNull();
+      });
+    });
+
     it("The office first gave Sunita's sign-in to someone else, who said Kabir is not theirs; with her own sign-in she confirms him, and she can answer", async () => {
       await inTx(async (as) => {
         await family();
@@ -92705,6 +92920,33 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       });
     });
 
+    it("The office's page says Kabir's family is still asked on exactly the days the database asks them: at the school, up to 90 days after his last day, or 30 or none where the school chose so, and never once his record is archived", async () => {
+      await inTx(async (as) => {
+        await family();
+        await words(1);
+        const today = (await rowOf<{ day: string }>(`select ${TODAY}::text as day`, [])).day;
+        for (const chosen of [null, 30, 0]) {
+          const kept = chosen ?? DEFAULT_SETTINGS.familyLeaverAccessDays;
+          expect(kept).toBe(chosen ?? 90);
+          await as(null);
+          await client.query("delete from school_settings where school_id = $1 and key = 'family_leaver_access_days'", [S1]);
+          if (chosen !== null) await client.query("insert into school_settings (school_id, key, value) values ($1, 'family_leaver_access_days', to_jsonb($2::int))", [S1, chosen]);
+          for (const [days, archived] of [[null, false], [0, false], [1, false], [kept, false], [kept + 1, false], [0, true]] as const) {
+            const label = `${chosen ?? "nothing chosen"}, ${days} days, archived ${archived}`;
+            await as(null);
+            await client.query("set local session_replication_role = replica");
+            const { left_on } = await rowOf<{ left_on: string | null }>(`update student_admissions set left_on = ${TODAY} - $2::int, leaving_reason = case when $2::int is not null then 'Moved to Pune' end where id = $1 returning left_on::text`, [s.admPriA, days]);
+            await client.query("update students set archived_at = case when $2 then now() end where id = $1", [s.stuPriA, archived]);
+            await client.query("set local session_replication_role = origin");
+            await as(GPAR);
+            const page = familyAsked({ archived, leftOn: left_on, readsLastDay: true, placedToday: days === null, familyDays: kept, today });
+            expect((await mineOf(s.stuPriA))?.needs_answer ?? false, label).toBe(page);
+            expect(page, label).toBe(!archived && (days ?? 0) <= kept);
+          }
+        }
+      });
+    });
+
     it("Kabir's record is archived: his mother is not asked for him and cannot answer, and the office's list leaves him out while Riya stays", async () => {
       await inTx(async (as) => {
         await family();
@@ -92816,6 +93058,40 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         // The answer keeps whom the page named when she gave it.
         await as(null);
         expect((await rowOf<{ n: string }>("select shown #>> '{contact,name}' as n from family_consent_answers where student_id = $1", [s.stuPriA])).n).toBe("Mrs Gupta");
+      });
+    });
+
+    it("The Settings page and the database accept the same phones and emails for whom families ask", async () => {
+      await inTx(async (as) => {
+        const gupta = (await rowOf<{ id: string }>("select id from staff where user_id = $1 and school_id = $2", [OFF, S1])).id;
+        await client.query("update staff set full_name = 'Mrs Gupta' where id = $1", [gupta]);
+        await as(ADM);
+        const long = (n: number) => `${"a".repeat(n - "@school.example".length)}@school.example`;
+        const cases: [string, string, boolean][] = [
+          ["98765 43210", "", true],
+          [" +91 98765-43210 ", "", true],
+          ["", "office@school.example", true],
+          ["0141 2701234", "office@school.example", true],
+          ["", "", false],
+          ["  ", "  ", false],
+          ["12345", "", false],
+          ["123456", "", true],
+          ["9".repeat(20), "", true],
+          ["9".repeat(21), "", false],
+          ["(0141) 2701234", "", false],
+          ["call the office", "", false],
+          ["98765 43210", "office@school", false],
+          ["", "office school@x.in", false],
+          ["", "a@b@school.example", false],
+          ["", long(254), true],
+          ["", long(255), false],
+        ];
+        for (const [phone, email, right] of cases) {
+          const says = `${phone} | ${email.slice(0, 30)}`;
+          const page = checkFamilyContact({ staffId: gupta, phone, email });
+          expect(page.ok, says).toBe(right);
+          expect((await attempt("select set_family_consent_contact($1, $2, $3, $4)", [S1, gupta, phone, email])) === null, says).toBe(right);
+        }
       });
     });
 

@@ -40,6 +40,7 @@ export const DOCUMENTS_WORDS = {
   version: "That version isn't there any more. Reload the page.",
   uploadStart: "Couldn't start the upload. Try again.",
   uploadArrived: "That file didn't finish uploading. Try it again.",
+  photoUnreadable: "Couldn't read that photo. Save or take it again.",
   unavailable: "Uploads are switched off just now. Try again later.",
   fileGone: "That file isn't there any more.",
   /** New document from one of the school's documents in use (the owner's answer 2a, 3 November 2026). */
@@ -695,6 +696,7 @@ export const SIGNATURE_PHOTO_WORDS = {
   errors: {
     type: "A signature photo is a PNG or JPEG.",
     size: "A signature photo is up to 5 MB.",
+    empty: "That file is empty.",
     notAPhoto: "That file isn't a PNG or JPEG photo. Take a new photo and try again.",
     failed: "Rahat couldn't save the photo just now. Try again in a moment.",
   },
@@ -1067,6 +1069,7 @@ export const PAPER_FORM_WORDS = {
     noAnswer: "Choose the answer ticked on the slip.",
     type: "That isn't a photo or a PDF. Choose a JPEG, PNG or PDF.",
     size: "That file is over 10 MB. Choose a smaller photo or scan.",
+    empty: "That file is empty.",
     notThat: "That file isn't the photo or PDF it says it is. Choose another.",
     notYours: "You can't record this family's form. Its sender, the principal, the admin and the child's Class teacher can.",
     noForm: "This notice has no form to sign any more, or it was withdrawn.",
@@ -1166,6 +1169,7 @@ export const FAMILY_FILE_WORDS = {
   errors: {
     type: "Choose a photo (JPEG or PNG) or a PDF.",
     size: "That file is larger than 10 MB. Choose a smaller one, or take the photo again.",
+    empty: "That file is empty.",
     notThat: "That file isn't the photo or PDF it says it is. Choose it again.",
     notYours: "That notice asks no file of your family for that child.",
     gone: "That notice was withdrawn, so it takes no file now.",

@@ -33,10 +33,14 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/database.types";
+import { DOCUMENTS_BUCKET } from "@/lib/admissions/documents";
+import { GUIDE_BUCKET } from "@/lib/school/welcome-guide-rules";
 import { ARRIVING, WORKSPACE_BUCKET } from "./rules";
 
 type Db = SupabaseClient<Database>;
 
+/** The buckets a browser or phone sends files to. */
+export const UPLOAD_BUCKETS = [WORKSPACE_BUCKET, DOCUMENTS_BUCKET, GUIDE_BUCKET];
 /** Deleted documents one call removes for good. */
 export const PURGE_PER_CALL = 500;
 /** Unused uploads one call claims and answers. */
@@ -77,11 +81,11 @@ export async function runDocumentsClock(db: Db, options: DocumentsClockOptions =
   };
 
   /** Takes files with no record out of the store. There is nothing to confirm: one that stays is found again the next hour. */
-  const takeOut = async (paths: string[]) => {
+  const takeOut = async (bucket: string, paths: string[]) => {
     if (paths.length === 0 || now() >= stopBy) return;
     counts.calls += 1;
     try {
-      const removed = await db.storage.from(WORKSPACE_BUCKET).remove(paths);
+      const removed = await db.storage.from(bucket).remove(paths);
       if (removed.error) throw removed.error;
       counts.neverKept += removed.data.length;
     } catch (e) {
@@ -124,17 +128,19 @@ export async function runDocumentsClock(db: Db, options: DocumentsClockOptions =
   }
   counts.waiting = uploads.length - counts.erased;
 
-  // 3. What came up and was never kept, the oldest first.
-  if (now() >= stopBy) return counts;
-  counts.calls += 1;
-  try {
-    const came = await db.storage
-      .from(WORKSPACE_BUCKET)
-      .listV2({ prefix: `${ARRIVING}/`, limit: PATHS_PER_REMOVE, sortBy: { column: "created_at", order: "asc" } });
-    if (came.error) throw came.error;
-    await takeOut(came.data.objects.filter((o) => Date.parse(o.created_at) < now() - ARRIVING_KEPT_MS).map((o) => o.name));
-  } catch (e) {
-    failed("reading the folder where files come up", e);
+  // 3. What came up and was never kept, the oldest first, bucket by bucket.
+  for (const bucket of UPLOAD_BUCKETS) {
+    if (now() >= stopBy) return counts;
+    counts.calls += 1;
+    try {
+      const came = await db.storage
+        .from(bucket)
+        .listV2({ prefix: `${ARRIVING}/`, limit: PATHS_PER_REMOVE, sortBy: { column: "created_at", order: "asc" } });
+      if (came.error) throw came.error;
+      await takeOut(bucket, came.data.objects.filter((o) => Date.parse(o.created_at) < now() - ARRIVING_KEPT_MS).map((o) => o.name));
+    } catch (e) {
+      failed("reading a folder where files come up", e);
+    }
   }
 
   // 4. What was never recorded.
@@ -142,7 +148,7 @@ export async function runDocumentsClock(db: Db, options: DocumentsClockOptions =
   counts.calls += 1;
   const lost = await db.rpc("documents_unrecorded_uploads", { p_limit: PATHS_PER_REMOVE });
   if (lost.error) failed("documents_unrecorded_uploads", lost.error);
-  else await takeOut((lost.data ?? []).filter((path) => typeof path === "string"));
+  else await takeOut(WORKSPACE_BUCKET, (lost.data ?? []).filter((path) => typeof path === "string"));
   return counts;
 }
 

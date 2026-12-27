@@ -18,7 +18,7 @@ import { addDays, type DatedCalendar } from "@/lib/calendar/days";
 import type { HomeworkItem } from "@/lib/homework/by-day";
 import { dueDays, type DueDays } from "@/lib/homework/due-days";
 import { HOMEWORK_PAST_DAYS } from "@/lib/homework/rules";
-import { homeworkFilesOf } from "@/lib/parent/homework";
+import { handedInOf, homeworkFilesOf, type HandedIn } from "@/lib/parent/homework";
 import { idBatches } from "@/lib/requests/read";
 import { isAdminRole } from "@/lib/roles";
 import type { StaffActor } from "@/lib/school/staff-actor";
@@ -34,6 +34,10 @@ export type HomeworkPiece = HomeworkItem & { groupId: string; files: { id: strin
 
 /** Where a member of staff opens a worksheet. */
 export const staffHomeworkFile = (fileId: string) => `/api/homework/files/${fileId}`;
+
+/** What a family handed in as staff read it: when, and the files to open. */
+const handedInForStaff = (h: HandedIn | null): HomeworkItem["handedIn"] =>
+  h && { at: h.at, changedAt: h.changedAt, files: h.files.map((f) => ({ id: f.fileId, name: f.name })) };
 
 /** The setter's name, where the database has none to give. */
 const SOMEONE = "a teacher";
@@ -156,13 +160,14 @@ export async function readSectionHomework(actor: StaffActor, sectionId: string, 
 /**
  * One child's homework, as his family reads it, for his page on the staff
  * side: only of the classes whose homework the person may read
- * (child_homework()), and whether the person may change each piece, as
- * change_homework() asks again.
+ * (child_homework()), what the family handed in for each (child_handed_in()),
+ * and whether the person may change each piece, as change_homework() asks
+ * again.
  */
 export async function readChildHomework(actor: StaffActor, studentId: string): Promise<(HomeworkItem & { mayChange: boolean })[]> {
   const rows = readData(await actor.supabase.rpc("child_homework", { stu: studentId })) ?? [];
   if (rows.length === 0) return [];
-  const [own, mine] = await Promise.all([
+  const [own, mine, handedIn] = await Promise.all([
     // In batches: a read names every id in its address, and an address of about 205 ids is refused.
     Promise.all(
       idBatches(rows.map((r) => r.homework_id)).map((ids) =>
@@ -170,7 +175,9 @@ export async function readChildHomework(actor: StaffActor, studentId: string): P
       ),
     ),
     actor.supabase.rpc("groups_i_set_homework").then(readData),
+    actor.supabase.rpc("child_handed_in", { stu: studentId }).then(readData),
   ]);
+  const given = new Map((handedIn ?? []).map((h) => [h.homework_id, h] as const));
   const of = new Map(own.flatMap((batch) => batch ?? []).map((h) => [h.id, h] as const));
   return rows.map((r) => {
     const h = of.get(r.homework_id);
@@ -184,6 +191,7 @@ export async function readChildHomework(actor: StaffActor, studentId: string): P
       changedAt: r.changed_at,
       notDoneAt: r.not_done_at,
       files: homeworkFilesOf(r.files).map((f) => ({ id: f.fileId, name: f.name })),
+      handedIn: handedInForStaff(handedInOf(given.get(r.homework_id))),
       mayChange: isAdminRole(actor.role) || (h !== undefined && (mine ?? []).includes(h.teaching_group_id)),
     };
   });
@@ -212,13 +220,23 @@ export async function readHomeworkToChange(
   return { piece: piece(row, of.label, actor.staffId), of };
 }
 
-/** A child a piece is for, and whether its teacher marked that it was not done. */
-export type HomeworkChild = { id: string; name: string; rollNo: string | null; notDone: boolean };
+/** A child a piece is for, whether its teacher marked that it was not done, and what the family handed in through Rahat; null there never means missing. */
+export type HomeworkChild = { id: string; name: string; rollNo: string | null; notDone: boolean; handedIn: HomeworkItem["handedIn"] };
 
-/** The children one piece is for, as the attendance register is called, for whoever may change it; nobody else is answered (homework_class()). */
+/** The children one piece is for, as the attendance register is called, for whoever may change it; nobody else is answered (homework_class(), homework_class_handed_in()). */
 export async function readHomeworkChildren(actor: StaffActor, homeworkId: string): Promise<HomeworkChild[]> {
-  const rows = readData(await actor.supabase.rpc("homework_class", { p_homework: homeworkId })) ?? [];
-  return rows
-    .map((r) => ({ id: r.student_id, name: r.full_name, rollNo: r.roll_no, notDone: r.not_done_at !== null }))
+  const [children, handedIn] = await Promise.all([
+    actor.supabase.rpc("homework_class", { p_homework: homeworkId }).then(readData),
+    actor.supabase.rpc("homework_class_handed_in", { p_homework: homeworkId }).then(readData),
+  ]);
+  const given = new Map((handedIn ?? []).map((h) => [h.student_id, h] as const));
+  return (children ?? [])
+    .map((r) => ({
+      id: r.student_id,
+      name: r.full_name,
+      rollNo: r.roll_no,
+      notDone: r.not_done_at !== null,
+      handedIn: handedInForStaff(handedInOf(given.get(r.student_id))),
+    }))
     .sort(compareRoll);
 }

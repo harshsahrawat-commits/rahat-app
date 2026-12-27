@@ -22,6 +22,7 @@ import { refusalWords } from "@/lib/school/refusal";
 import { leaverForPage } from "@/lib/school/leaver-actor";
 import { signedInAs } from "@/lib/school/signed-in-as";
 import { DEFAULT_TERMS } from "@/lib/terms";
+import { isParent } from "@/lib/parent/is-parent";
 import { createClient } from "@/lib/supabase/server";
 import { myBusSchools, mySchools, schoolBySlug, schoolExists, staffRoleIn } from "@/lib/supabase/access";
 import { isAdminRole } from "@/lib/roles";
@@ -137,10 +138,9 @@ export default async function SchoolLayout({
     // for them: no side menu, no bell, no Rahat bar (./your-bus). One who is
     // also a parent gets the way to the parent side.
     if (await schoolOfMyBus(school)) {
-      const family = await supabase.rpc("parent_children_display");
       return (
         <>
-          <OnePageHeader parentSide={!family.error && (family.data ?? []).length > 0} />
+          <OnePageHeader parentSide={await isParent(supabase)} />
           <main id="main">
             <YourBusOnly school={school}>{children}</YourBusOnly>
           </main>
@@ -212,18 +212,18 @@ export default async function SchoolLayout({
   const role = await staffRoleIn(found.id);
   const isAdmin = isAdminRole(role);
   // The side menu shows the person's name, and the parent side to someone who
-  // is also a parent (never the admin). A failed read of either only leaves
+  // is also a parent (never the admin; lib/parent/is-parent.ts). A failed read of either only leaves
   // the menu plainer; the page is not stopped for it. The places the person
   // has (Your Class, Classes, Marks, Remarks, Notices, Substitution, Admissions,
   // Salaries, School set-up) are read beside them (./menu-reach.ts); Rahat's
   // bar reads the same.
   const today = todayInIndia();
-  const [me, family, reach] = await Promise.all([
+  const [me, alsoParent, reach] = await Promise.all([
     supabase.from("staff").select("full_name").eq("school_id", found.id).eq("user_id", user.id).maybeSingle(),
-    isAdmin ? Promise.resolve(null) : supabase.rpc("parent_children_display"),
+    isAdmin ? Promise.resolve(false) : isParent(supabase),
     readMenuReach(supabase, { schoolId: found.id, userId: user.id, role, today }),
   ]);
-  const { runsAdmissions, isClassTeacher, seesClasses, usesMarks, setsHomework, writesRemarks, writesNotices, looksAfterSalaries, keepsFees, keepsTransport, keepsLibrary, opensMedicalRoom, arrangesCover, entersTimetable } = reach;
+  const { runsAdmissions, isClassTeacher, seesClasses, usesMarks, setsHomework, writesRemarks, opensNotices, looksAfterSalaries, keepsFees, keepsTransport, keepsLibrary, opensMedicalRoom, arrangesCover, entersTimetable } = reach;
   const fallbackName = user.email || (user.phone ? formatIndianMobile(user.phone) : "");
   // Whether the person left the menu collapsed on this computer, read here so
   // the menu is drawn that way from the start.
@@ -274,7 +274,7 @@ export default async function SchoolLayout({
         usesMarks={usesMarks}
         setsHomework={setsHomework}
         writesRemarks={writesRemarks}
-        writesNotices={writesNotices}
+        opensNotices={opensNotices}
         looksAfterSalaries={looksAfterSalaries}
         keepsFees={keepsFees}
         keepsTransport={keepsTransport}
@@ -282,7 +282,7 @@ export default async function SchoolLayout({
         opensMedicalRoom={opensMedicalRoom}
         arrangesCover={arrangesCover}
         entersTimetable={entersTimetable}
-        isParent={Boolean(family && !family.error && (family.data ?? []).length > 0)}
+        isParent={alsoParent}
         startCollapsed={startCollapsed}
         bell={waiting}
         information={information}

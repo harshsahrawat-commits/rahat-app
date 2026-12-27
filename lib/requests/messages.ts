@@ -251,7 +251,8 @@ export function ownFamilysQuestion(r: RequestSummary, staffId: string): boolean 
  * reached them by name as the child's Class teacher: adding it to the
  * attendance register's note stays theirs (the coordinator's choice 2). Someone
  * whose parent pages list no child any more has no parent side to open, so
- * theirs stays here (#1593).
+ * theirs stays here (#1593), as does a question about the one child whose
+ * family pages their answer on the consent page keeps closed.
  */
 export function onStaffLists(r: RequestSummary, staffId: string): boolean {
   return r.noParentSide === true || !ownFamilysQuestion(r, staffId);

@@ -10,6 +10,7 @@ import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const { changeHomework } = vi.hoisted(() => ({ changeHomework: vi.fn() }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock("@/app/actions/homework", () => ({ setHomework: vi.fn(), changeHomework, deleteHomework: vi.fn() }));
 
 import HomeworkForm from "./HomeworkForm";
@@ -41,6 +42,7 @@ const drawn = (piece: { body: string; dueOn: string; changedAt: string }) =>
         mode: "change",
         of: { id: "g-hindi-4a", label: "Hindi, 4-A", days },
         piece: { id: "h-1", files: [], ...piece },
+        handedIn: 0,
       }),
     ),
   );

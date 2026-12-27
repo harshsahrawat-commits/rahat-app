@@ -160,6 +160,22 @@ export async function readHeldNotices(actor: StaffActor): Promise<HeldNotice[]> 
   }));
 }
 
+/** What the Notices page shows: whether the person may write a new notice, what they sent, and what they hold from colleagues who left. */
+export type NoticesPage = { mayWrite: boolean; sent: SentNotice[]; held: HeldNotice[] };
+
+/**
+ * The Notices page, or null for whoever has none: it is for whoever may write
+ * a notice to anyone, and stays with whoever sent one in the last year or
+ * holds one from a colleague who left, also once the families they wrote to
+ * were taken from them (#1682), so they can still see who replied. The side
+ * menu asks the same (menu-reach.ts).
+ */
+export async function readNoticesPage(actor: StaffActor): Promise<NoticesPage | null> {
+  const [kinds, sent, held] = await Promise.all([readAudienceKinds(actor), readSentNotices(actor), readHeldNotices(actor)]);
+  const mayWrite = kinds.length > 0;
+  return mayWrite || sent.length > 0 || held.length > 0 ? { mayWrite, sent, held } : null;
+}
+
 export type OneNotice = SentNotice & {
   body: string;
   leadDays: number | null;

@@ -18,6 +18,10 @@
  *     choices, and how many hours a teacher's typed answer may be given again
  *     to the other parents of that Section or subject, where an empty box
  *     goes back to Rahat's 36.
+ *   - Homework (docs/homework.md): whether finished homework comes back on
+ *     paper only, or through Rahat too.
+ *   - Families' data questions (docs/parents-consent.md): the member of staff
+ *     the consent page names, in a file of its own (FamilyContactCard.tsx).
  *   - The notice period (docs/leaving-plan.md, Part 1): how many days'
  *     notice a member of staff and a family give, where an empty box goes
  *     back to Rahat's 30.
@@ -37,6 +41,7 @@ import {
   removePassMark,
   saveClassWord,
   saveEarlyCollection,
+  saveHomeworkHandIn,
   saveLateWorkStepDays,
   saveNoticePeriod,
   saveParentsMayMessage,
@@ -52,12 +57,14 @@ import {
   CLASS_WORDS,
   DEFAULT_SETTINGS,
   EARLY_COLLECTION,
+  HOMEWORK_HAND_IN,
   PARENTS_MAY_MESSAGE,
   SECTION_WORDS,
   parsePtmTimesInput,
   parseSettingInput,
   type ClassWord,
   type EarlyCollection,
+  type HomeworkHandIn,
   type ParentsMayMessage,
   type PtmTimes,
   type SchoolSettings,
@@ -69,14 +76,11 @@ import { PrimaryButton, SecondaryButton } from "../ui/buttons";
 import { ChoiceGroup, FormMessage, TextField, WIDTH } from "../ui/fields";
 import { useSetupAction } from "../ui/useSetupAction";
 import { choiceHeading, settingsCopy, type SettingsCopy } from "./copy";
+import FamilyContactCard, { type SavedFamilyContact } from "./FamilyContactCard";
 import { AFFILIATION_MAX, BOARD_SUGGESTIONS, checkSchoolDetails, type DetailsInput } from "./details";
 import { classRenames } from "./rename";
+import { CARD, H2, NOTE } from "./styles";
 
-const H2 = "font-heading font-semibold text-text text-[26px] leading-[1.2] tracking-tight";
-// A card is a column, so each Save sits at the foot of its card and the
-// buttons of cards side by side line up.
-const CARD = "flex min-w-0 flex-col rounded-md border border-border bg-surface p-5 sm:p-6";
-const NOTE = "text-[15px] leading-[1.5] text-muted";
 const COMMON = ADMIN_COPY.common;
 
 function isClassWord(value: string): value is ClassWord {
@@ -91,6 +95,10 @@ function isParentsMayMessage(value: string): value is ParentsMayMessage {
   return (PARENTS_MAY_MESSAGE as readonly string[]).includes(value);
 }
 
+function isHomeworkHandIn(value: string): value is HomeworkHandIn {
+  return (HOMEWORK_HAND_IN as readonly string[]).includes(value);
+}
+
 export default function SettingsManager({
   school,
   details,
@@ -99,6 +107,8 @@ export default function SettingsManager({
   classes,
   exampleLabel,
   answersGivenAgain,
+  familyContact,
+  people,
 }: {
   school: string;
   /** The school's name, board, UDISE code and affiliation number as saved; "" for none. */
@@ -111,6 +121,10 @@ export default function SettingsManager({
   exampleLabel: string | null;
   /** Whether Rahat gives a teacher's kept answer again yet (a checker is switched on). */
   answersGivenAgain: boolean;
+  /** Whom families ask about their child's data, as saved; null while nobody is chosen. */
+  familyContact: SavedFamilyContact | null;
+  /** Everyone who works at the school today, for that choice. */
+  people: { id: string; name: string }[];
 }) {
   const copy = settingsCopy(terms);
   return (
@@ -126,8 +140,10 @@ export default function SettingsManager({
       <PassMarkCard school={school} passMark={settings.passMarkPercent} copy={copy} />
       <ParentsMayMessageCard school={school} saved={settings.parentsMayMessage} copy={copy} />
       <EarlyCollectionCard school={school} saved={settings.earlyCollection} copy={copy} />
+      <HomeworkCard school={school} saved={settings.homeworkHandIn} copy={copy} />
       <StandingAnswersCard school={school} hours={settings.standingAnswerHours} copy={copy} givenAgain={answersGivenAgain} />
       <LateWorkCard school={school} days={settings.lateWorkStepDays} copy={copy} />
+      <FamilyContactCard school={school} saved={familyContact} people={people} copy={copy} />
       <NoticePeriodCard
         school={school}
         staff={settings.staffNoticeDays}
@@ -721,6 +737,53 @@ function EarlyCollectionCard({ school, saved, copy }: { school: string; saved: S
         </div>
       </form>
       {deleteDialog}
+    </section>
+  );
+}
+
+// ─── Homework: how finished work comes back ──────────────────────────────────
+
+function HomeworkCard({ school, saved, copy }: { school: string; saved: HomeworkHandIn; copy: SettingsCopy }) {
+  const [choice, setChoice] = useState<HomeworkHandIn>(saved);
+  const action = useSetupAction();
+  const headingId = useId();
+  const words = copy.homeworkHandIn;
+
+  function submit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (action.pending) return;
+    action.run(() => saveHomeworkHandIn(school, choice), { doneMessage: COMMON.saved });
+  }
+
+  return (
+    <section aria-labelledby={headingId} className={CARD}>
+      <h2 id={headingId} className={H2}>
+        {words.heading}
+      </h2>
+      <form noValidate onSubmit={submit} className="mt-4 flex flex-1 flex-col">
+        <ChoiceGroup
+          name="homework-hand-in"
+          legend={words.legend}
+          options={HOMEWORK_HAND_IN.map((v) => ({ value: v, label: words.options[v].label, description: words.options[v].description }))}
+          value={choice}
+          onChange={(v) => {
+            if (isHomeworkHandIn(v)) setChoice(v);
+          }}
+          readOnly={action.pending}
+          layout="column"
+        />
+
+        <p className={`mt-4 ${NOTE}`}>{words.note}</p>
+
+        <div className="mt-auto pt-6">
+          <PrimaryButton type="submit" busy={action.pending}>
+            {action.pending ? COMMON.saving : COMMON.save}
+          </PrimaryButton>
+          <div className="mt-2">
+            <FormMessage error={action.error} done={action.done} />
+          </div>
+        </div>
+      </form>
     </section>
   );
 }

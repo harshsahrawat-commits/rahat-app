@@ -36,7 +36,12 @@ function dbAnswering(rpcAnswers: Record<string, Answer>, removals: Removal[] = [
     tick?.();
     return Array.isArray(came) ? { data: { hasNext: false, folders: [], objects: came }, error: null } : { data: null, error: came };
   });
-  const from = vi.fn(() => ({ remove, listV2 }));
+  // What is listed here came up into the Workspace's bucket; the other buckets are empty.
+  const empty = async () => {
+    tick?.();
+    return { data: { hasNext: false, folders: [], objects: [] }, error: null };
+  };
+  const from = vi.fn((bucket: string) => ({ remove, listV2: bucket === "workspace-files" ? listV2 : empty }));
   return { db: { rpc, storage: { from } } as unknown as SupabaseClient<Database>, rpc, remove, from, listV2 };
 }
 
@@ -48,7 +53,14 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+// The counts of calls include one listing for each bucket files come up into: three since #1916.
 describe("runDocumentsClock", () => {
+  it("looks for files that were never kept in every bucket a browser or phone sends to", async () => {
+    const { db, from } = dbAnswering({ documents_purge_deleted: { data: 0, error: null }, documents_claim_unused_uploads: { data: [], error: null } });
+    await runDocumentsClock(db);
+    expect((from.mock.calls as unknown as [string][]).map(([bucket]) => bucket)).toEqual(["workspace-files", "admission-documents", "school-guides"]);
+  });
+
   it("empties the Deleted list, then removes the unused uploads' bytes and confirms them erased", async () => {
     const claimed = uploads(3);
     const { db, rpc, remove, from } = dbAnswering({
@@ -67,7 +79,7 @@ describe("runDocumentsClock", () => {
     ]);
     expect(from).toHaveBeenCalledWith(WORKSPACE_BUCKET);
     expect(remove).toHaveBeenCalledWith(claimed.map((u) => u.storage_path));
-    expect(counts).toEqual({ purged: 2, erased: 3, waiting: 0, neverKept: 0, calls: 6, callsFailed: 0 });
+    expect(counts).toEqual({ purged: 2, erased: 3, waiting: 0, neverKept: 0, calls: 8, callsFailed: 0 });
     expect(documentsOutcome(counts)).toBe("ok");
   });
 
@@ -81,7 +93,7 @@ describe("runDocumentsClock", () => {
 
     expect(rpc).toHaveBeenCalledTimes(3);
     expect(remove).not.toHaveBeenCalled();
-    expect(counts).toEqual({ purged: 0, erased: 0, waiting: 0, neverKept: 0, calls: 4, callsFailed: 0 });
+    expect(counts).toEqual({ purged: 0, erased: 0, waiting: 0, neverKept: 0, calls: 6, callsFailed: 0 });
     expect(documentsOutcome(counts)).toBe("ok");
   });
 
@@ -102,7 +114,7 @@ describe("runDocumentsClock", () => {
     expect(remove.mock.calls.map(([paths]) => paths.length)).toEqual([PATHS_PER_REMOVE, PATHS_PER_REMOVE, 5]);
     const confirmed = (rpc.mock.calls as unknown as [string, { p_files: string[] }][]).find(([name]) => name === "documents_uploads_erased")?.[1];
     expect(confirmed?.p_files).toEqual([...claimed.slice(0, PATHS_PER_REMOVE), ...claimed.slice(PATHS_PER_REMOVE * 2)].map((u) => u.file_id));
-    expect(counts).toEqual({ purged: 0, erased: PATHS_PER_REMOVE + 5, waiting: PATHS_PER_REMOVE, neverKept: 0, calls: 8, callsFailed: 1 });
+    expect(counts).toEqual({ purged: 0, erased: PATHS_PER_REMOVE + 5, waiting: PATHS_PER_REMOVE, neverKept: 0, calls: 10, callsFailed: 1 });
     expect(documentsOutcome(counts)).toBe("partial");
   });
 
@@ -118,7 +130,7 @@ describe("runDocumentsClock", () => {
     const counts = await runDocumentsClock(db);
 
     expect(rpc.mock.calls.map(([name]) => name)).not.toContain("documents_uploads_erased");
-    expect(counts).toEqual({ purged: 0, erased: 0, waiting: 2, neverKept: 0, calls: 5, callsFailed: 1 });
+    expect(counts).toEqual({ purged: 0, erased: 0, waiting: 2, neverKept: 0, calls: 7, callsFailed: 1 });
     expect(documentsOutcome(counts)).toBe("failed");
     const logged = JSON.stringify(vi.mocked(console.error).mock.calls);
     expect(logged).toContain("network");
@@ -132,7 +144,7 @@ describe("runDocumentsClock", () => {
       documents_uploads_erased: { data: 1, error: null },
     });
     const one = await runDocumentsClock(first.db);
-    expect(one).toEqual({ purged: 0, erased: 1, waiting: 0, neverKept: 0, calls: 6, callsFailed: 1 });
+    expect(one).toEqual({ purged: 0, erased: 1, waiting: 0, neverKept: 0, calls: 8, callsFailed: 1 });
     expect(documentsOutcome(one)).toBe("partial");
 
     // Nothing to erase was named, but what came up and was never kept need not wait for that.
@@ -148,7 +160,7 @@ describe("runDocumentsClock", () => {
     );
     const two = await runDocumentsClock(second.db);
     expect(second.remove.mock.calls).toEqual([[["arriving/school/uploads/mrs-rao/left.jpg"]], [["school/uploads/mrs-rao/lost.pdf"]]]);
-    expect(two).toEqual({ purged: 4, erased: 0, waiting: 0, neverKept: 2, calls: 6, callsFailed: 1 });
+    expect(two).toEqual({ purged: 4, erased: 0, waiting: 0, neverKept: 2, calls: 8, callsFailed: 1 });
     expect(documentsOutcome(two)).toBe("partial");
   });
 
@@ -161,7 +173,7 @@ describe("runDocumentsClock", () => {
 
     const counts = await runDocumentsClock(db);
 
-    expect(counts).toEqual({ purged: 0, erased: 0, waiting: 2, neverKept: 0, calls: 6, callsFailed: 1 });
+    expect(counts).toEqual({ purged: 0, erased: 0, waiting: 2, neverKept: 0, calls: 8, callsFailed: 1 });
     expect(documentsOutcome(counts)).toBe("failed");
   });
 
@@ -224,7 +236,7 @@ describe("A photo that came up and was never kept, because Mrs Rao closed the pa
     // Only the folder where files come up is looked at, the oldest first, so a kept file is never among them.
     expect(listV2).toHaveBeenCalledWith({ prefix: "arriving/", limit: PATHS_PER_REMOVE, sortBy: { column: "created_at", order: "asc" } });
     expect(remove.mock.calls).toEqual([[["arriving/school/uploads/mrs-rao/yesterday.jpg"]]]);
-    expect(counts).toEqual({ purged: 0, erased: 0, waiting: 0, neverKept: 1, calls: 5, callsFailed: 0 });
+    expect(counts).toEqual({ purged: 0, erased: 0, waiting: 0, neverKept: 1, calls: 7, callsFailed: 0 });
     expect(documentsOutcome(counts)).toBe("ok");
   });
 
@@ -255,18 +267,19 @@ describe("A worksheet that was put in Mrs Rao's folder and never written down, b
     expect(from).toHaveBeenCalledWith(WORKSPACE_BUCKET);
     expect(remove.mock.calls).toEqual([[lost]]);
     expect(rpc.mock.calls.at(-1)).toEqual(["documents_unrecorded_uploads", { p_limit: PATHS_PER_REMOVE }]);
-    expect(counts).toEqual({ purged: 0, erased: 0, waiting: 0, neverKept: 2, calls: 5, callsFailed: 0 });
+    expect(counts).toEqual({ purged: 0, erased: 0, waiting: 0, neverKept: 2, calls: 7, callsFailed: 0 });
     expect(documentsOutcome(counts)).toBe("ok");
   });
 
   it("is looked for also when the folder where files come up can't be read, and goes the next hour when it can't be listed or taken out", async () => {
     const down = { code: "500", message: "storage down" };
     const unread = dbAnswering({ ...nothingElse, documents_unrecorded_uploads: { data: lost, error: null } }, [], undefined, down);
-    expect(await runDocumentsClock(unread.db, { now: () => NOW })).toMatchObject({ neverKept: 2, callsFailed: 1 });
+    // The two other buckets are still looked at.
+    expect(await runDocumentsClock(unread.db, { now: () => NOW })).toMatchObject({ neverKept: 2, calls: 7, callsFailed: 1 });
     const unlisted = dbAnswering({ ...nothingElse, documents_unrecorded_uploads: { data: null, error: { code: "57014", message: "timeout" } } });
     const one = await runDocumentsClock(unlisted.db, { now: () => NOW });
     expect(unlisted.remove).not.toHaveBeenCalled();
-    expect(one).toMatchObject({ neverKept: 0, calls: 4, callsFailed: 1 });
+    expect(one).toMatchObject({ neverKept: 0, calls: 6, callsFailed: 1 });
     const refused = dbAnswering({ ...nothingElse, documents_unrecorded_uploads: { data: lost, error: null } }, [{ data: null, error: down }]);
     const two = await runDocumentsClock(refused.db, { now: () => NOW });
     expect(two).toMatchObject({ neverKept: 0, callsFailed: 1 });
@@ -275,7 +288,7 @@ describe("A worksheet that was put in Mrs Rao's folder and never written down, b
   });
 
   it("waits for the next hour when the run has no time left to look for it, or to take it out", async () => {
-    // The Deleted list, the claim, the folder and this list each take ten seconds.
+    // The Deleted list, the claim, the three buckets' folders and this list each take ten seconds.
     const run = async (stopBy: number) => {
       let t = 0;
       const late = dbAnswering({ ...nothingElse, documents_unrecorded_uploads: { data: lost, error: null } }, [], () => {
@@ -286,7 +299,7 @@ describe("A worksheet that was put in Mrs Rao's folder and never written down, b
       expect(counts).toMatchObject({ neverKept: 0, callsFailed: 0 });
       return late.rpc.mock.calls.map(([name]) => name);
     };
-    expect(await run(30_000)).toEqual(["documents_purge_deleted", "documents_claim_unused_uploads"]);
-    expect(await run(40_000)).toEqual(["documents_purge_deleted", "documents_claim_unused_uploads", "documents_unrecorded_uploads"]);
+    expect(await run(50_000)).toEqual(["documents_purge_deleted", "documents_claim_unused_uploads"]);
+    expect(await run(60_000)).toEqual(["documents_purge_deleted", "documents_claim_unused_uploads", "documents_unrecorded_uploads"]);
   });
 });

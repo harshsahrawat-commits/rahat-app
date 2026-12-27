@@ -19,6 +19,7 @@ import { toFamilyVisits, type FamilyVisit } from "@/lib/parent/medical-visits";
 import { toChildDocuments, type ChildDocumentRow } from "@/lib/parent/documents";
 import type { ChildMark } from "@/lib/waiting/child-attendance";
 import { INFO_DAYS } from "@/lib/waiting/information";
+import type { FamilySchoolUpdates } from "@/lib/waiting/rahat-update-items";
 import { familyMeetings, type ParentMeetingRow } from "@/lib/my-calendar/family";
 import { familyMe, readFamily } from "@/lib/requests/family";
 import { readRequests, type RequestSummary } from "@/lib/requests/read";
@@ -89,11 +90,18 @@ const KEYS_PER_READ = 50;
  * gated by is_guardian_of() (migration 20261223100000);
  * each child's homework from `parent_child_homework()`, gated by
  * is_guardian_of() (migration 20261223110000), one item for each piece still
- * to be done; each child's visits to the medical room from
+ * to be done, which one the family handed in through Rahat is not
+ * (`parent_child_handed_in()`, migration 20261224180000); each child's
+ * visits to the medical room from
  * `family_medical_visits()`, gated by is_guardian_of() (migration
- * 20261223200000); and the clubs the family is asked to choose and the
+ * 20261223200000); the clubs the family is asked to choose and the
  * club the child got, from `parent_club_choices()` and `parent_club_places()`
- * (migration 20261223230000), all gated the same way.
+ * (migration 20261223230000), all gated the same way; and each school's
+ * new updates in Rahat for everyone or for the families, from
+ * `my_rahat_updates()`, which gives them only to a parent who has said yes
+ * to a child still at the school (migration 20261224130000; F-285), each
+ * saying so when it answers the parent's own feedback
+ * (`my_rahat_update_thanks()`, migration 20261224140000; b68).
  *
  * READING IT RECORDS NOTHING ABOUT THE VISIT (audit F-076, the owner, 5
  * December 2026): Rahat keeps no record of when a parent looked, so a
@@ -139,9 +147,10 @@ export async function GET(req: Request) {
   // Only the days the lists can hold: today and the 30 days of "For your information".
   const first = addDays(today, -(INFO_DAYS - 1));
   const keeping = children.filter((c) => atSchool.has(c.id));
+  const schoolsKept = [...new Set(keeping.map((c) => c.schoolId))];
   // Every school they asked something at, one whose only child of theirs was taken off the record included.
   let familySchools: string[] = [];
-  const [registers, sent, shared, remarked, calendars, told, changed, substituted, issued, invited, conversations, noted, onLeave, unpaid, confirmations, asked, collected, rides, certified, set, medical, clubsAsked, clubsGiven] = await Promise.all([
+  const [registers, sent, shared, remarked, calendars, told, changed, substituted, issued, invited, conversations, noted, onLeave, unpaid, confirmations, asked, collected, rides, certified, set, medical, clubsAsked, clubsGiven, released, handedIn, thanks] = await Promise.all([
     Promise.all(children.map((c) => supabase.rpc("parent_child_attendance", { stu: c.id }))),
     supabase.rpc("parent_notices"),
     Promise.all(children.map((c) => supabase.rpc("parent_child_results", { stu: c.id }))),
@@ -198,8 +207,13 @@ export async function GET(req: Request) {
     Promise.all(children.map((c) => supabase.rpc("family_medical_visits", { p_student: c.id }))),
     Promise.all(children.map((c) => supabase.rpc("parent_club_choices", { stu: c.id }))),
     Promise.all(children.map((c) => supabase.rpc("parent_club_places", { stu: c.id }))),
+    // The new updates in Rahat at each school a child is still at, for everyone or for the families (F-285).
+    Promise.all(schoolsKept.map((s) => supabase.rpc("my_rahat_updates", { p_school: s, p_side: "parent" }))),
+    Promise.all(children.map((c) => supabase.rpc("parent_child_handed_in", { stu: c.id }))),
+    // Those that answer this parent's own feedback there (b68; migration 20261224140000).
+    Promise.all(schoolsKept.map((s) => supabase.rpc("my_rahat_update_thanks", { p_school: s, p_side: "parent" }))),
   ]);
-  const broken = [...registers, sent, ...shared, ...remarked, ...calendars, ...told, ...changed, ...substituted, ...issued, invited, conversations, noted, ...onLeave, unpaid, ...confirmations, ...asked, collected, ...rides, ...certified, ...set, ...medical, ...clubsAsked, ...clubsGiven].find((r) => r.error);
+  const broken = [...registers, sent, ...shared, ...remarked, ...calendars, ...told, ...changed, ...substituted, ...issued, invited, conversations, noted, ...onLeave, unpaid, ...confirmations, ...asked, collected, ...rides, ...certified, ...set, ...medical, ...clubsAsked, ...clubsGiven, ...released, ...handedIn, ...thanks].find((r) => r.error);
   if (broken) return failed(session.user.id, broken.error);
 
   const marks = new Map<string, ChildMark[]>(
@@ -219,7 +233,7 @@ export async function GET(req: Request) {
   const certificates = new Map<string, FamilyCertificateRequest[]>(children.map((c, i) => [c.id, toFamilyCertificateRequests(certified[i]!.data ?? [])]));
   const toldOf = new Map<string, ToldToFamily[]>(children.map((c) => [c.id, noted.data.filter((t) => t.studentId === c.id)]));
   const leaves = new Map<string, ChildLeave[]>(children.map((c, i) => [c.id, (onLeave[i]!.data ?? []).map(parentLeave)]));
-  const homework = new Map<string, HomeworkRow[]>(children.map((c, i) => [c.id, toChildHomework(set[i]!.data ?? [], today).homework]));
+  const homework = new Map<string, HomeworkRow[]>(children.map((c, i) => [c.id, toChildHomework(set[i]!.data ?? [], handedIn[i]!.data ?? [], today).homework]));
   const visits = new Map<string, FamilyVisit[]>(children.map((c, i) => [c.id, toFamilyVisits(medical[i]!.data ?? [])]));
   const feeClaims: NotReceivedClaim[] = (unpaid.data ?? []).map((r) => ({
     id: r.id,
@@ -235,6 +249,19 @@ export async function GET(req: Request) {
 
   const collections = toFamilyCollections(collected.data ?? []);
   const busChanges = rides.flatMap((r) => toRideChanges(r.data ?? []));
+  // Each school's updates, once for the family, with the family's children still there.
+  const updates: FamilySchoolUpdates[] = schoolsKept.map((school, i) => ({
+    schoolId: school,
+    studentIds: keeping.filter((c) => c.schoolId === school).map((c) => c.id),
+    updates: (released[i]!.data ?? []).map((u) => ({
+      id: u.id,
+      title: u.title,
+      words: u.words,
+      release: u.release,
+      releasedAt: u.released_at,
+      thanked: (thanks[i]!.data ?? []).some((t) => t.id === u.id),
+    })),
+  }));
 
   const clubRounds = new Map(children.map((c, i) => [c.id, toFamilyClubRound(clubsAsked[i]!.data ?? [])]));
   const clubPlaces = new Map(children.map((c, i) => [c.id, clubsGiven[i]!.data ?? []]));
@@ -260,7 +287,7 @@ export async function GET(req: Request) {
   // What the parent cleared, among these items only: cleared_items keeps
   // every clear for ever, and row-level security shows each person their own.
   const cleared = new Set<string>();
-  const keys = possibleKeys(children, marks, today, notices, results, remarks, calendar.news, changes, documents, meetings, conversations.data, toldOf, substitutions, feeClaims, collections, busChanges, certificates, homework, visits, clubPlaces);
+  const keys = possibleKeys(children, marks, today, notices, results, remarks, calendar.news, changes, documents, meetings, conversations.data, toldOf, substitutions, feeClaims, collections, busChanges, certificates, homework, visits, clubPlaces, updates);
   for (const school of new Set([...schools, ...familySchools])) {
     const own = keys.filter((k) => k.schoolId === school).map((k) => k.key);
     for (let i = 0; i < own.length; i += KEYS_PER_READ) {
@@ -276,7 +303,7 @@ export async function GET(req: Request) {
 
   return json({
     ok: true,
-    ...familyLists(children, marks, cleared, today, notices, results, remarks, calendar, changes, documents, meetings, conversations.data, toldOf, leaves, now, substitutions, feeClaims, details, collections, busChanges, certificates, homework, visits, clubRounds, clubPlaces),
+    ...familyLists(children, marks, cleared, today, notices, results, remarks, calendar, changes, documents, meetings, conversations.data, toldOf, leaves, now, substitutions, feeClaims, details, collections, busChanges, certificates, homework, visits, clubRounds, clubPlaces, updates),
   });
 }
 

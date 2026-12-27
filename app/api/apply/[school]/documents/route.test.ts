@@ -10,8 +10,12 @@ vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: vi.fn() }));
 const mockedAdmin = vi.mocked(createAdminClient);
 
 function wire(result: { data?: unknown; error?: unknown }) {
-  const rpc = vi.fn().mockResolvedValue({ data: null, error: null, ...result });
-  mockedAdmin.mockReturnValue({ rpc } as unknown as ReturnType<typeof createAdminClient>);
+  // The folder is asked for first, so its photos can be made clean (#1916).
+  const rpc = vi.fn(async (fn: string, _args?: unknown) =>
+    fn === "admission_upload_target" ? { data: { school_id: "s", application_id: "a" }, error: null } : { data: null, error: null, ...result },
+  );
+  const storage = { from: () => ({ list: async () => ({ data: [], error: null }) }) };
+  mockedAdmin.mockReturnValue({ rpc, storage } as unknown as ReturnType<typeof createAdminClient>);
   return rpc;
 }
 

@@ -13,6 +13,7 @@ import { GET } from "./route";
 const STUDENT = "11111111-2222-3333-4444-555555555555";
 const OTHER_STUDENT = "99999999-8888-7777-6666-555555555555";
 const RPC = "rpc.parent_child_homework";
+const HANDED_IN = "rpc.parent_child_handed_in";
 const OWN = { "rpc.parent_children_display": { data: [{ student_id: STUDENT, school_id: "s1", school_name: "Dev School", class_label: "4-A" }] } };
 // 20:00 UTC on 4 January is 1:30 am on 5 January in India.
 const NOW = new Date("2027-01-04T20:00:00Z");
@@ -27,10 +28,13 @@ function row(over: Record<string, unknown> = {}) {
     set_by_name: "Mrs Rao",
     set_at: "2027-01-04T05:30:00+00:00",
     changed_at: null,
+    not_done_at: null,
     files: [],
     ...over,
   };
 }
+/** Beside a piece: whether it can be handed in through Rahat, and what was. */
+const beside = (over: Record<string, unknown> = {}) => ({ homework_id: "h1", can_hand_in: true, handed_in_at: null, changed_at: null, files: [], ...over });
 
 function signedIn(responses: MockResponses = {}, userId = `p-${Math.random()}`) {
   const supabase = createMockSupabase({ user: { id: userId }, responses });
@@ -89,7 +93,10 @@ describe("GET /api/parent/children/[studentId]/homework", () => {
             setBy: "Mrs Rao",
             setAt: "2027-01-04T05:30:00+00:00",
             changedAt: null,
+            notDoneAt: null,
             files: [{ fileId: "f1", name: "Page 12.pdf", type: "application/pdf" }],
+            canHandIn: false,
+            handedIn: null,
           },
           {
             homeworkId: "h2",
@@ -99,7 +106,10 @@ describe("GET /api/parent/children/[studentId]/homework", () => {
             setBy: "Ravi Teacher",
             setAt: "2027-01-04T05:30:00+00:00",
             changedAt: "2027-01-04T09:00:00+00:00",
+            notDoneAt: null,
             files: [],
+            canHandIn: false,
+            handedIn: null,
           },
         ],
       },
@@ -110,14 +120,43 @@ describe("GET /api/parent/children/[studentId]/homework", () => {
     signedIn({
       ...OWN,
       [RPC]: { data: [row({ set_by: "st1", teaching_group_id: "g1", files: [{ id: "f1", name: "a.pdf", type: "application/pdf", storage_path: "s1/a" }] })] },
+      [HANDED_IN]: { data: [beside({ handed_in_at: "2027-01-04T10:00:00+00:00", given_by: "u1", files: [{ id: "g1", file: "u1", name: "b.jpg", type: "image/jpeg", storage_path: "s1/b" }] })] },
     });
 
     const res = await GET(req(), params(STUDENT));
-    const body = (await res.json()) as { homework: { homework: (Record<string, unknown> & { files: Record<string, unknown>[] })[] } };
+    const body = (await res.json()) as {
+      homework: { homework: (Record<string, unknown> & { files: Record<string, unknown>[]; handedIn: Record<string, unknown> & { files: Record<string, unknown>[] } })[] };
+    };
 
     const piece = body.homework.homework[0]!;
-    expect(Object.keys(piece).sort()).toEqual(["body", "changedAt", "dueOn", "files", "homeworkId", "setAt", "setBy", "subject"]);
+    expect(Object.keys(piece).sort()).toEqual(["body", "canHandIn", "changedAt", "dueOn", "files", "handedIn", "homeworkId", "notDoneAt", "setAt", "setBy", "subject"]);
     expect(Object.keys(piece.files[0]!).sort()).toEqual(["fileId", "name", "type"]);
+    expect(Object.keys(piece.handedIn).sort()).toEqual(["at", "changedAt", "files"]);
+    expect(Object.keys(piece.handedIn.files[0]!).sort()).toEqual(["fileId", "name", "type", "uploadId"]);
+  });
+
+  it("in a school on Online too, says which piece can be handed in and what was, and calls nothing missing", async () => {
+    signedIn({
+      ...OWN,
+      [RPC]: { data: [row(), row({ homework_id: "h2", subject: "Mathematics" })] },
+      [HANDED_IN]: {
+        data: [
+          beside({ homework_id: "h2" }),
+          beside({ handed_in_at: "2027-01-06T14:00:00+00:00", changed_at: "2027-01-07T03:00:00+00:00", files: [{ id: "g1", file: "u1", name: "Page 12.jpg", type: "image/jpeg" }] }),
+        ],
+      },
+    });
+
+    const { homework } = (await (await GET(req(), params(STUDENT))).json()) as { homework: { homework: { homeworkId: string; canHandIn: boolean; handedIn: unknown }[] } };
+
+    expect(homework.homework.map(({ homeworkId, canHandIn, handedIn }) => ({ homeworkId, canHandIn, handedIn }))).toEqual([
+      {
+        homeworkId: "h1",
+        canHandIn: true,
+        handedIn: { at: "2027-01-06T14:00:00+00:00", changedAt: "2027-01-07T03:00:00+00:00", files: [{ fileId: "g1", uploadId: "u1", name: "Page 12.jpg", type: "image/jpeg" }] },
+      },
+      { homeworkId: "h2", canHandIn: true, handedIn: null },
+    ]);
   });
 
   it("answers 200 with nothing for the caller's own child with nothing set", async () => {
@@ -161,12 +200,14 @@ describe("GET /api/parent/children/[studentId]/homework", () => {
     ]);
   });
 
-  it("says a failed read is a failure, never an empty list", async () => {
-    signedIn({ ...OWN, [RPC]: { data: null, error: { message: "boom" } } });
+  it("says a failed read is a failure, never an empty list, nor homework with nothing handed in", async () => {
+    for (const broken of [RPC, HANDED_IN]) {
+      signedIn({ ...OWN, [RPC]: { data: [row()] }, [broken]: { data: null, error: { message: "boom" } } });
 
-    const res = await GET(req(), params(STUDENT));
+      const res = await GET(req(), params(STUDENT));
 
-    expect(res.status).toBe(502);
-    expect(await res.json()).toEqual({ ok: false, error: "Couldn't load right now. Try again in a moment." });
+      expect(res.status, broken).toBe(502);
+      expect(await res.json()).toEqual({ ok: false, error: "Couldn't load right now. Try again in a moment." });
+    }
   });
 });

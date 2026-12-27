@@ -1086,13 +1086,39 @@ teacher, and is Finance switched on with someone in it who can sign in
   the rulebook's own read rule: "Cash counting", made from a line for the
   office, is a skill Mrs Das (office) can use and Mr Dev (teacher) never
   sees. While the admin has the line taken out, the skill is the admin's alone
-  to read, as the line is: it still holds its name, so the admin finds it and
-  can stop it. It returns to the others when the line is put back in.
+  to read, as the line is: it still holds its name, so the admin finds it on
+  Your skills and can stop it, and Rahat follows it for nobody. It returns to
+  the others when the line is put back in.
 - **A procedure's name and steps** are `procedure_name` and
   `procedure_steps` (one step a line) on its finding (`case_findings`, the
   same migration), only while the finding is sorted as written down: sorting
-  it as something else empties both, and rewording it keeps them. No screen
-  writes them and applying makes no skill from them yet.
+  it as something else empties both, and rewording it keeps them. The team
+  writes them on the plan's page under "Procedures with steps"
+  (`saveCaseProcedure()`), as the school said them; no model writes them.
+  When another finding turns out to say the same and speaks for both, the
+  steps stay where they were written and are still the rule's
+  (`holdersOfSteps()`). The plan waits until the team settles it while two
+  procedures share a name; one rule for the same people has two, also when
+  they stand on two findings that say the same; the steps were written for
+  other people than the rule is for (the office's, for a rule that is
+  everyone's), or for a rule that is not sorted as written down; or a
+  procedure is more than a school skill holds, 12 steps of at most 300
+  characters each (`keptSteps()`). Saving the steps on the plan's page
+  writes them on the rule itself and on every finding that held some, so one
+  set stands.
+- **Each procedure is drawn as a flow diagram** in the plan the heads read,
+  on the page and in the PDF, with its steps numbered beside it
+  (`lib/adapting/procedure-flow.ts` for what is drawn;
+  `ProcedureFlow.tsx` and `lib/adapting/plan-print.ts` draw it). A step
+  written "If the bus is more than 15 minutes late: ring each parent" is a
+  question, its Yes going down to what to do and its No past it to the next
+  step; every other step is a box, and the last leads to "Done". Only that
+  colon says where a question ends. An "If" step without it, one that also
+  says what to do otherwise, one that only points back ("If not: …") and one
+  whose colon comes before what somebody says ("If a parent rings say: the
+  bus is late") each stay one box in the school's own words, and the team
+  sees the drawing before the heads do. A rule with no steps stays a
+  sentence, as before.
 
 **As built (A12, part 2, 28 November 2026): applying, on a database on this
 machine.** No database change. The plain rules are `lib/adapting/apply.ts`;
@@ -1248,6 +1274,19 @@ the loader's connection that refuses any database not on this machine.
   two answers, and no line is left out (`null` leaves a setting as it is).
   The record keeps the value before, and a put back sets it again unless the
   school changed it since.
+- **Each procedure with steps becomes a school skill** (22 December 2026),
+  tied to its line in School rules, so whoever the line is for can use it and
+  nobody else. A skill already in use or waiting under that name stops the
+  plan, because two of one name could not be told apart.
+  - *Put back* stops the skill, and what people did with it stays on record.
+    One the admin changed since stays in use, and its line with it. Applied
+    again, a skill the school still has is not added twice, and one the admin
+    stopped is not brought back.
+  - *A line the admin took out,* whose skill they had changed, comes back
+    with that same skill, the admin's steps kept, when the plan is applied
+    again; a put back ties the skill to its old line.
+  - *One rule said for two kinds of people* is two lines, each with its own
+    skill, also when the plan is applied again (`standingLines()`).
 - **The week's timetable goes in with it** (22 December 2026;
   `lib/adapting/apply-timetable.ts` decides, `apply-timetable-db.ts` writes),
   after the lists, so it finds the Sections and teachers they bring in. The
@@ -1276,10 +1315,9 @@ the loader's connection that refuses any database not on this machine.
     already taught end yesterday. The week stays once the school changed any
     lesson of it, a substitute took one, or its session has ended. The
     periods, rooms and subjects stay.
-- **Not yet here:** the procedures as school skills, each drawn as a flow
-  diagram (below); and the report card, letterhead, documents and salary
-  sheet, which the command names as still to set up by hand (#1596).
-- **The owner's answers of 28 November 2026**, for the parts still to come:
+- **Not yet here:** the report card, letterhead, documents and salary sheet,
+  which the command names as still to set up by hand (#1596).
+- **The owner's answers of 28 November 2026:**
   - *Procedures.* A procedure the school shares, in an interview, a document
     or a list of steps, goes into the case like any other answer and is read
     with the rest. In the document the school reads, each procedure is drawn
@@ -1443,7 +1481,7 @@ The build, in order:
 | F1 | Built (below). The row and the page for staff and parents, the thank-you, the person's own list, and the Rahat team's list of each school's feedback | Yes |
 | F1b | A picture of the screen with a piece of feedback, as Harsh decided on 22 December 2026 (option A): Rahat attaches a picture of what the person sees, who looks at it first and can remove it before sending. Only the sender and the Rahat team open it. Its database part is built (below); its screens come next | Yes (`20261225050000`) |
 | F2 | Built (below). The fortnightly review: the clock, alike pieces grouped across schools with the library check (A17), the team's review screen, and its answer for each group: Rahat already does this, it is a setting, build it for this school, build it for every school (A16's answers), about the school and not Rahat, or not planned. A group the team chooses to build becomes a GitHub issue. The model for the grouping is a proposal to test with the owner: Opus 5.5 at high, by batch, as the nightly run uses. Its thinking is built ahead of the slot (N11, below) | Yes |
-| F3 | Hearing back, as Harsh decided on 5 December 2026 (audit F-285): no reply to each person about their piece. The team turns the feedback into a plan and proposes it to the school's chosen decision maker; once the school's yes is given and the change is built, tested and released (as a beta or a full version), every user at that school is told "These are the new updates in Rahat", with a short thank-you to the people whose feedback asked for it. The database parts of the update and of the thank-you are built (below); the screens of both come next | Yes, two (`20261224130000`, `20261224140000`) |
+| F3 | Hearing back, as Harsh decided on 5 December 2026 (audit F-285): no reply to each person about their piece. The team turns the feedback into a plan and proposes it to the school's chosen decision maker; once the school's yes is given and the change is built, tested and released (as a beta or a full version), every user at that school is told "These are the new updates in Rahat", with a short thank-you to the people whose feedback asked for it. Built (below): the update, its screens for the team, the staff and the families, and the thank-you | Yes, two (`20261224130000`, `20261224140000`) |
 | Later | "I have an idea" from the Rahat bar. Feedback by email to Rahat's address is not planned: feedback comes through the "Feedback and ideas" row (Harsh, 5 December 2026, audit F-183) | No |
 
 **As built (F1, 28 November 2026).** Migration
@@ -1587,6 +1625,20 @@ that came through Fit my school is approved there, and otherwise the team
 arranges it with the school. Its reverse is
 `supabase/reverse/20261224130000_new_updates_in_rahat.sql`.
 
+**As built (F3, the team's and the staff's screens, 22 December 2026).** The
+team releases an update from the school's case file, under New updates
+(`/team/[school]/updates`): a title, what's new, Full version or Beta, and
+For, with Everyone already chosen and Staff or Families when it touches only
+them; beside the form, what was released for the school. Each member of the
+school's staff reads a new one under For your information for 30 days, "New
+in Rahat: <title>" with "New updates in Rahat" (and "· Beta" for a beta), and
+See updates opens New updates in Rahat (`/[school]/updates`), every update for
+the staff, newest first; Feedback and ideas links there too. A family reads
+the same for everyone and for the families: one item under For your
+information however many of its children are at the school (GET
+/api/parent/waiting), and its own New updates in Rahat (`/parent/updates`,
+through GET /api/parent/updates), one part per school.
+
 **As built (F3, the thank-you's database part, 22 December 2026; later lane
 L-D, b68).** Migration `20261224140000_thanks_for_feedback_in_updates.sql`
 adds `rahat_update_thanks`: which groups of feedback (the fortnightly review's
@@ -1613,6 +1665,19 @@ and feedback sent from another school thanks nobody here. Somebody removed
 from the school by mistake and added again with the same sign-in reads the
 update and is thanked like anyone who never left. Its reverse is
 `supabase/reverse/20261224140000_thanks_for_feedback_in_updates.sql`.
+
+**As built (F3, the thank-you's screens, 22 December 2026).** Under each
+update on the team's New updates (`/team/[school]/updates`), Feedback it
+answers lists the groups of feedback from this school the team chose to
+build, built yet or not, each with "Chosen to build for this school" or "Chosen
+to build for every school" and how many people at the school it thanks, never
+who; the team links one only where the update answers it, with Thank senders,
+and the row then says Thanked. The person whose feedback is in a linked group, and
+only they, reads "Thank you: your feedback asked for this." under that update
+on their New updates in Rahat (`/[school]/updates`, and `/parent/updates`
+through GET /api/parent/updates), and "· Your feedback asked for this" on its
+item under For your information. The local seed's section 13 holds one group
+of Tarun's feedback the team chose to build, so journey 13 walks it.
 
 ### 5.9 A real school on the live system
 
@@ -1709,7 +1774,7 @@ review; A1, A9, A12, A13, F1 and F2 also touch who can see what or signing in.
 | A9 | Built in two parts (section 5.4, "As built"): the record of emails, their questions and the replies; then approving and sending. Emailed questions: Rahat's own address, the introduction, a few questions at a time to the chosen people, stop, and the record of what was sent | Change 3 |
 | A10 | Built (section 5.4, "As built"). Reading replies: the signed webhook, the reply matched to the email of questions it answers and its person (one reply may answer several), attachments into the case, a reply from an unknown address kept apart | No |
 | A11 | The week-two plan: one document made from the findings, with no names and a role shown only where at least three of the chosen people hold it, enforced in code with a test; the owner's check; the heads' go-ahead recorded | No |
-| A12 | Applying the plan, in three parts. Part 1 built (section 5.5, "As built (A12, part 1)"): the record of each plan applied and of every record it added or changed, before and after, the school's rulebook, and a skill's origin from the plan. Part 2, as a Rahat-team command on a database on this machine like the loader (A13 brings it to the live system, still run by Claude Code from the repository, audit F-246), built in its first half ("As built (A12, part 2)"): the rulebook's lines and Finance switched on with the people named in it (decision 19), as one batch with before and after kept, "put back" as one step, and the count against the school's own lists; and the staff and student lists loaded through the loader's import code, the school's calendar, and the settings a line names in words (22 December 2026). Still to come in part 2: the procedures as school skills. Part 3: the rulebook for the admin and the bar, built as School rules and the bar's `school_rules` (audit F-045) | Change 4 (part 1) |
+| A12 | Applying the plan, in three parts. Part 1 built (section 5.5, "As built (A12, part 1)"): the record of each plan applied and of every record it added or changed, before and after, the school's rulebook, and a skill's origin from the plan. Part 2, as a Rahat-team command on a database on this machine like the loader (A13 brings it to the live system, still run by Claude Code from the repository, audit F-246), built in its first half ("As built (A12, part 2)"): the rulebook's lines and Finance switched on with the people named in it (decision 19), as one batch with before and after kept, "put back" as one step, and the count against the school's own lists; and the staff and student lists loaded through the loader's import code, the school's calendar, and the settings a line names in words, and the procedures with steps as school skills (22 December 2026). Part 3: the rulebook for the admin and the bar, built as School rules and the bar's `school_rules` (audit F-045) | Change 4 (part 1) |
 | A13 | A real school on the live system: Claude Code runs `school:create`, `school:import` and `plan:apply` against production for one school, never a screen or command inside Rahat (decided by Harsh on 5 Dec 2026, audit F-246), after #135's checklist | Change 5 |
 | A14 | Replaced by F1 to F3, Feedback and ideas (section 5.8; the owner, 28 November 2026). F1 is built | Change 6 (F1), and F2 |
 | A15 | The gap list across schools; then the finish: `docs/adapting.md` as built, the lines this makes untrue in [what Rahat is](rahat-product-architecture.md) and [the onboarding plan](school-onboarding-plan.md), and a walkthrough on the Mac as the Rahat team, a teacher answering by email, the heads reading the plan and the admin | No |

@@ -2,7 +2,7 @@
 purpose: What requests are in Rahat as built (capability 3), people reaching each other through Rahat, with the records and who reads them, Messages for staff and families, conversations on a record's page, absence notes, cover, the office and the admin, instructions through notices and families' deadline items, Rahat's part (looking first, the message cards, replies prepared ahead, standing answers and their two checks, telling the parent about a note), the clock, the gate, the owner's decisions and the research behind them
 read_when: Changing anything under app/[school]/messages, app/parent/messages, app/api/parent/requests, lib/requests, the requests' tables and functions, a notice's private reply, its reminder or a family's deadline item, the absence note, cover, "Ask admin", the bar's message tools, replies prepared ahead, standing answers or telling the parent about a note; or building anything that sends words from one person to another
 kind: living
-verified: 2026-12-26 at fd3d3d75
+verified: 2026-12-27 at 44288352
 ---
 # Requests: people reach each other through Rahat
 
@@ -214,8 +214,11 @@ office and no claim, also once her child's admission was taken back as entered i
 error (`my_own_children()`, which the parent side reads too, #1593); her Messages list, Waiting for you, bell, late work and
 Rahat bar there leave it out (`readStaffLists()`, `onStaffLists()`), and
 Rahat prepares no reply to it: it lives on her parent side (#934, the
-coordinator's choice of 22 December 2026). Once her parent pages list no child
-any more she has no parent side to open, so it stays on her staff lists (#1593). Rahat never offers a parent
+coordinator's choice of 22 December 2026). It stays on her staff lists when her
+parent side has no page to answer it on: once her parent pages list no child
+any more (#1593), and for the one child whose family pages her answer on the
+consent page keeps closed ([parents-consent.md](parents-consent.md)), while her
+questions about her other children wait on her parent side. Rahat never offers a parent
 themselves to write to, so a Class teacher's own family sends a reason for
 an absence to the office (a school's own "Co-class teacher" duty reaches
 nothing, #1567), or the child's other parent

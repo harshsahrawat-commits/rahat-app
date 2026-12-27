@@ -2,7 +2,7 @@
 purpose: How a parent is asked, at first sign-in, whether the school may keep their child's record in Rahat. What the law asks of that page, the owner's decisions, how each answer is recorded, and what is not built yet
 read_when: Changing family_consent_words, family_consent_contacts or family_consent_answers, consent_words(), parent_consents(), answer_consent(), child_consents(), families_consent() or set_family_consent_contact(), the consent page's words or its screens, or adding anything new Rahat keeps about a child or a family
 kind: living
-verified: 2026-12-22 at be2f530
+verified: 2026-12-26 at 44288352
 ---
 # Parents' consent
 
@@ -22,7 +22,8 @@ own sign-in, is asked on his own first day.
 - **What "Don't agree" closes** (22 December 2026, option A): the school keeps
   doing its own work, so teachers still record the child's attendance and
   marks; that parent's family pages stay closed until they agree, and the
-  office sees "Not agreed" and can call them. Not built yet.
+  office sees "Not agreed" and can call them. What the office sees is built;
+  closing the family's pages is not yet.
 - **In English only for now** (22 December 2026), like every Rahat screen. The
   law's other languages, due by 13 May 2027, are issue #1688.
 - **The admission form is its own piece of work** (22 December 2026), kept
@@ -107,9 +108,56 @@ Migration `20261225030000`. Three tables nobody signed in writes directly:
 The older table `consents` (`20260629130000`) has no writer and is not used
 here.
 
+## The screens
+
+- **The parent's page** (`app/parent/ConsentPage.tsx`) opens by itself on Home
+  after the parent has confirmed a child as theirs, before anything else of the
+  family's, once for each school, for every child of theirs there at once. It
+  draws whatever the words in force say, so its text is never in the code:
+  `lib/parent/consent.ts` lists the parts a row of words must have. In a line,
+  `{name}` is the child's full name, `{child}` the first name, `{one|many}`
+  takes its second form for two children or more, `**words**` are bold and
+  `[words](https://…)` is a link. Two parents on one sign-in say who is
+  answering. "Agree" and "Don't agree" are the same size, and nothing is ticked
+  beforehand. It always opens at its top, and a page that changed while the
+  parent read it (its words, a name, a child taken off the family's list, a
+  parent given a sign-in of their own) is drawn afresh and says so there.
+- **The answer** stands on the child's page under Consent, with Change, which
+  opens the same page (`/parent/consent?child=`). It sits outside the family's
+  gate, so a "Don't agree" that closes the family's pages never closes the way
+  back.
+- **A copy** of every answer the record gains, with the page as it was read
+  (every parent of the sign-in named) and who answered, goes to the family's
+  email (`lib/email/consent-copy.ts`): the same
+  answer on the Hindi page is a new one, the same button pressed twice is not.
+- **What a "Don't agree" closes** is read, not assumed: a child who has an
+  answer and is not among the children the family may read shows as closed on
+  Home (`ConsentClosed.tsx`). Today nothing is closed.
+- **A member of staff who is also a parent** keeps the way to the parent side in
+  the staff menu, or above Your bus for a driver or a marshal, whatever they
+  answered (`lib/parent/is-parent.ts`), because
+  that is where the answer is changed, and a question they asked the office as a
+  parent still shows as theirs, never as one to answer (`staffMe()`,
+  `lib/requests/read.ts`). What they asked about a child whose pages are closed
+  to them stays on their staff lists, because their parent side leaves it out.
+- **The office** sees under Consent on Students, for the children it admits,
+  each Section's families who have not agreed or not answered, with their names
+  (`app/[school]/students/Consents.tsx`), and on a child's record who answered
+  and when, the earlier answers below (`ChildConsent.tsx`). A child who left
+  shows "Not answered" for as long as his family is asked: the days the school
+  keeps families after a last day, 90 unless it chose another number
+  (`familyAsked()`, compared with the database in
+  `supabase/rls.integration.test.ts`).
+- **The admin** chooses whom families ask under Settings, "Families' data
+  questions" (`FamilyContactCard.tsx`), and may do so before the words start.
+
 ## Not built yet
 
 - What a "Don't agree" closes: a migration of its own, so the choice can change
-  without touching the record.
-- The page itself, the office's and the admin's screens, and the words.
+  without touching the record. It has to close the same things for a parent who
+  has not answered yet, because the bell, the meeting bar and the Ask Rahat box
+  are drawn around the consent page and read the child's day by themselves.
+- The words themselves. Once they are in force every parent of the test stack's
+  sample school is asked too, so that change gives the journeys' parents an
+  answer first.
 - The signed paper form of a parent who never signs in.

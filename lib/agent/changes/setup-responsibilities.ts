@@ -24,6 +24,7 @@
 
 import { z } from "zod";
 import { formatDate } from "@/lib/dates";
+import { STUDENT_GROUP_CALLED_MAX } from "@/lib/school/student-groups";
 import { FIELD_LIMITS } from "@/lib/text-input";
 import { REMOVAL_LINE } from "./setup";
 import { andWords, wasDue } from "./setup-teaching";
@@ -128,9 +129,12 @@ const Where = {
    */
   departmentIds: z.array(Id).max(20).optional(),
   departmentNames: z.array(Name(40)).max(20).optional(),
+  /** The house a House master or mistress is of, or the club or team a Club or activity in-charge has; null or missing for any other. */
+  studentGroupId: Id.nullable().optional(),
+  studentGroup: Name(STUDENT_GROUP_CALLED_MAX).nullable().optional(),
 };
 
-/** Where a responsibility applies, in words: "Mathematics", "4-A", "Class I and Class II", "Class III and Finance", "the whole school". */
+/** Where a responsibility applies, in words: "Mathematics", "4-A", "Class I and Class II", "Class III and Finance", "Chess Club", "the whole school". */
 export function whereWords(w: {
   section: string | null;
   className: string | null;
@@ -138,6 +142,7 @@ export function whereWords(w: {
   classNames: readonly string[];
   forClasses: boolean;
   departmentNames?: readonly string[];
+  studentGroup?: string | null;
 }): string[] {
   const places = [...w.classNames, ...(w.departmentNames ?? [])];
   return [
@@ -145,6 +150,7 @@ export function whereWords(w: {
     ...(w.section ? [w.section] : []),
     ...(w.className ? [w.className] : []),
     ...(w.subject ? [w.subject] : []),
+    ...(w.studentGroup ? [w.studentGroup] : []),
   ];
 }
 
@@ -158,12 +164,12 @@ export const ResponsibilityGive = z
     from: Day,
   })
   // A job given for Classes is read from classIds alone, where none means the
-  // whole school: a Class, Section or subject kept beside it would be lost, and
-  // the card would reach the whole school (#1557).
-  .refine((r) => !r.forClasses || (r.classId === null && r.sectionId === null && r.subjectId === null), { message: "a job given for Classes takes only its Classes" });
+  // whole school: a Class, Section, subject or club kept beside it would be lost,
+  // and the card would reach the whole school (#1557).
+  .refine((r) => !r.forClasses || (r.classId === null && r.sectionId === null && r.subjectId === null && !r.studentGroupId), { message: "a job given for Classes takes only its Classes" });
 export type ResponsibilityGive = z.infer<typeof ResponsibilityGive>;
 
-const heldWords = (r: Pick<ResponsibilityGive, "responsibility" | "section" | "className" | "subject" | "classNames" | "forClasses"> & { departmentNames?: readonly string[] }) => {
+const heldWords = (r: Pick<ResponsibilityGive, "responsibility" | "section" | "className" | "subject" | "classNames" | "forClasses"> & { departmentNames?: readonly string[]; studentGroup?: string | null }) => {
   const where = whereWords(r);
   return `${r.responsibility}${where.length > 0 ? ` (${where.join(", ")})` : ""}`;
 };

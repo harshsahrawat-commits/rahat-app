@@ -59,7 +59,7 @@ describe("what Kabir's family still owes, on his Leaving part, for whoever keeps
     expect(html).not.toContain("Fees still owed");
   });
 
-  it("when his fees page, which shows only this session, lacks a month owed, there is no Open fees", () => {
+  it("when a month owed is in a session after this one, which his fees page does not reach until it is made current, there is no Open fees", () => {
     const html = kabirsPart({ amount: 14000, months: ["2027-03-01", "2027-04-01"], onFeesPage: false });
     expect(html).toContain("Fees still owed: ₹14,000");
     expect(html).not.toContain(FEES_PAGE);

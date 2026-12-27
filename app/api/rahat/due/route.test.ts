@@ -45,6 +45,7 @@ function dueDeps(over: Partial<DueDeps> = {}): DueDeps {
     rules: async () => ({ quiet: null, closed: () => false }),
     claim: async () => true,
     skillInUse: async () => true,
+    skillWaits: async () => false,
     run: async () => "run-1",
     ran: async () => {},
     now: () => inIndia("2026-11-06", "16:00"),

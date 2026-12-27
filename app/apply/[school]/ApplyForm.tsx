@@ -48,6 +48,7 @@ import {
   type WaitReason,
 } from "@/lib/admissions/application";
 import {
+  notRecorded,
   ACCEPT,
   DOCUMENT_KINDS,
   DOCUMENTS_BUCKET,
@@ -255,21 +256,19 @@ export default function ApplyForm({
 
   /**
    * Uploads each file through its one-time link, one at a time (gentler on a
-   * phone's signal), then asks Rahat to record what arrived. A file already
-   * there, from an earlier try, counts as uploaded.
+   * phone's signal), then asks Rahat to record what arrived. What it did not
+   * record counts as missing.
    */
   async function upload(reference: string, links: UploadLink[]): Promise<{ failed: UploadLink[]; received: Received[] | null }> {
     const storage = createClient().storage.from(DOCUMENTS_BUCKET);
-    const failed: UploadLink[] = [];
     setProgress({ done: 0, total: links.length });
     for (const [i, link] of links.entries()) {
       const file = files[link.kind][link.n - 1];
       try {
-        if (!file) throw new Error("file gone");
-        const { error: problem } = await storage.uploadToSignedUrl(link.path, link.token, file, { contentType: file.type });
-        if (problem && !/exists/i.test(problem.message)) failed.push(link);
+        // A file already there answers with an error: what Rahat records below is what counts.
+        if (file) await storage.uploadToSignedUrl(link.path, link.token, file, { contentType: file.type });
       } catch {
-        failed.push(link);
+        // Left out of what Rahat records, so it is listed as missing.
       }
       setProgress({ done: i + 1, total: links.length });
     }
@@ -286,7 +285,8 @@ export default function ApplyForm({
       // The files are stored; recording them can happen on a retry.
     }
     setProgress(null);
-    return { failed, received };
+    // What Rahat recorded is what arrived: an upload that went through can still have been left out (#1916).
+    return { failed: notRecorded(links, received), received };
   }
 
   async function retryUploads() {

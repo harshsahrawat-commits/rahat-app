@@ -12,6 +12,7 @@ import type { ChildLeave } from "@/lib/children-leave/leave";
 import type { ChildCollect } from "@/lib/early-collection/read";
 import type { ChildDetails } from "@/lib/parent/details";
 import type { Confirmation, DetailCheck } from "@/lib/parent/confirmation";
+import type { Consent, ConsentAsked, ConsentRefusal } from "@/lib/parent/consent";
 import type { ChildRules } from "@/lib/attendance-rules/parent";
 import type { ChildTest } from "./attendance-rule-view";
 import { NO_ANSWER } from "@/components/app/save-form";
@@ -87,6 +88,7 @@ async function request<T>(
 
   if (body?.ok !== true) {
     const error = typeof body?.error === "string" ? body.error : UNREACHABLE;
+    if (body?.moved === true) return { ok: false, error, moved: true };
     // The endpoints answer 404 only when the address isn't the family's; the page then says so, not "Couldn't load" (#419).
     return status === 404 && error !== UNREACHABLE ? { ok: false, error, notYours: true } : { ok: false, error };
   }
@@ -107,6 +109,33 @@ function post(payload: unknown): RequestInit {
 export function fetchPending(): Promise<Loaded<PendingRow[]>> {
   return request("/api/parent/pending", (b) => (b.pending ?? []) as PendingRow[]);
 }
+
+/**
+ * Whether the consent page is still to be answered, for each confirmed child,
+ * with the page's words when it will be shown (GET /api/parent/consent).
+ * `change` asks for the words even when everything is answered.
+ */
+export function fetchConsent(change = false): Promise<Loaded<Consent>> {
+  return request(`/api/parent/consent${change ? "?change" : ""}`, (b) => ({
+    languages: (b.languages ?? []) as Consent["languages"],
+    children: (b.children ?? []) as Consent["children"],
+  }));
+}
+
+/** The parent's answer. A refusal names the line of the page it belongs to, so it shows in the parent's language. */
+export async function answerConsent(asked: ConsentAsked): Promise<{ ok: true } | { ok: false; error: string; field: ConsentRefusal | null }> {
+  try {
+    const response = await fetch("/api/parent/consent", { ...post(asked), cache: "no-store", credentials: "same-origin" });
+    const answer = (await response.json()) as Envelope;
+    if (answer?.ok === true) return { ok: true };
+    const field = CONSENT_FIELDS.find((f) => f === answer?.field) ?? null;
+    return { ok: false, error: typeof answer?.error === "string" ? answer.error : UNREACHABLE, field };
+  } catch (e) {
+    console.error("[parent] answering the consent page failed:", e);
+    return { ok: false, error: UNREACHABLE, field: null };
+  }
+}
+const CONSENT_FIELDS: readonly ConsentRefusal[] = ["who", "adult", "changed", "failed"];
 
 /** What a read of the family answers: the children, whether the person is also
  *  staff, and the name the school recorded for them, when there is one (#446). */
@@ -190,6 +219,33 @@ export function fetchHomework(studentId: string): Promise<Loaded<ChildHomework>>
 /** Where a worksheet or photo on a piece of the child's homework opens. */
 export function homeworkFileAt(studentId: string, fileId: string): string {
   return `/api/parent/children/${encodeURIComponent(studentId)}/homework/files/${encodeURIComponent(fileId)}`;
+}
+
+/** Where a photo or PDF the family handed in for the child opens. */
+export function handedInFileAt(studentId: string, fileId: string): string {
+  return `/api/parent/children/${encodeURIComponent(studentId)}/homework/handed-in/${encodeURIComponent(fileId)}`;
+}
+
+const handInAt = (studentId: string, homeworkId: string) =>
+  `/api/parent/children/${encodeURIComponent(studentId)}/homework/${encodeURIComponent(homeworkId)}/hand-in`;
+
+/** A one-time link to upload one photo or PDF of finished homework; the bytes then go with sendFileBytes. */
+export function askHandInLink(studentId: string, homeworkId: string, input: { type: string; size: number }): Promise<Loaded<{ fileId: string; url: string }>> {
+  return request(`${handInAt(studentId, homeworkId)}/files/link`, (b) => ({ fileId: String(b.fileId), url: String(b.url) }), post(input));
+}
+
+/** Keeps the file just sent with that link as the parent's; the teacher gets it only with handInHomework. */
+export function keepHandInFile(
+  studentId: string,
+  homeworkId: string,
+  input: { fileId: string; type: string; name: string },
+): Promise<Loaded<{ fileId: string; name: string }>> {
+  return request(`${handInAt(studentId, homeworkId)}/files`, (b) => ({ fileId: String(b.fileId), name: String(b.name) }), post(input));
+}
+
+/** Hands the child's homework in with these files, in this order, in place of the ones the page showed as handed in; refused with `moved` when others are there now. */
+export function handInHomework(studentId: string, homeworkId: string, files: readonly string[], shown: readonly string[]): Promise<Loaded<null>> {
+  return request(handInAt(studentId, homeworkId), () => null, post({ files, shown }));
 }
 
 /** One child's results: every test the school has shared, in every session, newest first. */
@@ -830,6 +886,15 @@ export type SentFeedbackRow = { id: string; words: string; sent_at: string };
 /** What the parent has sent the Rahat team about Rahat at one school, newest first. */
 export function fetchFeedback(schoolId: string): Promise<Loaded<SentFeedbackRow[]>> {
   return request(`/api/parent/feedback?schoolId=${encodeURIComponent(schoolId)}`, (b) => (Array.isArray(b.sent) ? (b.sent as SentFeedbackRow[]) : []));
+}
+
+/** One new update in Rahat at a school, as GET /api/parent/updates gives it (F-285). */
+/** One update, and whether it answers this parent's own feedback, so they read a thank-you on it (b68). */
+export type RahatUpdateRow = { id: string; title: string; words: string; release: string; released_at: string; thanked?: boolean };
+
+/** The new updates in Rahat the family reads at one school, newest first. */
+export function fetchUpdates(schoolId: string): Promise<Loaded<RahatUpdateRow[]>> {
+  return request(`/api/parent/updates?schoolId=${encodeURIComponent(schoolId)}`, (b) => (Array.isArray(b.updates) ? (b.updates as RahatUpdateRow[]) : []));
 }
 
 /** One piece of feedback or an idea. The key is the screen's own id for this Send, so a repeated Send writes one piece. */

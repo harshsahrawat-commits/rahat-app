@@ -2,7 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { fetchChildren, fetchPending } from "./parent-api";
+import { fetchChildren, fetchConsent, fetchPending } from "./parent-api";
 import {
   gateDecision,
   homeModel,
@@ -16,8 +16,8 @@ import { PARENT_COPY } from "./copy";
  * The gate in front of every page under the parent's home.
  *
  * WHAT IT DECIDES is `gateDecision` in parent-view.ts, not this component: a
- * family the parent has confirmed renders; a pending confirmation or an empty
- * sign-in goes back to the home, so a link straight to a child's page is never
+ * family the parent has confirmed renders; a pending confirmation, a consent
+ * page still to be answered or an empty sign-in goes back to the home, so a link straight to a child's page is never
  * a way round the question the home asks first; a failed read says so here.
  *
  * It also hands the pages below it the one thing the single-child endpoints
@@ -43,15 +43,15 @@ export default function FamilyGate({ children }: { children: React.ReactNode }) 
   const [decision, setDecision] = useState<GateDecision | null>(null);
 
   const refresh = useCallback(async () => {
-    const [pending, list] = await Promise.all([fetchPending(), fetchChildren()]);
-    setDecision(gateDecision(homeModel(pending, list, list.staff)));
+    const [pending, list, consent] = await Promise.all([fetchPending(), fetchChildren(), fetchConsent()]);
+    setDecision(gateDecision(homeModel(pending, list, consent, list.staff)));
   }, []);
 
   useEffect(() => {
     void refresh();
   }, [refresh]);
 
-  // A pending question or an empty sign-in goes to the parent home; a member
+  // A question still to be answered or an empty sign-in goes to the parent home; a member
   // of staff with no family here goes to their own home, through /app (#202).
   const leaveFor = decision?.kind === "home" ? "/parent" : decision?.kind === "staff" ? "/app" : null;
   useEffect(() => {

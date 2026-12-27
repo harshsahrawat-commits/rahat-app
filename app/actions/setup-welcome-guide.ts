@@ -27,6 +27,9 @@ import type { SetupResult } from "@/lib/school/setup-result";
 import { GUIDE_BUCKET, GUIDE_PARTS, PART_LIMIT, bookListPath, pagesProblem, type FILE_TYPES, type GuideText } from "@/lib/school/welcome-guide-rules";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { DEFAULT_TERMS } from "@/lib/terms";
+import { arrivedFolder } from "@/lib/documents/arrived-file";
+import { DOCUMENTS_WORDS } from "@/lib/documents/words";
+import { arrivingPath } from "@/lib/documents/rules";
 
 const copy = welcomeGuideCopy(DEFAULT_TERMS);
 const words = copy.errors;
@@ -95,9 +98,9 @@ export async function bookListUploadLinks(
     const links = await Promise.all(
       files.map(async (f, i) => {
         const path = bookListPath(actor.schoolId, input.classLevelId, listId, i + 1, f.type as keyof typeof FILE_TYPES);
-        const signed = await admin.storage.from(GUIDE_BUCKET).createSignedUploadUrl(path);
+        const signed = await admin.storage.from(GUIDE_BUCKET).createSignedUploadUrl(arrivingPath(path));
         if (signed.error || !signed.data) throw signed.error ?? new Error("no upload link");
-        return { n: i + 1, path, token: signed.data.token };
+        return { n: i + 1, path: arrivingPath(path), token: signed.data.token };
       }),
     );
     return { ok: true, listId, links };
@@ -112,6 +115,8 @@ export async function recordBookList(slug: string, input: { classLevelId: string
   const gate = await gateAdmin(slug);
   if (!gate.ok) return gate;
   const { actor } = gate;
+  const clean = await arrivedFolder(GUIDE_BUCKET, `${actor.schoolId}/book-lists/${input.classLevelId}`, `${input.listId}-`);
+  if (!clean.ok) return { ok: false, error: clean.why === "notThat" ? DOCUMENTS_WORDS.photoUnreadable : words.couldntSave };
   const { error } = await actor.supabase.rpc("record_book_list", {
     p_school_id: actor.schoolId,
     p_class_level_id: input.classLevelId,

@@ -166,6 +166,21 @@ export function settingsCopy(t: Terms) {
       /** Nothing saved: the school's choice changed since the page opened (another admin, another tab). */
       changedElsewhere: (present: string) => `Nothing was saved: this changed since the page opened, and it is now ${present}. Save again if you still want your choice.`,
     },
+    homeworkHandIn: {
+      heading: "Homework",
+      legend: "How does finished homework come back to the teacher?",
+      options: {
+        in_class: {
+          label: "On paper",
+          description: "Handed in at school.",
+        },
+        online_too: {
+          label: "Online too",
+          description: "On paper, or a family photographs it and hands it in on their child's page. The teacher opens it beside the child's name.",
+        },
+      },
+      note: "Either way, every family reads the homework and opens its worksheets in Rahat.",
+    },
     standingAnswers: {
       heading: "Reusing teachers' answers",
       current: (hours: number) => (hours === 0 ? "Never reused" : `Reused for ${hours} hours`),
@@ -223,6 +238,28 @@ export function settingsCopy(t: Terms) {
         familyOutOfRange: "A family's notice must be from 0 to 60 days: the office records a leaving at most 60 days ahead.",
         leaverOutOfRange: "The days after a last day must be from 0 to 14.",
         familyLeaverOutOfRange: "A family's days after their child's last day must be from 0 to 365.",
+      },
+    },
+    // Whom families ask about their child's data (docs/parents-consent.md): the
+    // consent page must name someone they can reach.
+    familyContact: {
+      heading: "Families' data questions",
+      /** `who`: the person chosen, while they work here; null when families see the admin's name instead. */
+      current: (who: string | null) => (who === null ? "Families see the admin's name" : `Families ask ${who}`),
+      left: (who: string) => `${who} has left the school. Choose someone else.`,
+      person: "Person",
+      choose: "Choose",
+      phone: "Phone",
+      phoneHint: "A number families may call. Give this, an email, or both.",
+      email: "Email",
+      emailHint: "An address families may write to.",
+      note: "The page that asks each parent for consent names this person, for questions about what the school keeps about their child. Families see the phone and email you write here, and nothing from the person's own record.",
+      errors: {
+        staffMissing: "Choose a person.",
+        staffWrong: "Choose someone who works at the school today.",
+        noReach: "Give a phone or an email families can use.",
+        phoneWrong: "Check the phone: 6 to 20 digits, spaces and hyphens, such as 98765 43210.",
+        emailWrong: "Check the email. It reads like office@school.in.",
       },
     },
     /** Parent-teacher meeting times by roll number (audit F-286; lib/calendar/ptm-times.ts). */

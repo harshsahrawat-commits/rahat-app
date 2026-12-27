@@ -20,7 +20,7 @@ const { mockStaffForAction, mockRevalidatePath, mockDownload, mockSignedUpload }
 vi.mock("@/lib/school/staff-actor", () => ({ staffForAction: mockStaffForAction }));
 vi.mock("next/cache", () => ({ revalidatePath: mockRevalidatePath }));
 vi.mock("@/lib/supabase/admin", () => ({
-  createAdminClient: () => ({ storage: { from: () => ({ download: mockDownload, createSignedUploadUrl: mockSignedUpload }) } }),
+  createAdminClient: () => ({ storage: { from: () => ({ download: mockDownload, createSignedUploadUrl: mockSignedUpload, upload: async () => ({ error: null }), remove: async () => ({ error: null }) }) } }),
 }));
 
 import { markPaperFormMistake, paperSlipLink, recordPaperForm } from "./paper-forms";
@@ -31,7 +31,7 @@ const SHARMA = id(2); // Mrs Sharma, Class teacher of 3-A
 const TRIP = id(3); // "Science centre trip", with a consent form each family signs
 const AARAV = id(4);
 const SLIP = id(5);
-const JPEG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3]);
+const JPEG = new Uint8Array([0xff, 0xd8, 0xff, 0xda, 0, 2, 1, 2, 0xff, 0xd9]);
 
 function sharma(responses: MockResponses = {}) {
   const supabase = createMockSupabase({ user: { id: SHARMA }, responses });
@@ -63,7 +63,7 @@ describe("Mrs Sharma records Aarav's trip consent slip, signed in ink", () => {
     const link = await paperSlipLink("sunrise", { type: "image/jpeg", size: 2_000_000 });
     expect(link).toMatchObject({ ok: true, token: "one-time" });
     if (!link.ok) throw new Error("no link");
-    expect(link.path).toBe(`${SCHOOL}/uploads/${SHARMA}/${link.fileId}.jpg`);
+    expect(link.path).toBe(`arriving/${SCHOOL}/uploads/${SHARMA}/${link.fileId}.jpg`);
     expect(mockSignedUpload).toHaveBeenCalledWith(link.path);
   });
 
@@ -78,7 +78,7 @@ describe("Mrs Sharma records Aarav's trip consent slip, signed in ink", () => {
   it("records the photo as her file, then the slip on the notice with the answer ticked, and refreshes the pages that show it", async () => {
     const db = sharma(recorded);
     expect(await recordPaperForm("sunrise", slip())).toEqual({ ok: true });
-    expect(mockDownload).toHaveBeenCalledWith(`${SCHOOL}/uploads/${SHARMA}/${SLIP}.jpg`);
+    expect(mockDownload).toHaveBeenCalledWith(`arriving/${SCHOOL}/uploads/${SHARMA}/${SLIP}.jpg`);
     expect(rpcs(db)).toEqual(["rpc.record_upload", "rpc.record_signed_on_paper"]);
     expect(db.callsFor("rpc.record_upload")[0].args[0]).toMatchObject({ p_school_id: SCHOOL, p_file_id: SLIP, p_original_name: "signed-on-paper.jpg" });
     expect(db.callsFor("rpc.record_signed_on_paper")[0].args[0]).toEqual({ p_notice: TRIP, p_student: AARAV, p_file: SLIP, p_answer: "consent" });
@@ -101,7 +101,8 @@ describe("Mrs Sharma records Aarav's trip consent slip, signed in ink", () => {
     expect(await recordPaperForm("sunrise", slip())).toEqual({ ok: false, error: W.errors.notThat });
     mockDownload.mockResolvedValueOnce({ data: new Blob([JPEG, new Uint8Array(10 * 1024 * 1024)]), error: null });
     expect(await recordPaperForm("sunrise", slip())).toEqual({ ok: false, error: W.errors.size });
-    mockDownload.mockResolvedValueOnce({ data: null, error: { message: "not there" } });
+    // Not there where it came up, nor kept at its own address by an earlier request.
+    mockDownload.mockResolvedValueOnce({ data: null, error: { message: "not there" } }).mockResolvedValueOnce({ data: null, error: { message: "not there" } });
     expect(await recordPaperForm("sunrise", slip())).toEqual({ ok: false, error: W.errors.failed });
     expect(rpcs(db)).toEqual([]);
   });
