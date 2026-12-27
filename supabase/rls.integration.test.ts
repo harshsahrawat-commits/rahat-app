@@ -42977,7 +42977,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         });
       });
 
-      it("In the Office, Mrs Rao (teacher), given \"admit children\" for last year's 7-A alone, and Mrs Gupta (office account), who had it taken away for that Section, both handle a child who left it in March 2026, whom neither handled before (#1826)", async () => {
+      it("Back in the Office, Mrs Gupta (office account), who had \"admit children\" taken away for last year's 7-A, handles a child who left it in March 2026, whom she did not handle before; Mrs Rao (teacher), given it for that Section alone, is refused a place there and still does not (#1826, 20261226140000)", async () => {
         await inTx(async (as) => {
           await as(null);
           const old = await insId("insert into academic_sessions (school_id, name, starts_on, ends_on) values ($1, '2025-26', '2025-04-01', '2026-03-31') returning id", [S1]);
@@ -42992,18 +42992,21 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
             [S1, child, oldA],
           );
           await client.query("update student_admissions set left_on = '2026-03-20', leaving_reason = 'Moving to Pune' where student_id = $1", [child]);
-          for (const uid of [TSEC, OFF]) {
+          // Until 20261226140000 Mrs Rao joined the Office here too and then handled him. No teacher is in the Office now
+          // (Harsh, 26 December 2026: "for whoever works in the office, will only work in the office").
+          for (const [uid, joins, after] of [[TSEC, "department_not_for_teacher", false], [OFF, "no error", true]] as const) {
             await as(uid);
             expect(await admits(child)).toBe(false);
             await as(null);
-            await client.query(
+            const said = await hintFrom(
               `insert into department_members (school_id, department_id, staff_id, valid_from)
                select $1, d.id, st.id, ${TODAYD} from departments d join staff st on st.school_id = d.school_id and st.user_id = $2
                 where d.school_id = $1 and d.built_in_key = 'office'`,
               [S1, uid],
             );
+            expect(said).toBe(joins);
             await as(uid);
-            expect(await admits(child)).toBe(true);
+            expect(await admits(child)).toBe(after);
           }
         });
       });
@@ -53883,7 +53886,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       /** The school with Mr Dev in Finance too; Mr Arun looks after salaries until the case takes them away. */
       const withDev = async () => {
         const w = await school();
-        await addStaff(DEV, S4, "teacher", "d3dev");
+        await addStaff(DEV, S4, "office", "d3dev"); // no teacher is in Finance (Harsh, 26 December 2026)
         const dev = await staffOf(DEV);
         await add(w.finance, dev);
         await giveSalaries(w.aru);
@@ -54019,6 +54022,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
       await inTx(async (as) => {
         const w = await school();
         await client.query("update departments set is_on = false, work_goes_to = $2 where id = $1", [w.finance, w.office]);
+        // In Finance and not in the Office as well: nobody is in both (Harsh, 26 December 2026).
+        await client.query("delete from department_members where department_id = $1 and staff_id = $2", [w.office, w.clk]);
         await add(w.finance, w.clk);
         await giveSalaries(w.aru);
         await giveSalaries(w.clk);
