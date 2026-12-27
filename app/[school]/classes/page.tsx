@@ -20,6 +20,7 @@ import { todayInIndia } from "@/lib/attendance/register";
 import { PAGE_GUTTER, PROSE } from "@/lib/page-frame";
 import { staffForPage } from "@/lib/school/staff-actor";
 import { schoolWords } from "../admin/school-words";
+import { nextYearCopy } from "../next-year/copy";
 import { classesWords } from "./copy";
 import { readClasses, seesClasses } from "./read";
 
@@ -37,7 +38,8 @@ export default async function ClassesPage({ params }: { params: Promise<{ school
   const { school } = await params;
   const actor = await staffForPage(school);
   if (!actor) notFound();
-  const COPY = classesWords((await schoolWords(actor.schoolId)).terms);
+  const { terms } = await schoolWords(actor.schoolId);
+  const COPY = classesWords(terms);
 
   if (!seesClasses(actor.role)) {
     return (
@@ -63,6 +65,13 @@ export default async function ClassesPage({ params }: { params: Promise<{ school
       ) : (
         <>
           <p className={`mt-3 text-muted text-[16px] leading-[1.55] ${PROSE}`}>{COPY.intro}</p>
+          {/* The lists for next year, which the principal and the admin look at any time (the owner, 22 December 2026). */}
+          <p className="mt-2 text-[16px]">
+            <a href={`/${school}/next-year`} className="text-text underline decoration-muted/40 decoration-1 underline-offset-4 hover:decoration-muted">
+              {/* button-words-allow: the page's own name, as the coordinator approved it in the plan */}
+              {nextYearCopy(terms).fromClasses}
+            </a>
+          </p>
           <ul className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-6">
             {classes.map((c) => (
               <li key={c.id}>

@@ -1,12 +1,13 @@
 // User journeys of people joining, moving within and leaving the school
-// (docs/user-journeys.md, journeys 7, 11, 26, 41, 35, 47 and 17): a new family
+// (docs/user-journeys.md, journeys 7, 11, 26, 41, 35, 47, 38 and 17): a new family
 // applies on the public admission form and the office admits the child, the
 // admin adds a new teacher who signs in, a new nurse writes a child's visit to
 // the medical room, a new family checks their child's details before an official
 // form, the admin adds a Section and plans a child's move into it from tomorrow,
-// families come to a parent-teacher meeting at their child's time, and a leaving
-// teacher's handover notes reach the admin and wait for the new teacher who
-// takes her work. What each expects comes from decisions already recorded
+// families come to a parent-teacher meeting at their child's time, an accountant
+// the admin chose arranges next year's Sections, and a leaving teacher's handover
+// notes reach the admin and wait for the new teacher who takes her work. What
+// each expects comes from decisions already recorded
 // (docs/admissions.md, docs/staff-kinds.md,
 // docs/school-architecture.md, docs/leaving.md), never from what the code
 // happens to do.
@@ -21,6 +22,7 @@
 // Vihaan to 4-A as the only Section of Class IV. A new journey that adds people to the
 // school, or gives one a last day, goes here, and journey 17, which ends
 // Sunita's work, stays the last of all.
+import type { Page } from "@playwright/test";
 // Journey 47 adds a parent-teacher meeting to the calendar, which the remarks
 // and report cards of journey 10 would otherwise see, so it runs here too,
 // before 17.
@@ -502,6 +504,138 @@ test("47. Families come to the parent-teacher meeting at their child's time: Ani
     await pooja.goto("/parent/calendar?tab=school");
     // The day shows under "Coming up" and again in its month, like every day on this page.
     await expect(pooja.getByText(`Aarav Test: ${first}`).first()).toBeVisible();
+  });
+});
+
+test("38. Next year's Sections: Anita gives Vikram, an accountant, Section allotment for Class V; he starts its list, marks Kabir as repeating and saves; Priya reads it; Class IV's list is not saved until Kabir is placed, and Nursery's empty list is saved as it is", async ({ cast }) => {
+  walks(
+    "/[school]/admin/session",
+    "/[school]/admin/classes",
+    "/[school]/admin/classes/[classId]",
+    "/[school]/admin/staff/add",
+    "/[school]",
+    "/[school]/next-year",
+    "/[school]/next-year/[classId]",
+    "/[school]/classes",
+    "/parent/children/[studentId]",
+  );
+  const vikram = { name: "Vikram Sen", email: "vikram.sen@dev-school.test" };
+  // The sample school's session runs from 1 April to 31 March; next year's is the one after it.
+  const starts = Number(today().slice(0, 4)) + (today().slice(5) >= "04-01" ? 1 : 0);
+  const year = `${starts}-${String((starts + 1) % 100).padStart(2, "0")}`;
+  const placed = (page: Page, child: string, section: string) => expect(page.getByRole("row", { name: new RegExp(child) }).getByRole("cell", { name: section, exact: true }).last()).toBeVisible();
+
+  const anita = await cast.as("anita");
+  await step(`Step 1: Anita adds next year's session, with Nursery-A, 4-A and 5-A in it`, async () => {
+    await anita.goto(`${SCHOOL}/admin/session`);
+    await anita.getByRole("button", { name: "Add session", exact: true }).click();
+    const another = anita.getByRole("region", { name: "Add another session." });
+    await another.getByRole("textbox", { name: /^Name/ }).fill(year);
+    await another.getByLabel(/^Starts on/).fill(`${starts}-04-01`);
+    await another.getByLabel(/^Ends on/).fill(`${starts + 1}-03-31`);
+    await another.getByRole("button", { name: "Add session", exact: true }).click();
+    await expect(anita.getByRole("heading", { name: year, exact: true })).toBeVisible();
+    for (const [name, section] of [["Nursery", "Nursery-A"], ["Class IV", "4-A"], ["Class V", "5-A"]] as const) {
+      await anita.goto(`${SCHOOL}/admin/classes`);
+      await anita.getByRole("link", { name, exact: true }).click();
+      await expect(anita.getByRole("heading", { level: 1, name, exact: true })).toBeVisible();
+      await anita.getByRole("link", { name: year }).click();
+      await expect(anita.getByRole("heading", { level: 2, name: `Sections in ${year}` })).toBeVisible();
+      await anita.getByRole("textbox", { name: /^Name/ }).last().fill("A");
+      await anita.getByRole("button", { name: "Add Section", exact: true }).click();
+      await expect(anita.getByText(section, { exact: true })).toBeVisible();
+    }
+  });
+
+  await step("Step 2: Anita adds Vikram Sen, an accountant, with Section allotment for Class V", async () => {
+    await anita.goto(`${SCHOOL}/admin/staff/add`);
+    const add = anita.getByRole("region", { name: "Add person" });
+    await add.getByRole("combobox", { name: /^Account kind/ }).selectOption({ label: "Accounts" });
+    await add.getByRole("combobox", { name: /^Post title/ }).selectOption({ label: "Accountant" });
+    await add.getByRole("textbox", { name: /^Full name/ }).fill(vikram.name);
+    await add.getByRole("textbox", { name: /^Email address/ }).fill(vikram.email);
+    await add.getByRole("checkbox", { name: "Section allotment" }).check();
+    await add.getByRole("checkbox", { name: "Class V", exact: true }).check();
+    await add.getByRole("button", { name: "Add person" }).click();
+    await expect(add.getByText(new RegExp(`^Added ${vikram.name}\\. Their sign-in is ready.* Recorded 1 thing they do\\.`))).toBeVisible();
+  });
+
+  const holder = await cast.asNewcomer(vikram.name, vikram.email);
+  await step("Step 3: Vikram opens next year's Sections from his home page and starts Class V's list, which keeps 4-A together as 5-A", async () => {
+    await holder.getByRole("link", { name: "next year's Sections" }).click();
+    await expect(holder.getByRole("heading", { level: 1, name: "Next year's Sections" })).toBeVisible();
+    // Only the Class he holds; Class IV's list is somebody else's.
+    await expect(holder.getByRole("link", { name: /^Class IV\b/ })).toHaveCount(0);
+    await holder.getByRole("link", { name: /^Class V\b/ }).click();
+    await holder.getByRole("button", { name: "Start", exact: true }).click();
+    await placed(holder, "Aarav Test", "5-A");
+    await placed(holder, "Kabir Test", "5-A");
+    await expect(holder.getByRole("row", { name: /Aarav Test/ })).toContainText("kept together");
+  });
+
+  await step("Step 4: Vikram opens Aarav's published marks beside the list, from his average", async () => {
+    await holder.getByRole("row", { name: /Aarav Test/ }).getByRole("link", { name: /Aarav Test's marks/ }).click();
+    // Beside the list: Aarav's own page keeps its marks shut to Vikram, who sees them only while Aarav is coming up to his list.
+    const marks = holder.getByRole("region", { name: "Aarav Test's marks" });
+    await expect(marks).toContainText("Mathematics");
+    await marks.getByRole("link", { name: "Close", exact: true }).click();
+    await expect(marks).toHaveCount(0);
+  });
+
+  await step("Step 5: Vikram marks Kabir as repeating Class IV and saves the list", async () => {
+    await holder.getByRole("checkbox", { name: "Choose Kabir Test" }).check();
+    await holder.getByRole("button", { name: "Repeat", exact: true }).click();
+    await expect(holder.getByRole("heading", { level: 2, name: "Not coming up" })).toBeVisible();
+    await expect(holder.getByRole("row", { name: /Kabir Test/ })).toHaveCount(0);
+    await holder.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(holder.getByText(new RegExp(`^Saved by ${vikram.name} on `))).toBeVisible();
+  });
+
+  const priya = await cast.as("priya");
+  await step("Step 6: Priya, the principal, opens the saved list from Classes and has nothing to press", async () => {
+    await priya.goto(`${SCHOOL}/classes`);
+    await priya.getByRole("link", { name: "Next year's Sections" }).click();
+    await priya.getByRole("link", { name: /^Class V\b.*Saved/ }).click();
+    await placed(priya, "Aarav Test", "5-A");
+    await expect(priya.getByRole("button", { name: /^(Move|Repeat|Leaving|Save|Take back)$/ })).toHaveCount(0);
+  });
+
+  await step("Step 7: Anita cannot save Class IV's list while Kabir is not yet placed; she puts him in 4-A and saves", async () => {
+    await anita.goto(`${SCHOOL}/next-year`);
+    await anita.getByRole("link", { name: /^Class IV\b/ }).click();
+    await anita.getByRole("button", { name: "Start", exact: true }).click();
+    await expect(anita.getByRole("row", { name: /Kabir Test/ })).toContainText("Not yet placed");
+    await anita.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(anita.getByText("Kabir Test isn't placed yet. Choose a Section, Repeat or Leaving, then save.")).toBeVisible();
+    // The refusal has ticked him already.
+    await expect(anita.getByRole("checkbox", { name: "Choose Kabir Test" })).toBeChecked();
+    await anita.getByRole("combobox", { name: "Section", exact: true }).selectOption({ label: "4-A" });
+    await anita.getByRole("button", { name: "Move", exact: true }).click();
+    await expect(anita.getByRole("row", { name: /Kabir Test/ })).toContainText("By hand, Anita Admin Test");
+    await anita.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(anita.getByText(/^Saved by Anita Admin Test on /)).toBeVisible();
+  });
+
+  await step("Step 8: nobody comes up to Nursery, the school's first Class: Anita starts its list, which is empty, and saves it", async () => {
+    await anita.goto(`${SCHOOL}/next-year`);
+    await anita.getByRole("link", { name: /^Nursery\b/ }).click();
+    await anita.getByRole("button", { name: "Start", exact: true }).click();
+    await expect(anita.getByText("No children are on this list now.")).toBeVisible();
+    await anita.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(anita.getByText(/^Saved by Anita Admin Test on /)).toBeVisible();
+    await expect(anita.getByRole("button", { name: "Save", exact: true })).toHaveCount(0);
+  });
+
+  await step("Finish: the page is not for Tarun or Omkar, and Pooja still sees Aarav in 4-A", async () => {
+    for (const who of ["tarun", "omkar"] as const) {
+      const other = await cast.as(who);
+      await other.goto(`${SCHOOL}/next-year`);
+      await expect(other.getByText("This page is for whoever arranges Sections for next year, the principal and the school's admin.")).toBeVisible();
+    }
+    const pooja = await cast.as("pooja");
+    await pooja.getByRole("link", { name: /Aarav/ }).first().click();
+    await expect(pooja.getByText(/\b4-A\b/).first()).toBeVisible();
+    await expect(pooja.getByText(/\b5-A\b/)).toHaveCount(0);
   });
 });
 

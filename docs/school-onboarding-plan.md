@@ -3,7 +3,7 @@ purpose: The agreed work before any school's data is loaded, and the configurabl
 read_when: Picking up the pre-load work, onboarding a school, or planning NextGen generation
 kind: plan
 delete_when: Every unticked item, including NextGen generation (item 4) and the full rehearsal (item 11), is done or moved to an issue, and every lasting decision lives in a living document
-verified: 2026-12-26 at 0ebb44ad
+verified: 2026-12-27 at 7aca33de
 ---
 # Configurable school onboarding and the NextGen rehearsal
 
@@ -387,7 +387,7 @@ detail) wait for them.
 | 20 | How many days' notice does staff give, the same for everyone or different for each kind of staff? | F-153, 5 Dec. Built: one number for the whole staff in School set-up › Settings › Notice period, and a kind of staff can have its own on its card under Staff › Kinds of account (migration `20261223180000`). | One number. |
 | 21 | How many days' notice does a family give before a child leaves? | `docs/leaving.md`, 5 Dec. A shorter notice warns and is never refused. | One number for the whole school (built). |
 | 22 | How many days can a leaver still open their own things after the last day? Staff: payslips, own files. Families: the child's pages and documents. | F-063 (staff), #1187 (families). Both built: the admin sets them in School set-up › Settings › Notice period, "Staff access" (0 to 14) and "Family access" (0 to 365, migration `20261223140000`); a dismissal or a sudden resignation uses the staff number (F-064). | Staff 2 days, families 90. |
-| 23 | Who moves children into next year's Sections, and who decides each child's Section? | F-172, 5 Dec. A teacher the admin chooses holds the allotment job. | No default: the admin names the teacher. |
+| 23 | Who moves children into next year's Sections, and who decides each child's Section? | F-172, 5 Dec. A person the admin chooses, of any kind of account, holds Section allotment. | No default: the admin names the person. |
 
 #### Guide 3: Teachers, Class teachers and the timetable
 

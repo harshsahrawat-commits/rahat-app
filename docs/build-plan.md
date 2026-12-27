@@ -3,7 +3,7 @@ purpose: The agreed plan that puts the capability plans together, lists everythi
 read_when: Starting any build step for memory, the Rahat bar, requests, habits, documents, an everyday school flow, departments, the re-check layer, adapting to a school or the NextGen loader, or asking what is built next
 kind: plan
 delete_when: Every step in section 6 is built and each capability's living document describes it as it is
-verified: 2026-12-26 at 0ebb44ad
+verified: 2026-12-27 at 7aca33de
 ---
 # The build plan: five capabilities and the school work under them
 
@@ -241,8 +241,8 @@ the table, with where each piece went.
 
 | Was in group 2 | What happens to it |
 | --- | --- |
-| Year-end promotion, in one pass for a Class | Removed. The owner never asked for it. A real school's first new session will need its children placed in next year's Sections; that is raised with the owner when the office's work is planned (step 9), not built before |
-| Moving and withdrawing children | Withdrawing is built: "Record leaving" on the child's record (`app/[school]/students/[studentId]/Leaving.tsx`). Moving a child to another Section mid-year is built, from today for now (a later day waits for the database change that makes it safe): "Move" on the child's record, for whoever places children in both Sections (the Section allotment teacher of the Class, or the admin; never the office by default, the owner's rule of 3 October 2026 and F-172), with the old Class teacher told in "For your information" (`MoveSection.tsx`, `app/actions/section-move.ts`, `lib/school/moved-out-of-my-class.ts`). What a move does to the child's groups is #1001's (migration 20261216220000) |
+| Year-end promotion, in one pass for a Class | Removed. The owner never asked for it. A real school's first new session will need its children placed in next year's Sections; that is raised with the owner when the office's work is planned (step 9), not built before. Settled on 5 and 22 December 2026 (audit F-172): whoever holds Section allotment for a Class arranges its list on Next year's Sections (`app/[school]/next-year/`; `docs/school-architecture.md`, part 8) |
+| Moving and withdrawing children | Withdrawing is built: "Record leaving" on the child's record (`app/[school]/students/[studentId]/Leaving.tsx`). Moving a child to another Section mid-year is built, from today for now (a later day waits for the database change that makes it safe): "Move" on the child's record, for whoever places children in both Sections (whoever holds Section allotment for the Class, or the admin; never the office by default, the owner's rule of 3 October 2026 and F-172), with the old Class teacher told in "For your information" (`MoveSection.tsx`, `app/actions/section-move.ts`, `lib/school/moved-out-of-my-class.ts`). What a move does to the child's groups is #1001's (migration 20261216220000) |
 | Attendance across Sections | Removed as a flow. The tick stays in the catalogue. Whether the principal's home page shows today's attendance picture is settled in the principal's plan (step 9) |
 | Teaching-group pages | Removed. A Section's pages in Classes, which the owner did ask for (built 3 November 2026), cover much of the same ground |
 | PTM: slots, bookings, the day's list | Bookings removed: the owner never asked for them. Times by roll number are built (Harsh, 5 December 2026, audit F-286; migration `20261224175000`): the admin sets them on Settings, each family sees its child's time on its calendars, and the Class teacher sees the day's list on Your Class. Otherwise the meeting is a date on the school calendar, with remarks and report cards shared after it |
