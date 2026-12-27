@@ -137,6 +137,13 @@ describe("School set-up's cards for departments", () => {
       "Their time as its head, due from 1 Jan 2027, never begins.",
       "If it was a mistake, put them in it again from the next day.",
     ]);
+    // The Office's work ends with the place, unless it was given by name (Harsh, 26 December 2026: it comes with being in the Office).
+    expect(endDepartmentMemberChange.lines({ ...END, department: "Office", headship: null, jobs: [], office: true })).toEqual([
+      "Neha Kapoor leaves Office after 5 Dec 2026",
+      "They have been in it since 1 Apr 2026.",
+      'They stop admitting children then. If you also gave them "admit children" as an ability of their own, end that on their Staff page too.',
+      "If it was a mistake, put them in it again from the next day.",
+    ]);
     // Read against the last day as Edit leaves it: a headship that ends first is not mentioned, and one an earlier day now comes before never begins.
     expect(endDepartmentMemberChange.lines({ ...END, headship: { from: "2026-04-01", to: "2026-11-30" } })).not.toContain("Their time as its head ends with it.");
     const edited = editedVersion(endDepartmentMemberChange, { ...END, headship: { from: "2026-12-01", to: null } }, { on: "2026-11-25" });

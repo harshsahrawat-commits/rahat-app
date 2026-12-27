@@ -22413,7 +22413,7 @@
     {
      "kind": "push",
      "computed": "staffListAfterRemoval(school, note)",
-     "at": "app/[school]/admin/staff/[staffId]/PersonManager.tsx:138",
+     "at": "app/[school]/admin/staff/[staffId]/PersonManager.tsx:141",
      "from": "screen"
     },
     {
@@ -22450,7 +22450,7 @@
      "kind": "link",
      "written": "/${found.slug}/admin/staff/people",
      "pattern": "/*/admin/staff/people",
-     "at": "app/[school]/admin/staff/[staffId]/page.tsx:199",
+     "at": "app/[school]/admin/staff/[staffId]/page.tsx:203",
      "from": "screen",
      "targets": [
       "/[school]/admin/staff/people"
@@ -22460,7 +22460,7 @@
      "kind": "link",
      "written": "/${found.slug}/staff/${staffId}",
      "pattern": "/*/staff/*",
-     "at": "app/[school]/admin/staff/[staffId]/page.tsx:246",
+     "at": "app/[school]/admin/staff/[staffId]/page.tsx:251",
      "from": "screen",
      "targets": [
       "/[school]/staff/[staffId]"
@@ -22470,7 +22470,7 @@
      "kind": "link",
      "written": "/${found.slug}/handover/${staffId}",
      "pattern": "/*/handover/*",
-     "at": "app/[school]/admin/staff/[staffId]/page.tsx:256",
+     "at": "app/[school]/admin/staff/[staffId]/page.tsx:261",
      "from": "screen",
      "targets": [
       "/[school]/handover/[staffId]"
@@ -23066,27 +23066,27 @@
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/admin/staff/[staffId]/page.tsx:61",
+     "at": "app/[school]/admin/staff/[staffId]/page.tsx:62",
      "from": "screen"
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/admin/staff/[staffId]/page.tsx:97",
+     "at": "app/[school]/admin/staff/[staffId]/page.tsx:98",
      "from": "screen"
     },
     {
      "gate": "requireAdminSchool",
-     "at": "app/[school]/admin/staff/[staffId]/page.tsx:59",
+     "at": "app/[school]/admin/staff/[staffId]/page.tsx:60",
      "from": "screen"
     },
     {
      "gate": "isAdminOf",
-     "at": "app/[school]/admin/staff/[staffId]/page.tsx:48",
+     "at": "app/[school]/admin/staff/[staffId]/page.tsx:49",
      "from": "screen"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/admin/staff/[staffId]/page.tsx:47",
+     "at": "app/[school]/admin/staff/[staffId]/page.tsx:48",
      "from": "screen"
     },
     {

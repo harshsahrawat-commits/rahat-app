@@ -114,6 +114,13 @@ const HOUSE_POINTS_HINTS = ["house_points_amount", "house_points_day", "house_po
 // Writing what a club is, and asking the families to choose, meets these.
 const CLUB_CHOICES_MIGRATION = readFileSync(path.join(__dirname, "../../supabase/migrations", "20261223230000_club_choices.sql"), "utf8");
 const CLUB_CHOICES_HINTS = ["club_details_bad", "club_about_missing", "club_round_running", "club_round_clubs", "club_round_day", "club_round_over", "club_round_early", "club_places_bad", "club_round_undrawn", "club_round_drawn"];
+// One operations department for each person: the Departments page meets the
+// first three, the Staff page the fourth.
+const ONE_DEPARTMENT_MIGRATION = readFileSync(
+  path.join(__dirname, "../../supabase/migrations", "20261226140000_one_operations_department_for_each_person.sql"),
+  "utf8",
+);
+const ONE_DEPARTMENT_HINTS = ["department_not_for_teacher", "department_not_for_admin", "department_one_of_operations", "staff_in_operations_department"];
 const MIGRATION = STRUCTURE_MIGRATIONS.map((file) =>
   readFileSync(path.join(__dirname, "../../supabase/migrations", file), "utf8"),
 ).join("\n");
@@ -144,6 +151,7 @@ describe("setupErrorKind", () => {
     for (const hint of ADMIN_HAND_ON_HINTS) expect(ADMIN_HAND_ON_MIGRATION).toContain(`hint = '${hint}'`);
     for (const hint of HOUSE_POINTS_HINTS) expect(HOUSE_POINTS_MIGRATION).toContain(`hint = '${hint}'`);
     for (const hint of CLUB_CHOICES_HINTS) expect(CLUB_CHOICES_MIGRATION).toContain(`hint = '${hint}'`);
+    for (const hint of ONE_DEPARTMENT_HINTS) expect(ONE_DEPARTMENT_MIGRATION).toContain(`hint = '${hint}'`);
     expect(
       new Set([
         ...raised,
@@ -158,6 +166,7 @@ describe("setupErrorKind", () => {
         ...ADMIN_HAND_ON_HINTS,
         ...HOUSE_POINTS_HINTS,
         ...CLUB_CHOICES_HINTS,
+        ...ONE_DEPARTMENT_HINTS,
       ]),
     ).toEqual(new Set(TRIGGER_HINTS));
   });
@@ -167,14 +176,18 @@ describe("setupErrorKind", () => {
     expect(DEPARTMENTS_MIGRATION).toContain("'department_id', v_dept.id, 'department', v_dept.name, 'key', v_dept.built_in_key, 'from', v_day)::text");
     expect(
       emptyDepartmentOf({ details: '{"key": "finance", "from": "2026-12-12", "department": "Finance", "department_id": "d1"}' }),
-    ).toEqual({ department: "Finance", key: "finance", from: "2026-12-12" });
+    ).toEqual({ department: "Finance", key: "finance", from: "2026-12-12", to: null });
+    // The last day of the place in the way, sent when someone is in another of the Office, Finance, HR and IT.
+    expect(emptyDepartmentOf({ details: '{"key": "office", "department": "Office", "to": "2026-12-31"}' })).toEqual({ department: "Office", key: "office", from: null, to: "2026-12-31" });
+    expect(emptyDepartmentOf({ details: '{"key": "office", "department": "Office", "to": "31 December"}' })).toMatchObject({ to: null });
     // A department the school made has no key of Rahat's.
     expect(emptyDepartmentOf({ details: '{"key": null, "from": "2026-12-12", "department": "Hostel"}' })).toEqual({
       department: "Hostel",
       key: null,
       from: "2026-12-12",
+      to: null,
     });
-    const nothing = { department: null, key: null, from: null };
+    const nothing = { department: null, key: null, from: null, to: null };
     expect(emptyDepartmentOf({ details: '{"department": " ", "from": "12 December"}' })).toEqual(nothing);
     for (const details of [undefined, null, "", "Failing row contains (…)", "[1]", "null"]) {
       expect(emptyDepartmentOf({ details }), String(details)).toEqual(nothing);

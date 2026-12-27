@@ -2,7 +2,7 @@
 purpose: How a child comes into a school through Rahat, from the parent's first visit to the child's first day, with the owner's decisions, the rules it follows, the design and what is built
 read_when: Building or changing anything about applying, admitting, waiting lists, entry-level admissions, a parent's first sign-in or a teacher hearing of a new child
 kind: living
-verified: 2026-12-26 at 336cf02
+verified: 2026-12-26 at f8019241
 ---
 # Admissions
 
@@ -32,7 +32,7 @@ The owner asked for this on 4 October 2026 and approved the plan on 5 October 20
 | When a Class is full | When its Sections' seats (each Section's capacity in School set-up) are taken. The office or the admin can also switch a Class to "waiting list only" and back. |
 | Documents | A few uploads: the child's photo, birth certificate, latest report card, and the Transfer Certificate if it has been issued (it may come later). |
 | Draw of lots (entry level) | Both kinds: the office records the order from a physical draw, or Rahat runs the draw on screen. |
-| Who gives the final yes | The office: whoever holds "admit children" (`pupils.admit`): everyone in the Office department (Harsh, 26 December 2026; [departments](departments.md#the-office)), and the Office kind by default. |
+| Who gives the final yes | The office: whoever holds "admit children" (`pupils.admit`): everyone in the Office department (Harsh, 26 December 2026; [departments](departments.md#the-office)), and the Office kind by default, until a place in the Office ends. |
 | Who sets admissions up | The office and the admin both (which Classes take applications, the switch, age rules, entry-level criteria and points). |
 | A child outside the Class's age rule | The form warns the parent and still submits; the office sees a flag and decides. |
 | Parent sign-ins | One per child; the parents choose whose email or phone the school uses. |

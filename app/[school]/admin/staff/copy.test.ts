@@ -309,3 +309,23 @@ describe("Setting a last day on a person's page", () => {
     expect(words.until("1 June 2026", "31 October 2026")).toBe("from 1 June 2026 until 31 October 2026");
   });
 });
+
+// The second reading of #1918: an old take-away still stops her, so the page must say to end that one first.
+describe("What Mrs Gupta's Staff page says once her place in the Office has ended", () => {
+  const words = staffCopy(DEFAULT_TERMS).abilities;
+
+  it("says to end her old take-away of \"admit children\" first, and leaves that out when she has none", () => {
+    expect(words.officeEnded("Mrs Gupta", "Office", "25 Dec 2026", { given: false, taken: true })).toContain(
+      "\"Admit children\" is also taken away from them for the whole school. If they still should, end that on their Staff page first and give them",
+    );
+    expect(words.officeEnded("Mrs Gupta", "Office", "25 Dec 2026", { given: true, taken: true })).toContain(
+      "end that on their Staff page, and what they were given by name lets them again",
+    );
+    expect(words.officeEnded("Mrs Gupta", "Office", "25 Dec 2026", { given: false, taken: false })).not.toContain("taken away");
+  });
+
+  it("hands on what was found in her own abilities, not an empty answer", () => {
+    const page = readFileSync(path.join(here, "[staffId]", "page.tsx"), "utf8");
+    expect(page).toMatch(/copy\.abilities\.officeEnded\(view\.name, officeEnded\.office, [^\n]*, officeEnded\.byName\)/);
+  });
+});

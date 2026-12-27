@@ -12,8 +12,17 @@ import {
   firstEmptyDay,
   headDays,
   headshipOn,
+  isOperationsDepartment,
   jobHoldersOn,
+  keptOutByKind,
+  keptOutWords,
   OFFICE_KEY,
+  officeEndedOn,
+  officeEndedOnStaffPage,
+  officeEndedWords,
+  officeWorkEnded,
+  oneOperationsWords,
+  otherOperationsPlace,
   officeInWords,
   officeStartingSentence,
   officeAdmitsWords,
@@ -218,7 +227,7 @@ describe("the access a department carries (D5)", () => {
 
   it("says why admitting children is not taken from someone in the Office, by the school's own name for it", () => {
     expect(officeAdmitsWords("Mrs Gupta", "Office")).toBe(
-      "Mrs Gupta is in the Office, and everyone in the Office admits children and records a child leaving. To stop them, end their place in the Office on the Departments page. If their kind of account or an ability of their own gives it too, also take it away on their Staff page, from the day after their place ends.",
+      "Mrs Gupta is in the Office, and everyone in the Office admits children and records a child leaving. To stop them, end their place in the Office on the Departments page. If you also gave them \"admit children\" as an ability of their own, end that on their Staff page too.",
     );
     expect(officeAdmitsWords("Mrs Gupta", "Front desk")).toContain("everyone in Front desk admits children");
   });
@@ -245,6 +254,139 @@ describe("the access a department carries (D5)", () => {
     expect(departmentAccess(null)).toBeNull();
     // A key is matched as it is, not through the object's own properties.
     expect(departmentAccess("toString")).toBeNull();
+  });
+});
+
+// Harsh, 26 December 2026: a person is in only one of the operations departments, a teacher in none of them, and the
+// admin in the Office alone (migration 20261226140000).
+describe("one operations department for each person", () => {
+  it("keeps a teacher out of the Office, Finance, HR and IT and the admin out of all but the Office, and nobody out of any other department", () => {
+    for (const key of ["office", "finance", "hr", "it"]) expect(keptOutByKind("teacher", key), key).toBe("teacher");
+    for (const key of ["finance", "hr", "it"]) expect(keptOutByKind("admin", key), key).toBe("admin");
+    expect(keptOutByKind("admin", "office")).toBeNull();
+    for (const role of ["office", "accounts", "support", "principal"]) expect(keptOutByKind(role, "finance"), role).toBeNull();
+    for (const key of ["transport", "library", "sports", "exam_cell", "medical", null]) {
+      expect(isOperationsDepartment(key), String(key)).toBe(false);
+      expect(keptOutByKind("teacher", key), String(key)).toBeNull();
+      expect(keptOutByKind("admin", key), String(key)).toBeNull();
+    }
+  });
+
+  it("finds Mrs Gupta's place in the Office until its last day, 31 December, when she is to join Finance, and not from the day after", () => {
+    const office = { departmentId: "d-office", name: "Office", key: "office", from: "2026-06-01", to: "2026-12-31" };
+    const finance = { id: "d-finance", key: "finance" };
+    expect(otherOperationsPlace([office], finance, "2026-12-31")).toBe(office);
+    expect(otherOperationsPlace([office], finance, "2027-01-01")).toBeNull();
+    expect(otherOperationsPlace([{ ...office, to: null }], finance, "2027-01-01")).toMatchObject({ key: "office" });
+    // One that begins later counts as well, since a new place has no last day.
+    expect(otherOperationsPlace([{ ...office, from: "2027-04-01", to: null }], finance, "2026-12-26")).toMatchObject({ from: "2027-04-01" });
+    expect(otherOperationsPlace([office], { id: "d-office", key: "office" }, "2026-12-26")).toBeNull();
+    expect(otherOperationsPlace([office], { id: "d-medical", key: "medical" }, "2026-12-26")).toBeNull();
+  });
+
+  it("blames no place while the date is cleared on the Departments page, not even one that ended years ago", () => {
+    const office = { departmentId: "d-office", name: "Office", key: "office", from: "2020-04-01", to: "2021-03-31" };
+    expect(otherOperationsPlace([office], { id: "d-finance", key: "finance" }, "")).toBeNull();
+    expect(otherOperationsPlace([{ ...office, to: null }], { id: "d-finance", key: "finance" }, "")).toBeNull();
+  });
+
+  it("says why in the school's own name for the department", () => {
+    expect(oneOperationsWords("Mrs Gupta", { name: "Front desk", key: "office" })).toBe(
+      "Mrs Gupta is in Front desk, and a person is in only one of the Office, Finance, HR and IT at a time. End that place first, then put them in this one from the day after.",
+    );
+    // Tarun Rao joins the Office on 1 December: a place that has not begun can't be ended, only removed.
+    expect(oneOperationsWords("Tarun Rao", { name: "Office", key: "office" }, "2026-12-01")).toBe(
+      "Tarun Rao is to be in the Office from 1 December 2026, and a person is in only one of the Office, Finance, HR and IT at a time. Remove that place first.",
+    );
+    expect(oneOperationsWords("They", { name: "Finance", key: "finance" }, "2026-12-01")).toMatch(/^They are to be in Finance from 1 December 2026, and/);
+    // Mrs Gupta's last day in the Office is set, or has passed: nothing to end.
+    expect(oneOperationsWords("Mrs Gupta", { name: "Office", key: "office" }, null, "2026-12-18")).toBe(
+      "Mrs Gupta has a place in the Office up to 18 December 2026, and a person is in only one of the Office, Finance, HR and IT at a time. Put them in this one from the day after.",
+    );
+    // One that has not begun is removed, whatever last day it has.
+    expect(oneOperationsWords("Tarun Rao", { name: "Office", key: "office" }, "2027-01-01", "2027-03-31")).toMatch(/Remove that place first\.$/);
+    expect(oneOperationsWords("They", { name: null, key: null })).toMatch(/^They are in another of the school's operations departments, and/);
+    expect(keptOutWords("teacher")).toBe("A teacher can't be in the Office, Finance, HR or IT. They can be in any other department.");
+    expect(keptOutWords("admin")).toBe("The admin can't be in Finance, HR or IT. They can be in the Office and in any other department.");
+  });
+});
+
+// The Office's work comes with being in the Office (Harsh, 26 December 2026), so it ends with the place.
+describe("when someone's work for the Office ended", () => {
+  const office = (from: string, to: string | null) => ({ key: "office", from, to });
+  it("is the last day of Mrs Gupta's latest place there, from the day after it, and nothing while she is in the Office or if she never was", () => {
+    expect(officeEndedOn([office("2026-06-01", "2026-12-25")], "2026-12-25")).toBeNull();
+    expect(officeEndedOn([office("2026-06-01", "2026-12-25")], "2026-12-26")).toBe("2026-12-25");
+    expect(officeEndedOn([office("2026-06-01", "2026-08-31"), office("2026-10-01", "2026-11-30")], "2026-12-26")).toBe("2026-11-30");
+    expect(officeEndedOn([office("2026-06-01", "2026-08-31"), office("2026-10-01", null)], "2026-12-26")).toBeNull();
+    // Back from 1 January: until then her latest place is the one that ended.
+    expect(officeEndedOn([office("2026-06-01", "2026-12-25"), office("2027-01-01", null)], "2026-12-26")).toBe("2026-12-25");
+    expect(officeEndedOn([], "2026-12-26")).toBeNull();
+    expect(officeEndedOn([office("2027-01-01", null)], "2026-12-26")).toBeNull();
+    expect(officeEndedOn([{ key: "finance", from: "2026-06-01", to: "2026-12-25" }], "2026-12-26")).toBeNull();
+  });
+
+  it("is said of Mrs Gupta after her place ended, not once she has left, nor once she was given it by name for the whole school that day, and still when only for one Class, from later, until earlier, or taken away", () => {
+    const kind = { builtInKey: "office", codes: ["pupils.admit"] };
+    const ended = [office("2026-06-01", "2026-12-25")];
+    const by = (over: object = {}) => [{ code: "pupils.admit", given: true, scope: "school", from: "2026-12-26", to: null, ...over }];
+    const said = (abilities: ReturnType<typeof by> = [], person: object = {}, day = "2026-12-26") => officeWorkEnded({ kind, left: false, ...person }, abilities, ended, day);
+    expect(said()).toBe("2026-12-25");
+    expect(said([], {}, "2026-12-25")).toBeNull();
+    expect(said([], { left: true })).toBeNull();
+    expect(said(by())).toBeNull();
+    expect(said(by({ to: "2026-12-26" }))).toBeNull();
+    for (const over of [{ scope: "classes" }, { scope: "section" }, { from: "2026-12-27" }, { from: "2026-12-01", to: "2026-12-25" }, { given: false }, { code: "notices.send" }]) {
+      expect(said(by(over)), JSON.stringify(over)).toBe("2026-12-25");
+    }
+    // Taken away for the whole school that day too, what was given by name does nothing, as in the database (holds_ability()).
+    const taken = (over: object = {}) => by({ given: false, from: "2026-08-01", ...over })[0]!;
+    expect(said([...by(), taken()])).toBe("2026-12-25");
+    expect(said([...by(), taken({ to: "2026-12-26" })])).toBe("2026-12-25");
+    for (const over of [{ to: "2026-12-25" }, { from: "2026-12-27" }, { scope: "classes" }, { code: "notices.send" }]) {
+      expect(said([...by(), taken(over)]), JSON.stringify(over)).toBeNull();
+    }
+    // The admin may always, and a kind that never gave it stopped nothing.
+    expect(said([], { kind: { builtInKey: "admin", codes: ["pupils.admit"] } })).toBeNull();
+    expect(said([], { kind: { builtInKey: "teacher", codes: [] } })).toBeNull();
+    expect(said([], { kind: null })).toBeNull();
+  });
+
+  it("is worked out on her Staff page from the rows that page reads: until the end of her own last day, and still when she was given it for one Class alone", () => {
+    const kind = { built_in_key: "office", codes: ["pupils.admit"] };
+    const place = { valid_from: "2026-06-01", valid_to: "2026-12-25", departments: { name: "Front desk", built_in_key: "office" } };
+    const row = (over: object = {}) => ({ code: "pupils.admit", given: true, scope: "school", valid_from: "2026-12-26", valid_to: null, ...over });
+    const on = (abilities: ReturnType<typeof row>[] = [], left_on: string | null = null) => officeEndedOnStaffPage({ left_on }, kind, abilities, [place], "2026-12-26");
+    const ended = { office: "Front desk", on: "2026-12-25", byName: { given: false, taken: false } };
+    expect(on()).toEqual(ended);
+    expect(on([], "2026-12-26")).toEqual(ended);
+    expect(on([], "2026-12-27")).toEqual(ended);
+    expect(on([], "2026-12-25")).toBeNull();
+    expect(on([row()])).toBeNull();
+    expect(on([row({ scope: "classes" })])).toEqual(ended);
+    expect(on([row({ scope: "section" })])).toEqual(ended);
+    expect(on([row({ valid_from: "2026-12-27" })])).toEqual(ended);
+    expect(on([row({ valid_from: "2026-12-01", valid_to: "2026-12-25" })])).toEqual(ended);
+    expect(on([row(), row({ given: false, valid_from: "2026-08-01" })])).toEqual({ ...ended, byName: { given: true, taken: true } });
+    expect(officeEndedOnStaffPage({ left_on: null }, kind, [], [{ ...place, valid_to: null }], "2026-12-26")).toBeNull();
+    expect(officeEndedOnStaffPage({ left_on: null }, null, [], [place], "2026-12-26")).toBeNull();
+    expect(officeEndedOnStaffPage({ left_on: null }, kind, [], [], "2026-12-26")).toBeNull();
+  });
+
+  it("says to end a take-away of it first, since nothing given by name works beside one, and only that when it was given already", () => {
+    const start = "Mrs Gupta's place in the Office ended on 25 Dec 2026, so their kind of account no longer lets them admit children or record a child leaving. \"Admit children\" is also taken away from them for the whole school. If they still should,";
+    expect(officeEndedWords("Mrs Gupta", "Office", "25 Dec 2026", { given: false, taken: true })).toBe(
+      `${start} end that on their Staff page first and give them "admit children" for the whole school as an ability of their own, or put them back in the Office.`,
+    );
+    expect(officeEndedWords("Mrs Gupta", "Office", "25 Dec 2026", { given: true, taken: true })).toBe(
+      `${start} end that on their Staff page, and what they were given by name lets them again, or put them back in the Office.`,
+    );
+  });
+
+  it("says what that stopped and how to give it back", () => {
+    expect(officeEndedWords("Mrs Gupta", "Office", "25 Dec 2026", { given: false, taken: false })).toBe(
+      "Mrs Gupta's place in the Office ended on 25 Dec 2026, so their kind of account no longer lets them admit children or record a child leaving. If they still should, give them \"admit children\" for the whole school as an ability of their own, or put them back in the Office.",
+    );
   });
 });
 

@@ -103,6 +103,14 @@ function writeRefusal(
       return { ok: false, error: E.memberLeft, field: "from" };
     case "department_member_twice":
       return { ok: false, error: E.memberTwice, field: "staff" };
+    case "department_not_for_teacher":
+      return { ok: false, error: E.notForTeacher, field: "staff" };
+    case "department_not_for_admin":
+      return { ok: false, error: E.notForAdmin, field: "staff" };
+    case "department_one_of_operations": {
+      const { department, key, from, to } = emptyDepartmentOf(error);
+      return { ok: false, error: E.oneOfOperations(department, key, from, to), field: "staff" };
+    }
     case "department_head_taken":
       return { ok: false, error: E.headTaken };
     case "department_job_elsewhere":
