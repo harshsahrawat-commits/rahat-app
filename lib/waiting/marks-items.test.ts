@@ -47,6 +47,16 @@ describe("a teacher's Enter marks", () => {
     expect(ready).toMatchObject({ detail: "Every child has a mark: ready to publish", action: "Publish" });
   });
 
+  it("counts only the children whose marks she enters, and says so once they are done; with none of them hers, nothing waits for her (#1672)", () => {
+    // Mrs Sharma's group of 3-A and 3-B, with "Add tests and enter marks" taken away for 3-B.
+    expect(enterMarksItem("dev", toMark({ counts: { marked: 1, absent: 0, missing: 1, total: 2, elsewhere: 1 } }), TODAY)!.detail).toBe("1 of 2 marked");
+    const done = enterMarksItem("dev", toMark({ counts: { marked: 2, absent: 0, missing: 0, total: 2, elsewhere: 1 } }), TODAY)!;
+    expect(done).toMatchObject({ detail: "Every child you enter marks for has one", action: "Publish" });
+    expect(enterMarksItem("dev", toMark({ counts: { marked: 0, absent: 0, missing: 0, total: 0, elsewhere: 2 } }), TODAY)).toBeNull();
+    // A test with no children at all still shows, as before.
+    expect(enterMarksItem("dev", toMark({ counts: { marked: 0, absent: 0, missing: 0, total: 0 } }), TODAY)).not.toBeNull();
+  });
+
   it("says when a test parents saw is being corrected", () => {
     expect(enterMarksItem("dev", toMark({ correcting: true }), TODAY)!.detail).toBe("Being corrected: publish and share it again when it's done");
   });

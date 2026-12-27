@@ -39,9 +39,13 @@ export const MARKS_COPY = {
   state: {
     working: (c: SheetCounts) =>
       c.total === 0
-        ? "No children yet"
+        ? c.elsewhere
+          ? "You enter none of its marks"
+          : "No children yet"
         : readyToPublish(c)
-          ? "Every child has a mark: ready to publish"
+          ? c.elsewhere
+            ? "Every child you enter marks for has one"
+            : "Every child has a mark: ready to publish"
           : `Marks being entered: ${c.total - c.missing} of ${c.total}`,
     published: "Published",
     shared: "Shared with parents",
@@ -86,13 +90,22 @@ export const MARKS_COPY = {
       [
         `${c.marked} marked`,
         c.absent > 0 ? `${c.absent} absent` : null,
-        c.missing === 0 ? "everyone done" : `${c.missing} still to do`,
+        c.missing > 0 ? `${c.missing} still to do` : c.elsewhere ? "everyone listed done" : "everyone done",
       ]
         .filter(Boolean)
         .join(" · "),
     average: (avg: string, outOf: string) => `Class average: ${avg} out of ${outOf}`,
     averageLater: "The class average shows once 5 marks are in.",
     noChildren: "No children were in this class on the day of the test.",
+    /** Children the school has someone else enter the marks of, or see (#1672). */
+    notListed: (n: number, o: { enters: boolean; publishes: boolean }) =>
+      [
+        `${n === 1 ? "1 child of this class isn't" : `${n} children of this class aren't`} listed, because you don't ${o.enters ? "enter" : "see"} their marks.`,
+        "If that's wrong, ask the admin to update it in School set-up.",
+        o.enters && o.publishes ? "If they have no mark when you publish the test, they stay blank." : null,
+      ]
+        .filter(Boolean)
+        .join(" "),
     frozen: "Published: the marks can't be changed. To correct one, unpublish the test first.",
     readOnly: "Only the teachers of this class change its marks.",
   },
@@ -133,8 +146,8 @@ export const MARKS_COPY = {
     // Publish with gaps asks first (Harsh, 22 December 2026, audit F-268, pick b).
     gaps: (missing: number) => (missing === 1 ? "1 child has no mark. Publish anyway?" : `${missing} children have no mark. Publish anyway?`),
     anyway: "Publish anyway",
-    // The open question once the last blank is filled (#1757).
-    noGaps: "No child is left without a mark.",
+    // The open question once the last blank is filled (#1757). Whether the children who aren't listed have a mark isn't known here (#1672).
+    noGaps: (elsewhere: number) => (elsewhere > 0 ? "Every child listed has a mark." : "No child is left without a mark."),
     // A box holds a value that is not a mark, so Publish would go without what the teacher typed (#1782).
     boxRefused: (child: string) => `Not published. ${child}'s mark was not taken: correct it first.`,
     back: "Back",
@@ -143,8 +156,16 @@ export const MARKS_COPY = {
     deleteAria: (name: string) => `Delete ${name}`,
     // The shared box (components/app/ConfirmDelete.tsx) reads "You are about to delete Unit test 6." and asks
     // "Do you still want to delete it?"; this line says what goes with the test.
-    deleteNote: (marks: number) =>
-      marks === 0 ? "It has no marks yet." : marks === 1 ? "Its 1 mark goes with it, for good." : `Its ${marks} marks go with it, for good.`,
+    deleteNote: (marks: number, elsewhere = 0) => {
+      // Children who aren't listed (#1672) lose their marks too, and whether they have any isn't known here.
+      const theirs = elsewhere === 1 ? "any mark of the child who isn't listed" : `any marks of the ${elsewhere} children who aren't listed`;
+      if (elsewhere > 0) {
+        return marks === 0
+          ? `${theirs[0]!.toUpperCase()}${theirs.slice(1)} ${elsewhere === 1 ? "goes" : "go"} with it, for good.`
+          : `The ${marks === 1 ? "1 mark listed here goes" : `${marks} marks listed here go`} with it, for good, and so ${elsewhere === 1 ? "does" : "do"} ${theirs}.`;
+      }
+      return marks === 0 ? "It has no marks yet." : marks === 1 ? "Its 1 mark goes with it, for good." : `Its ${marks} marks go with it, for good.`;
+    },
     deleteConfirm: "Delete forever",
     deleting: "Deleting…",
     share: "Share marks",
@@ -198,6 +219,11 @@ export const MARKS_COPY = {
     which: (heard: string) => `Which child is "${heard}"? Choose, or say the full name and the mark again.`,
     didYouMean: (name: string, heard: string) => `Did you mean ${name}? Rahat heard "${heard}".`,
     pick: (name: string, roll: string | null) => (roll ? `${name}, roll ${roll}` : name),
+    /** A name that is, or may be, a child's of the class whose marks the school has someone else enter (#1672). */
+    notYours: (names: string[]) => `You don't enter ${names.map((n) => `${n}'s`).join(" or ")} marks.`,
+    notYoursSaved: (names: string[]): string => `Nothing was saved. ${MARKS_COPY.speak.notYours(names)}`,
+    /** A question about a name, with those it may mean whose marks she doesn't enter: they have no button, and this says why. */
+    asked: (question: string, notYours: string[]): string => (notYours.length > 0 ? `${question} ${MARKS_COPY.speak.notYours(notYours)}` : question),
     notOnSheet: (heard: string) => `No child on this sheet matches "${heard}". Say the name again.`,
     refused: (name: string, why: string) => `${name}: ${why}`,
     notWhole: (mark: string) => `Didn't catch the whole mark in "${mark}". Say the name and the mark again.`,
@@ -209,6 +235,7 @@ export const MARKS_COPY = {
     next: "Next",
     nextIs: (name: string) => `Next in roll order: ${name}.`,
     allDone: "Every child in roll order has a mark.",
+    rollOrderStopped: 'Roll order has stopped, because a child is no longer on this sheet. Say "roll order" to start it again.',
     notSaved: (name: string, why: string) => `${name}'s mark wasn't saved. ${why}`,
   },
 

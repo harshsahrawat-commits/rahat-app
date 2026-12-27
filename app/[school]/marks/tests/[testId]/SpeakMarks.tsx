@@ -19,6 +19,11 @@
  * highlighted and a bare mark is asked about until she names a child or taps
  * one (#1624).
  *
+ * Children of the class whose marks the school has someone else enter are not
+ * rows, but Rahat knows their names (#1672): "Aarav" with one Aarav listed and
+ * one left out is a question, and a mark for the one left out is refused with
+ * the reason.
+ *
  * A name that fits no child, where HEARD_NAMES is on, is also asked of a
  * model, which can only point at children of this sheet (docs/voice.md, "A
  * name Rahat could not place"): a moment later the same line asks "Did you
@@ -36,9 +41,9 @@ import { formatMarks, type MarkValue } from "@/lib/marks/sheet";
 import { askMeant } from "@/lib/speech/ask-meant";
 import { nameHeard } from "@/lib/speech/doubtful-names";
 import { markOffer, stillOffered, type MarkOffer } from "@/lib/speech/meant-offers";
-import { NEW_SHEET_VOICE, freshNext, hearOnSheet, notSavedOnSheet, pickedOnSheet, pressedAgain, type SheetVoice } from "@/lib/speech/speak-marks";
+import { NEW_SHEET_VOICE, freshNext, hearOnSheet, namesToHear, notSavedOnSheet, pickedOnSheet, pressedAgain, type SheetVoice } from "@/lib/speech/speak-marks";
 import type { SheetChild, SpokenEntry } from "@/lib/speech/spoken-marks";
-import type { SheetRow } from "../../read";
+import type { LeftOut, SheetRow } from "../../read";
 import { MARKS_COPY } from "../../copy";
 
 const S = MARKS_COPY.speak;
@@ -53,8 +58,10 @@ type Line = {
   /** For a question: the children it could be, and the mark to save for the one she chooses. */
   ask?: { studentIds: string[]; mark: string };
   /** For a name no child matched: what was heard, and the children a model thinks she meant. */
-  offer?: MarkOffer & { heard: string };
+  offer?: MarkOffer & { heard: string; notYours: string[] };
 };
+
+type SpokenMark = Extract<SpokenEntry, { kind: "mark" }>;
 
 type Props = {
   schoolId: string;
@@ -62,6 +69,8 @@ type Props = {
   asksAbout: string | null;
   /** The rows to draw (the names on the choice buttons, and the names sent with each piece). */
   rows: SheetRow[];
+  /** The children of the class who aren't rows, because someone else enters their marks. */
+  leftOut: LeftOut[];
   /** The rows as they stand this moment, for reading words: two pieces can be answered before React draws the first. */
   currentRows: () => SheetRow[];
   maxMarks: number;
@@ -71,9 +80,16 @@ type Props = {
   onNext: (studentId: string | null) => void;
 };
 
-function childrenOf(rows: SheetRow[]): SheetChild[] {
-  return rows.map((r) => ({ studentId: r.studentId, name: r.name, rollNo: r.rollNo, hasMark: r.mark.kind !== "none", mark: markInput(r.mark) }));
+/** The rows in the sheet's order, then the children left out of it, who have no place in that order. */
+function childrenOf(rows: SheetRow[], leftOut: LeftOut[]): SheetChild[] {
+  return [
+    ...rows.map((r) => ({ studentId: r.studentId, name: r.name, rollNo: r.rollNo, hasMark: r.mark.kind !== "none", mark: markInput(r.mark) })),
+    ...leftOut.map((c) => ({ ...c, elsewhere: true as const })),
+  ];
 }
+
+/** The children a spoken name points to. */
+const pointedAt = (match: SpokenMark["match"]): string[] => (match.kind === "one" ? [match.studentId] : match.kind === "several" ? match.studentIds : []);
 
 /** A mark as the sheet shows it in words: "42" or "Absent". */
 function markText(mark: string): string {
@@ -85,12 +101,12 @@ function markInput(mark: MarkValue): string {
   return mark.kind === "absent" ? "absent" : mark.kind === "marks" ? formatMarks(mark.value) : "";
 }
 
-function refusal({ problem, mark }: Extract<SpokenEntry, { kind: "mark" }>, outOf: string): string {
+function refusal({ problem, mark }: SpokenMark, outOf: string): string {
   if (problem === "not_whole") return S.notWhole(mark);
   return problem === "over_max" ? R.overMax(outOf) : problem === "negative" ? R.negative : problem === "too_precise" ? R.tooPrecise : R.notANumber;
 }
 
-export default function SpeakMarks({ schoolId, asksAbout, rows, currentRows, maxMarks, save, onNext }: Props) {
+export default function SpeakMarks({ schoolId, asksAbout, rows, leftOut, currentRows, maxMarks, save, onNext }: Props) {
   const [lines, setLines] = useState<Line[]>([]);
   /** The list as it stands now, for the words of the next piece, which can come before React draws the last. */
   const linesNow = useRef<Line[]>([]);
@@ -103,8 +119,10 @@ export default function SpeakMarks({ schoolId, asksAbout, rows, currentRows, max
   const latestAsked = useRef<number | null>(null);
   const outOf = formatMarks(maxMarks);
 
-  const names = useMemo(() => rows.map((r) => r.name), [rows]);
+  const names = useMemo(() => namesToHear(rows.map((r) => r.name), leftOut.map((c) => c.name)), [rows, leftOut]);
   const nameOf = useCallback((id: string) => currentRows().find((r) => r.studentId === id)?.name ?? "", [currentRows]);
+  /** The names of those of these children who are left out of the sheet. */
+  const notYours = useCallback((ids: readonly (string | null)[]) => leftOut.filter((c) => ids.includes(c.studentId)).map((c) => c.name), [leftOut]);
 
   const change = useCallback((next: (ls: Line[]) => Line[]) => {
     linesNow.current = next(linesNow.current);
@@ -126,11 +144,22 @@ export default function SpeakMarks({ schoolId, asksAbout, rows, currentRows, max
       if (asksAbout === null || said === null) return;
       const then = currentRows();
       void askMeant({ schoolId, page: { kind: "marks", testId: asksAbout }, said, doubtful: [said] }).then((children) => {
-        const offer = markOffer(mark, children?.[0] ?? [], then);
-        if (offer) change((ls) => ls.map((l) => (l.id === line ? { ...l, offer: { ...offer, heard } } : l)));
+        const meant = children?.[0] ?? [];
+        const offer = markOffer(mark, meant, then);
+        const others = notYours(meant.map((c) => c.id));
+        if (offer) change((ls) => ls.map((l) => (l.id === line ? { ...l, offer: { ...offer, heard, notYours: others } } : l)));
       });
     },
-    [asksAbout, change, currentRows, schoolId],
+    [asksAbout, change, currentRows, notYours, schoolId],
+  );
+
+  /** Keeps where the dictation stands now, and says so when a child who left the sheet has ended roll order: only that ends it. */
+  const keep = useCallback(
+    (now: SheetVoice) => {
+      if (voice.current.dictation.rollOrder && !now.dictation.rollOrder) add({ tone: "info", text: S.rollOrderStopped });
+      voice.current = now;
+    },
+    [add],
   );
 
   const showNext = useCallback(() => {
@@ -165,15 +194,17 @@ export default function SpeakMarks({ schoolId, asksAbout, rows, currentRows, max
   const onWords = useCallback(
     (words: string): boolean => {
       setHeard(words.trim());
-      const children = childrenOf(currentRows());
+      const children = childrenOf(currentRows(), leftOut);
       const result = hearOnSheet(voice.current, words, children, maxMarks);
-      voice.current = result.voice;
+      keep(result.voice);
       for (const e of result.entries) {
         if (e.kind === "mark") {
           if (e.match.kind === "none") {
             latestAsked.current = add({ tone: "problem", text: S.notOnSheet(e.heard) });
             // A mark the sheet would refuse whoever it was for is not asked about.
             if (!e.problem) askWho(latestAsked.current, e.heard, e.mark);
+          } else if (e.problem === "elsewhere") {
+            latestAsked.current = add({ tone: "problem", text: S.notYoursSaved(notYours(pointedAt(e.match))) });
           } else if (e.problem) {
             // Refused whoever it was for, so not asked about first.
             latestAsked.current = add({ tone: "problem", text: S.refused(e.match.kind === "one" ? nameOf(e.match.studentId) : e.heard, refusal(e, outOf)) });
@@ -182,7 +213,10 @@ export default function SpeakMarks({ schoolId, asksAbout, rows, currentRows, max
             saveSpoken(e.match.studentId, e.mark);
             add({ tone: "done", text: S.saved(nameOf(e.match.studentId), markText(e.mark)) });
           } else {
-            latestAsked.current = add({ tone: "ask", text: S.which(e.heard), ask: { studentIds: e.match.studentIds, mark: e.mark } });
+            // Only a child on the sheet can be chosen; the others are named, with the reason.
+            const question = S.asked(S.which(e.heard), notYours(e.match.studentIds));
+            const studentIds = e.match.studentIds.filter((id) => !leftOut.some((c) => c.studentId === id));
+            latestAsked.current = add({ tone: "ask", text: question, ask: { studentIds, mark: e.mark } });
           }
         } else if (e.kind === "undo") {
           if (e.studentId) {
@@ -216,18 +250,19 @@ export default function SpeakMarks({ schoolId, asksAbout, rows, currentRows, max
       showNext();
       return result.used;
     },
-    [add, askWho, change, currentRows, maxMarks, nameOf, outOf, save, saveSpoken, showNext],
+    [add, askWho, change, currentRows, keep, leftOut, maxMarks, nameOf, notYours, outOf, save, saveSpoken, showNext],
   );
 
   const speak = useSpeak({ schoolId, side: "staff", names, onWords });
 
-  // A mark typed into the row roll order fills next moves the place on (roll order never changes a mark already entered).
+  // A mark typed into the row roll order fills next moves the place on (roll order never changes a mark already
+  // entered), and a child who leaves the sheet ends it.
   useEffect(() => {
-    const fresh = freshNext(voice.current, childrenOf(rows));
+    const fresh = freshNext(voice.current, childrenOf(rows, leftOut));
     if (fresh === voice.current) return;
-    voice.current = fresh;
+    keep(fresh);
     showNext();
-  }, [rows, showNext]);
+  }, [rows, leftOut, keep, showNext]);
 
   // A name left hanging, or a mark's whole number, when she stopped is not joined to what she says after pressing again.
   useEffect(() => {
@@ -236,7 +271,7 @@ export default function SpeakMarks({ schoolId, asksAbout, rows, currentRows, max
 
   function pick(line: Line, studentId: string, mark: string) {
     const latest = latestAsked.current === line.id;
-    voice.current = pickedOnSheet(voice.current, childrenOf(currentRows()), studentId, latest);
+    voice.current = pickedOnSheet(voice.current, childrenOf(currentRows(), leftOut), studentId, latest);
     saveSpoken(studentId, mark);
     change((ls) => ls.filter((l) => l.id !== line.id));
     add({ tone: "done", text: S.saved(nameOf(studentId), markText(mark)) });
@@ -248,8 +283,8 @@ export default function SpeakMarks({ schoolId, asksAbout, rows, currentRows, max
     if (line.ask) return { text: line.text, question: line.ask };
     const studentIds = line.offer ? stillOffered(line.offer, rows) : [];
     if (!line.offer || studentIds.length === 0) return { text: line.text };
-    const { heard, mark } = line.offer;
-    return { text: studentIds.length === 1 ? S.didYouMean(nameOf(studentIds[0]!), heard) : S.which(heard), question: { studentIds, mark } };
+    const { heard, mark, notYours: others } = line.offer;
+    return { text: S.asked(studentIds.length === 1 ? S.didYouMean(nameOf(studentIds[0]!), heard) : S.which(heard), others), question: { studentIds, mark } };
   }
 
   return (

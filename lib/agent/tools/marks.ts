@@ -82,7 +82,13 @@ export function pickGroups(groups: readonly MarkGroup[], asked: string): MarkGro
 function stands(t: TestRow): string {
   const state = testState(t);
   if (state !== "working") return MARKS_COPY.state[state];
-  return t.counts.total > 0 && t.counts.missing === 0 ? MARKS_ITEM_COPY.ready : MARKS_COPY.state.working(t.counts);
+  return t.counts.total > 0 && t.counts.missing === 0 && !t.counts.elsewhere ? MARKS_ITEM_COPY.ready : MARKS_COPY.state.working(t.counts);
+}
+
+/** The children of the class left out of a sheet, and why, in the sheet's own words (#1672); nothing when all are on it. */
+function leftOut(t: TestRow, enters: boolean): { childrenNotListed?: string } {
+  const n = t.counts.elsewhere ?? 0;
+  return n > 0 ? { childrenNotListed: MARKS_COPY.test.notListed(n, { enters, publishes: testState(t) === "working" && t.counts.total > 0 }) } : {};
 }
 
 const markShown = (v: MarkValue) => (v.kind === "marks" ? formatMarks(v.value) : v.kind === "absent" ? MARKS_COPY.sheet.absent : "No mark yet");
@@ -147,6 +153,8 @@ export function marksTools(ctx: StaffToolContext, reads: MarksReads = REAL_MARKS
                 absent: t.counts.absent,
                 noMarkYet: t.counts.missing,
                 children: t.counts.total,
+                // These are groups whose marks the person keeps.
+                ...leftOut(t, true),
               })),
               ...(tests.length > TESTS_SHOWN ? { olderTestsNotListed: tests.length - TESTS_SHOWN } : {}),
             };
@@ -176,6 +184,7 @@ export function marksTools(ctx: StaffToolContext, reads: MarksReads = REAL_MARKS
           stands: stands(t),
           keptByThisPerson: page.mine,
           counts: { marked: t.counts.marked, absent: t.counts.absent, noMarkYet: t.counts.missing, children: t.counts.total },
+          ...leftOut(t, page.mine),
           classAverage: page.average.value === null ? "Shown once 5 marks are in" : formatMarks(Number(page.average.value.toFixed(2))),
           children: page.rows.map((r) => ({ name: r.name, rollNo: r.rollNo, mark: markShown(r.mark) })),
         },
@@ -193,11 +202,12 @@ export function marksTools(ctx: StaffToolContext, reads: MarksReads = REAL_MARKS
    * taken for Shweta Mehta of Mathematics, 4-A while a Sweta Rao is in their
    * Science, 4-B. Null, the sheet's alone, when they asked from the test's,
    * the group's or a Section's page; a name said with one of the group's
-   * Sections is judged over the sheet alone (nameInChat).
+   * Sections is judged over the sheet alone (nameInChat). `ofGroup` is every
+   * child of the test's own group, those left out of the sheet too (#1672).
    */
   async function childrenTheyMayMean(
     page: TestPage,
-    roster: readonly RosterChild[],
+    ofGroup: readonly RosterChild[],
   ): Promise<{ children: RosterChild[]; groupOf: Map<string, string> } | null> {
     const group = page.group;
     if (onPageOf(ctx, [page.test.id, group.id, ...group.sections.map((s) => s.id)])) return null;
@@ -209,14 +219,14 @@ export function marksTools(ctx: StaffToolContext, reads: MarksReads = REAL_MARKS
       others.map((g) => g.id),
       page.test.conductedOn ?? ctx.today,
     );
-    const groupOf = new Map(roster.map((c) => [c.id, group.label] as const));
-    const children = [...roster];
+    const groupOf = new Map(ofGroup.map((c) => [c.id, group.label] as const));
+    const children = [...ofGroup];
     for (const r of rows) {
       if (groupOf.has(r.studentId) || !labelOf.has(r.groupId)) continue;
       groupOf.set(r.studentId, labelOf.get(r.groupId)!);
       children.push({ id: r.studentId, name: r.name, rollNo: r.rollNo, admissionNo: null });
     }
-    return children.length === roster.length ? null : { children, groupOf };
+    return children.length === ofGroup.length ? null : { children, groupOf };
   }
 
   const saveMarks: RahatTool<SaveAsk> = {
@@ -256,11 +266,16 @@ export function marksTools(ctx: StaffToolContext, reads: MarksReads = REAL_MARKS
         };
       }
 
-      const roster: RosterChild[] = page.rows.map((r) => ({ id: r.studentId, name: r.name, rollNo: r.rollNo, admissionNo: null }));
-      // In a chat, a name is judged over every child of the groups the person keeps (#1550), not this sheet's alone,
+      const onRoster = (c: { studentId: string; name: string; rollNo: string | null }): RosterChild => ({ id: c.studentId, name: c.name, rollNo: c.rollNo, admissionNo: null });
+      const roster = page.rows.map(onRoster);
+      // A name may also mean a child of the class whose marks someone else enters (#1672): "Aarav", with one Aarav on
+      // the sheet and one left out of it, is asked about. No card ever holds the one left out.
+      const notTheirs = page.leftOut.map(onRoster);
+      const ofGroup = [...roster, ...notTheirs];
+      // In a chat, a name is judged over every child of the groups the person keeps (#1550), not this group's alone,
       // unless they named one of its Sections with it; and by the message it came in, typed or spoken (the review of #1636).
-      const pool = turn ? await childrenTheyMayMean(page, roster) : null;
-      const offered = turn ? offeredBy(turn.rahatAsked, pool?.children ?? roster) : null;
+      const pool = turn ? await childrenTheyMayMean(page, ofGroup) : null;
+      const offered = turn ? offeredBy(turn.rahatAsked, pool?.children ?? ofGroup) : null;
       const labels = turn ? (await ctx.sections()).map((s) => s.label) : [];
       const onSheet = new Set(roster.map((c) => c.id));
       const unclear: { asked: string; children?: string[] }[] = [];
@@ -270,8 +285,9 @@ export function marksTools(ctx: StaffToolContext, reads: MarksReads = REAL_MARKS
         const inChat = turn ? nameInChat(turn, m.child, labels, (pool?.children ?? roster).map((c) => c.name)) : null;
         const how: HowNamed = inChat?.how ?? { typed: null };
         const wide = pool !== null && inChat !== null && !page.group.sections.some((s) => inChat.sectionNamed(s.label)) ? pool : null;
-        const among = wide?.children ?? roster;
-        const where = (c: RosterChild) => (wide ? `${named(c)} in ${wide.groupOf.get(c.id)}` : named(c));
+        const among = wide?.children ?? ofGroup;
+        const where = (c: RosterChild) =>
+          `${named(c)}${wide ? ` in ${wide.groupOf.get(c.id)}` : ""}${notTheirs.some((n) => n.id === c.id) ? ", whose marks this person doesn't enter" : ""}`;
         const hit = matchChild(among, m.child, how);
         // The child the person's answer to Rahat's own offer picks ("yes", "roll 4"), when the name fits it.
         // Read over every child they could mean (`offered`), so a "yes" to two children, one in another group, picks neither.
@@ -280,7 +296,7 @@ export function marksTools(ctx: StaffToolContext, reads: MarksReads = REAL_MARKS
         if ("found" in hit && onSheet.has(hit.found.id)) child = hit.found;
         else {
           // The child this sheet alone would give first, then the others the name fits.
-          const here = wide ? matchChild(roster, m.child, how) : null;
+          const here = among.length > roster.length ? matchChild(roster, m.child, how) : null;
           const fits = [
             ...(here && "found" in here ? [here.found] : here && "several" in here ? here.several : []),
             ...("found" in hit ? [hit.found] : "several" in hit ? hit.several : []),
@@ -301,6 +317,8 @@ export function marksTools(ctx: StaffToolContext, reads: MarksReads = REAL_MARKS
             notProposed: `Some marks for ${t.name}, ${page.group.label} can't go on a card yet. Ask the person.`,
             ...(unclear.length > 0 ? { namesNotClear: unclear } : {}),
             ...(wrong.length > 0 ? { marksNotRight: wrong } : {}),
+            // A name not found may be a child whose marks someone else enters.
+            ...(unclear.length > 0 ? leftOut(t, true) : {}),
             outOf: formatMarks(t.maxMarks),
           },
           line: unclear.length > 0 ? "Some names are not clear" : "Some marks are not right",
@@ -345,6 +363,7 @@ export function marksTools(ctx: StaffToolContext, reads: MarksReads = REAL_MARKS
           marks: proposal.marks.length,
           ...(alreadyWords.length > 0 ? { alreadyMarkedSo: alreadyWords } : {}),
           stillWithoutMark: Math.max(0, t.counts.missing - proposal.marks.filter((m) => now.get(m.studentId) === null).length),
+          ...leftOut(t, true),
         },
         line: `Card waiting: ${proposal.marks.length} ${proposal.marks.length === 1 ? "mark" : "marks"} for ${t.name}, ${page.group.label}`,
         card: { tool: MARKS_TOOL, title: marksTitle(t.name, page.group.label), proposal: checked.data, cannotUndo: false },

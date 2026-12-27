@@ -38,8 +38,13 @@ import { DIFFERENT_NAMES } from "./different-names";
  * absent, so roll order starts at, and moves on to, the children still
  * without one. `mark` is what its box holds now as `saveMark` takes it ("20.5",
  * "absent", "" for nothing), so a mark typed over a spoken one is left alone.
+ *
+ * `elsewhere` marks a child of the class who is not a row, because someone
+ * else enters their marks (#1672). They are known by name, after the rows, so
+ * that "Aarav" with one on the sheet and one left out of it is a question and
+ * never the first one's mark; no mark is ever saved for them here.
  */
-export type SheetChild = { studentId: string; name: string; rollNo: string | null; hasMark?: boolean; mark?: string };
+export type SheetChild = { studentId: string; name: string; rollNo: string | null; hasMark?: boolean; mark?: string; elsewhere?: true };
 
 /**
  * Which child a spoken name points to. "several" is a question: the children
@@ -48,8 +53,11 @@ export type SheetChild = { studentId: string; name: string; rollNo: string | nul
  */
 export type ChildMatch = { kind: "one"; studentId: string } | { kind: "several"; studentIds: string[] } | { kind: "none" };
 
-/** Why a mark is refused: what the sheet refuses when typed, or words that go on with the number and were not read ("twenty three quarters"). */
-type MarkProblem = Extract<ParsedMark, { ok: false }>["why"] | "not_whole";
+/**
+ * Why a mark is refused: what the sheet refuses when typed, words that go on with the number and were not read
+ * ("twenty three quarters"), or a name that is only a child's whose marks someone else enters (`SheetChild.elsewhere`).
+ */
+type MarkProblem = Extract<ParsedMark, { ok: false }>["why"] | "not_whole" | "elsewhere";
 
 /** One thing the teacher said: a mark for a child, "undo", "roll order", or words Rahat could not place. */
 export type SpokenEntry =
@@ -58,7 +66,7 @@ export type SpokenEntry =
       /** The words as heard, for "Heard: aarav 42" beside the row. */
       heard: string;
       match: ChildMatch;
-      /** What `saveMark` takes: a number as text ("42", "42.5") or "absent"; the words said when `problem` is "not_whole". */
+      /** What `saveMark` takes: a number as text ("42", "42.5") or "absent"; the words said when it was not read whole. */
       mark: string;
       /** Why the mark would be refused if typed; null when it would be saved. */
       problem: MarkProblem | null;
@@ -860,6 +868,25 @@ function askIfSplit(match: ChildMatch, split: boolean): ChildMatch {
   return split && match.kind === "one" ? { kind: "several", studentIds: [match.studentId] } : match;
 }
 
+/** Whether every child a name points to is one whose marks someone else enters: whatever the mark, it is not this teacher's to give. */
+function onlyElsewhere(match: ChildMatch, children: SheetChild[]): boolean {
+  const ids = match.kind === "one" ? [match.studentId] : match.kind === "several" ? match.studentIds : [];
+  return ids.length > 0 && ids.every((id) => children.find((c) => c.studentId === id)?.elsewhere === true);
+}
+
+/**
+ * Who a name points to when every child it fits is one whose marks someone else enters: only those whose name it is.
+ * "Vijay" with a Vinay Rao who isn't on the sheet names somebody else, so she isn't told about Vinay's marks: it fits
+ * no child here. A roll number said with it means that child, whatever the name, and with a child of the sheet among
+ * them it stays the question it is.
+ */
+function byTheirOwnName(match: ChildMatch, said: { words: string[]; rollNo: number | null }, children: SheetChild[]): ChildMatch {
+  if (match.kind !== "several" || said.rollNo !== null || !onlyElsewhere(match, children)) return match;
+  // On his own, a child whom the name fits as another name is asked about, never matched (`matchChild`).
+  const own = match.studentIds.filter((id) => matchChild(said, children.filter((c) => c.studentId === id)).kind !== "several");
+  return own.length > 1 ? { kind: "several", studentIds: own } : own.length === 1 ? { kind: "one", studentId: own[0]! } : { kind: "none" };
+}
+
 /** A mark the sheet would save: one child, and nothing the sheet would refuse. */
 function wouldSave(e: SpokenEntry | undefined): e is Extract<SpokenEntry, { kind: "mark" }> & { match: { kind: "one"; studentId: string } } {
   return e?.kind === "mark" && e.match.kind === "one" && e.problem === null;
@@ -870,10 +897,10 @@ function hasMarkNow(child: SheetChild, d: Dictation): boolean {
   return child.hasMark === true || d.saved.some((s) => s.studentId === child.studentId);
 }
 
-/** The first child at or after a position in the sheet's order with no mark yet, or null. */
+/** The first child of the sheet at or after a position in its order with no mark yet, or null. */
 export function nextWithoutMark(children: SheetChild[], from: number, d: Dictation): string | null {
   for (let k = Math.max(0, from); k < children.length; k++) {
-    if (!hasMarkNow(children[k], d)) return children[k].studentId;
+    if (!children[k].elsewhere && !hasMarkNow(children[k], d)) return children[k].studentId;
   }
   return null;
 }
@@ -1075,7 +1102,8 @@ export function readSpokenMarks(transcript: string, children: SheetChild[], maxM
     } else if (child === NOT_KNOWN) entries.push({ kind: "undo", heard: said, studentId: null });
     if (child === NOT_KNOWN) unclear(said);
     else {
-      entries.push({ kind: "mark", heard: said, match: { kind: "one", studentId: child }, mark: said, problem: "not_whole" });
+      const match: ChildMatch = { kind: "one", studentId: child };
+      entries.push({ kind: "mark", heard: said, match, mark: said, problem: onlyElsewhere(match, children) ? "elsewhere" : "not_whole" });
       d = { ...d, open: true, openChild: child, redo: null, held: d.rollOrder };
       afterAMark = true;
     }
@@ -1174,19 +1202,23 @@ export function readSpokenMarks(transcript: string, children: SheetChild[], maxM
         unclear(said);
       } else {
         const parsed = m.mark === "absent" || !m.whole ? null : parseMark(m.mark, maxMarks);
+        const named = { words: name, rollNo };
+        const match: ChildMatch = pending ? askIfSplit(byTheirOwnName(matchChild(named, children), named, children), rollSplit) : { kind: "one", studentId: target! };
+        const notHers = onlyElsewhere(match, children);
         const entry: SpokenEntry = {
           kind: "mark",
           heard: said,
-          match: pending ? askIfSplit(matchChild({ words: name, rollNo }, children), rollSplit) : { kind: "one", studentId: target! },
+          match,
           mark: m.mark,
-          problem: !m.whole ? "not_whole" : parsed && !parsed.ok ? parsed.why : null,
+          problem: notHers ? "elsewhere" : !m.whole ? "not_whole" : parsed && !parsed.ok ? parsed.why : null,
           ...(!pending && d.redo === null ? { byRollOrder: true } : {}),
         };
         entries.push(entry);
         if (wouldSave(entry)) d = markSaved(d, children, entry.match.studentId);
         else d = { ...d, open: true, openChild: entry.match.kind === "one" ? entry.match.studentId : null, redo: null };
-        // Nor is the place known when the words not read may hold the next child's mark.
-        if (d.rollOrder && (entry.match.kind !== "one" || !m.whole)) d = { ...d, held: true };
+        // Nor is the place known when the words not read may hold the next child's mark, or after a child who has no
+        // place on the sheet.
+        if (d.rollOrder && (entry.match.kind !== "one" || !m.whole || notHers)) d = { ...d, held: true };
         afterAMark = true;
         lastWhole =
           /^\d+$/.test(m.mark) && ws[i] !== "full"

@@ -33,7 +33,7 @@
  * through Rahat's own server. `keyterms` is a JSON list of up to 50 terms of
  * up to 64 characters, Saaras v4 only.
  */
-import { CHUNK_BYTES, SPEECH_SAMPLE_RATE, SpeechError, type HeardWords, type ListenSetup, type Listening, type SpeechService, type Transcriber } from "./door";
+import { CHUNK_BYTES, MAX_KEYTERMS, SPEECH_SAMPLE_RATE, SpeechError, type HeardWords, type ListenSetup, type Listening, type SpeechService, type Transcriber } from "./door";
 import { MAX_PIECE_MS } from "./pieces";
 import { encodeWav } from "./wav";
 
@@ -43,7 +43,6 @@ export const SARVAM_REST_URL = "https://api.sarvam.ai/speech-to-text";
 /** Pay-as-you-go price of Saaras speech-to-text, live or a piece at a time, before 18% GST (Sarvam's pricing page, 14 November 2026). */
 export const SARVAM_RUPEES_PER_MINUTE = 0.49;
 
-const MAX_KEYTERMS = 50;
 const MAX_KEYTERM_LENGTH = 64;
 
 /** The models that take keyterms. */

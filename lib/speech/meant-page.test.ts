@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { TestPage } from "@/app/[school]/marks/read";
+import type { LeftOut, TestPage } from "@/app/[school]/marks/read";
 
 // What the server tells the model about the page, and who may ask. The page's own reads (readTestPage, readRemarkNames)
 // stand in here: that they give only what the person may see is the database's rule, tested with them.
@@ -19,12 +19,13 @@ const MRS_RAO = { fullName: "Meera Rao", staffId: "staff-rao", userId: "user-rao
 const row = (studentId: string, name: string, value: number | null, note: string | null = null) => ({
   studentId, name, rollNo: "1", note, mark: value === null ? { kind: "none" as const } : { kind: "marks" as const, value },
 });
-const sheet = (change: Partial<{ mine: boolean; publishedAt: string | null }> = {}) =>
+const sheet = (change: Partial<{ mine: boolean; publishedAt: string | null; leftOut: LeftOut[] }> = {}) =>
   ({
     group: { label: "Mathematics, 3-A" },
     mine: change.mine ?? true,
     test: { id: TEST, name: "Unit Test 2", publishedAt: change.publishedAt ?? null, sharedAt: null },
     rows: [row("id-aarav", "Aarav Sharma", 47.5, "Copied from his neighbour"), row("id-souvik", "Souvik Das", null), row("id-divya", "Divya Nambiar", null)],
+    leftOut: change.leftOut ?? [],
   }) as unknown as TestPage;
 
 /** A model that points at these places of the list. */
@@ -111,6 +112,18 @@ describe("what is sent to the model", () => {
     const { sent, client } = claude();
     expect(await whoWasMeant(MRS_RAO, { ...marks, said: "zoya", doubtful: ["zoya"] }, client)).toEqual([[]]);
     expect(sent[0]).not.toContain("Khan");
+  });
+
+  // The school has someone else enter Sauvik Dey's marks, so he isn't on her sheet (#1672).
+  it("holds the class's children who aren't on her sheet too, after the listed ones and as children without a mark she can see, so the model may answer with Sauvik Dey as well as Souvik Das", async () => {
+    mockTestPage.mockResolvedValue(sheet({ leftOut: [{ studentId: "id-sauvik", name: "Sauvik Dey", rollNo: "9" }] }));
+    const { sent, client } = claude(2, 4);
+    expect(await whoWasMeant(MRS_RAO, marks, client)).toEqual([[{ id: "id-souvik", name: "Souvik Das" }, { id: "id-sauvik", name: "Sauvik Dey" }]]);
+    const { content } = JSON.parse(sent[0]!).messages[0];
+    expect(content).toContain("3. Divya Nambiar\n4. Sauvik Dey");
+    expect(content).toContain("<without_a_mark_yet>\n2, 3, 4\n");
+    const note = { page: { kind: "note" as const, testId: TEST, studentId: "id-souvik" }, said: "Swavik helped him", doubtful: ["Swavik"] };
+    expect(await whoWasMeant(MRS_RAO, note, claude(4).client)).toEqual([[{ id: null, name: "Sauvik Dey" }]]);
   });
 
   it("is nothing when a read fails: the page keeps its line", async () => {

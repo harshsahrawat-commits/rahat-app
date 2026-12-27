@@ -925,3 +925,85 @@ describe("a spoken mark is read whole or not at all (#1863; the coordinator, 26 
     expect(read.map((e) => (e.kind === "mark" && e.match.kind === "one" ? `${e.match.studentId} ${e.mark}` : e.kind))).toEqual(["harsh 40", "neel 30"]);
   });
 });
+
+// "Add tests and enter marks" taken away from Mrs Sharma for 3-B, in her group of 3-A and 3-B: 3-B's children aren't
+// on her sheet, but she still knows them, so the reader does too (#1672).
+describe("a child of the class whose marks someone else enters (#1672)", () => {
+  const MIXED: SheetChild[] = [
+    { studentId: "aarav-m", name: "Aarav Mehta", rollNo: "1" },
+    { studentId: "shweta", name: "Shweta Mehta", rollNo: "2" },
+    { studentId: "zubin", name: "Zubin Rao", rollNo: "3" },
+    { studentId: "aarav-n", name: "Aarav Nair", rollNo: "1", elsewhere: true },
+    { studentId: "meera", name: "Meera Nair", rollNo: "2", elsewhere: true },
+    { studentId: "sweta", name: "Sweta Rao", rollNo: "4", elsewhere: true },
+  ];
+  const read = (transcript: string, dictation: Dictation = NEW_DICTATION) => readSpokenMarks(transcript, MIXED, 50, dictation);
+  /** Each entry as "child: mark (why not)". */
+  const heard = (transcript: string, dictation?: Dictation) =>
+    read(transcript, dictation).entries.map((e) => {
+      if (e.kind === "undo") return `undo ${e.studentId ?? "nothing saved"}`;
+      if (e.kind !== "mark") return e.kind;
+      const who = e.match.kind === "one" ? e.match.studentId : e.match.kind === "several" ? e.match.studentIds.join("/") : "nobody";
+      return `${who}: ${e.mark}${e.problem ? ` (${e.problem})` : ""}`;
+    });
+
+  it("asks which Aarav when one is on the sheet and the other is not, and takes the whole name of the one who is", () => {
+    expect(heard("Aarav eighteen")).toEqual(["aarav-m/aarav-n: 18"]);
+    expect(read("Aarav eighteen").dictation.saved).toEqual([]);
+    expect(heard("Aarav Mehta eighteen")).toEqual(["aarav-m: 18"]);
+  });
+
+  it("gives no mark to Shweta Mehta when the teacher says \"Sweta\", the name of Sweta Rao, who isn't on the sheet", () => {
+    expect(heard("Sweta eighteen")).toEqual(["sweta/shweta: 18"]);
+    expect(read("Sweta eighteen").dictation.saved).toEqual([]);
+  });
+
+  it("asks when a roll number is one child's on the sheet and another's who is not", () => {
+    expect(heard("roll one eighteen")).toEqual(["aarav-m/aarav-n: 18"]);
+    expect(heard("roll three eighteen")).toEqual(["zubin: 18"]);
+  });
+
+  it("refuses a mark for Meera Nair, or for a Nair when no Nair is on the sheet, whatever else is wrong with it", () => {
+    expect(heard("Meera eighteen")).toEqual(["meera: 18 (elsewhere)"]);
+    expect(heard("Nair eighteen")).toEqual(["aarav-n/meera: 18 (elsewhere)"]);
+    expect(heard("Meera sixty")).toEqual(["meera: 60 (elsewhere)"]);
+    expect(heard("Meera absent")).toEqual(["meera: absent (elsewhere)"]);
+    expect(heard("Meera twenty three quarters")).toEqual(["meera: twenty three quarters (elsewhere)"]);
+    expect(read("Meera eighteen").dictation.saved).toEqual([]);
+  });
+
+  it("doesn't take \"Vijay\" for Vinay Rao, who isn't on the sheet: it is a name that fits no child here, except beside his roll number", () => {
+    const vijay: SheetChild = { studentId: "vijayalakshmi", name: "Vijayalakshmi Iyer", rollNo: "5" };
+    const vinay: SheetChild = { studentId: "vinay-r", name: "Vinay Rao", rollNo: "6", elsewhere: true };
+    const said = (words: string, more: SheetChild[]) => {
+      const [e] = readSpokenMarks(words, [vijay, vinay, ...more], 50).entries;
+      return e?.kind === "mark" ? { match: e.match, problem: e.problem } : null;
+    };
+    const vinaySen: SheetChild = { studentId: "vinay-s", name: "Vinay Sen", rollNo: "7", elsewhere: true };
+    expect(said("Vijay eighteen", [])).toEqual({ match: { kind: "none" }, problem: null });
+    expect(said("Vijay eighteen", [vinaySen])).toEqual({ match: { kind: "none" }, problem: null });
+    expect(said("Vinay eighteen", [])).toEqual({ match: { kind: "one", studentId: "vinay-r" }, problem: "elsewhere" });
+    expect(said("Vinay eighteen", [vinaySen])).toEqual({ match: { kind: "several", studentIds: ["vinay-r", "vinay-s"] }, problem: "elsewhere" });
+    expect(said("roll six Vijay eighteen", [])).toEqual({ match: { kind: "several", studentIds: ["vinay-r"] }, problem: "elsewhere" });
+    // With a Vinay on the sheet too it stays the question it was: the speech service may have misheard "Vinay".
+    expect(said("Vijay eighteen", [{ studentId: "vinay-k", name: "Vinay Kumar", rollNo: "8" }])).toEqual({ match: { kind: "several", studentIds: ["vinay-r", "vinay-k"] }, problem: null });
+    // Of two who aren't on the sheet, only the one whose name it is.
+    expect(said("Vijay eighteen", [{ studentId: "vijai", name: "Vijai Das", rollNo: "9", elsewhere: true }])).toEqual({ match: { kind: "one", studentId: "vijai" }, problem: "elsewhere" });
+  });
+
+  it("puts the mark said again after Meera's against nobody else, and \"undo\" clears hers without touching a saved one", () => {
+    expect(heard("Zubin thirty, Meera eighteen, no, forty")).toEqual(["zubin: 30", "meera: 40 (elsewhere)"]);
+    const after = read("Zubin thirty, Meera eighteen").dictation;
+    expect(heard("undo", after)).toEqual(["undo nothing saved"]);
+    expect(heard("and a half", after)).toEqual(["undo nothing saved", "meera: and a half (elsewhere)"]);
+  });
+
+  it("in roll order never stops at a child who isn't on the sheet, and asks about the next bare mark once one is named", () => {
+    const start = read("roll order eighteen, nineteen, twenty");
+    expect(start.dictation.saved.map((s) => s.studentId)).toEqual(["aarav-m", "shweta", "zubin"]);
+    expect(start.dictation.next).toBeNull();
+    // Where Meera's paper sits among the others isn't known, so nor is whose the thirty is.
+    expect(heard("roll order eighteen, Meera nineteen, thirty")).toEqual(["roll order", "aarav-m: 18", "meera: 19 (elsewhere)", "unclear"]);
+    expect(heard("roll order eighteen, Meera nineteen, Zubin thirty")).toEqual(["roll order", "aarav-m: 18", "meera: 19 (elsewhere)", "zubin: 30"]);
+  });
+});

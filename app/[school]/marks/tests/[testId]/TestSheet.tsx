@@ -20,6 +20,12 @@
  * shared ConfirmDelete, which every delete opens first) names the marks that
  * go with it (Harsh, 22 December 2026, audit F-268).
  *
+ * CHILDREN LEFT OUT (#1672). A child of the class whose marks the school has
+ * someone else enter, or see, is not a row here: the page says how many there
+ * are and why, and never whether they have a mark: Publish asks about the
+ * children listed alone, and Delete says that any mark of the others goes too.
+ * With no row at all there is nothing here to publish.
+ *
  * SPEAKING MARKS (voice V3): above the rows, "Speak marks" fills the sheet
  * from what the teacher says (SpeakMarks.tsx). A spoken mark is saved exactly
  * as a typed one, shown at once and put back if refused; in roll order the
@@ -36,7 +42,7 @@ import { deleteTest, releaseTest, saveMark, saveMarkNote, type ReleaseAction } f
 import { countSheet, followSheet, formatMarks, parseMark, type MarkValue, type PublishQuestion, type TestState } from "@/lib/marks/sheet";
 import { PrimaryButton, SecondaryButton, TextButton } from "@/app/[school]/admin/ui/buttons";
 import { ConfirmDelete } from "@/components/app/ConfirmDelete";
-import type { SheetRow } from "../../read";
+import type { LeftOut, SheetRow } from "../../read";
 import { MARKS_COPY } from "../../copy";
 import SpeakMarks from "./SpeakMarks";
 import SpeakIntoBox, { useSpeakIntoBox } from "@/components/speech/SpeakIntoBox";
@@ -69,9 +75,13 @@ type Props = {
   /** Where the teacher goes once the test is deleted: the group's tests. */
   afterDelete: string;
   rows: SheetRow[];
+  /** Children of the class who aren't rows, because someone else enters (or sees) their marks (#1672). */
+  elsewhere: number;
+  /** Those children by name, on a sheet the teacher can still fill: known when she says a name, never listed. */
+  leftOut: LeftOut[];
 };
 
-export default function TestSheet({ slug, schoolId, voiceOn, asksNames, testId, maxMarks, state, mine, sharedBefore, everPublished, testName, afterDelete, rows: initial }: Props) {
+export default function TestSheet({ slug, schoolId, voiceOn, asksNames, testId, maxMarks, state, mine, sharedBefore, everPublished, testName, afterDelete, rows: initial, elsewhere, leftOut }: Props) {
   const [rows, setRowsState] = useState(initial);
   // The rows as they stand this moment: spoken marks can arrive two at once, before React draws the first.
   const rowsNow = useRef(initial);
@@ -94,9 +104,13 @@ export default function TestSheet({ slug, schoolId, voiceOn, asksNames, testId, 
       }),
     );
   }, [initial, setRows]);
-  const counts = countSheet(rows.map((r) => r.mark));
-  // The sheet's children, so a name spoken into a note is written as the school writes it (#1550).
-  const sheetNames = rows.map((r) => r.name).join("\n");
+  const counts = countSheet(
+    rows.map((r) => r.mark),
+    elsewhere,
+  );
+  // The class's children, so a name spoken into a note is written as the school writes it (#1550), and "Sweta" is
+  // never written as Shweta because Sweta's marks are someone else's to enter (#1672).
+  const sheetNames = [...rows, ...leftOut].map((r) => r.name).join("\n");
   const noteVoice = useMemo(() => (voiceOn ? { schoolId, known: sheetNames.split("\n"), asksNames } : null), [voiceOn, schoolId, sheetNames, asksNames]);
   const editable = mine && state === "working";
   const [next, setNext] = useState<string | null>(null);
@@ -169,8 +183,11 @@ export default function TestSheet({ slug, schoolId, voiceOn, asksNames, testId, 
   return (
     <div className="mt-6">
       <p role="status" aria-live="polite" className="text-text text-[18px] tabular-nums">
-        {rows.length === 0 ? COPY.test.noChildren : COPY.test.counts(counts)}
+        {rows.length > 0 ? COPY.test.counts(counts) : elsewhere > 0 ? null : COPY.test.noChildren}
       </p>
+      {elsewhere > 0 ? (
+        <p className="mt-1 max-w-[70ch] text-muted text-[15px] leading-[1.5]">{COPY.test.notListed(elsewhere, { enters: mine, publishes: state === "working" && rows.length > 0 })}</p>
+      ) : null}
 
       {mine ? (
         <Release
@@ -183,6 +200,7 @@ export default function TestSheet({ slug, schoolId, voiceOn, asksNames, testId, 
           canDelete={!everPublished}
           testName={testName}
           marks={counts.marked + counts.absent}
+          elsewhere={elsewhere}
           afterDelete={afterDelete}
           refusedName={refusedName}
         />
@@ -190,7 +208,7 @@ export default function TestSheet({ slug, schoolId, voiceOn, asksNames, testId, 
       {!editable && state !== "working" ? <p className="mt-4 text-muted text-[15px]">{mine ? COPY.test.frozen : COPY.test.readOnly}</p> : null}
 
       {voiceOn && editable && rows.length > 0 ? (
-        <SpeakMarks schoolId={schoolId} asksAbout={asksNames ? testId : null} rows={rows} currentRows={currentRows} maxMarks={maxMarks} save={saveSpoken} onNext={setNext} />
+        <SpeakMarks schoolId={schoolId} asksAbout={asksNames ? testId : null} rows={rows} leftOut={leftOut} currentRows={currentRows} maxMarks={maxMarks} save={saveSpoken} onNext={setNext} />
       ) : null}
 
       {rows.length > 0 ? (
@@ -227,6 +245,7 @@ function Release({
   canDelete,
   testName,
   marks,
+  elsewhere,
   afterDelete,
   refusedName,
 }: {
@@ -242,6 +261,8 @@ function Release({
   testName: string;
   /** Marks given so far (a number or Absent), named in the question before a delete. */
   marks: number;
+  /** Children who aren't rows (#1672): a delete takes any mark of theirs as well. */
+  elsewhere: number;
   afterDelete: string;
   /** The first child whose box holds a value that is not a mark, or null. */
   refusedName: () => string | null;
@@ -335,7 +356,7 @@ function Release({
           {asking ? (
             <div role="group" aria-labelledby="publish-gaps">
               <p id="publish-gaps" className="text-text text-[18px]">
-                {asking.blanks === 0 ? R.noGaps : R.gaps(asking.blanks)}
+                {asking.blanks === 0 ? R.noGaps(elsewhere) : R.gaps(asking.blanks)}
               </p>
               <div className="mt-3 flex flex-wrap items-center gap-3">
                 <PrimaryButton
@@ -384,7 +405,7 @@ function Release({
                   label={R.delete}
                   ariaLabel={R.deleteAria(testName)}
                   what={testName}
-                  note={R.deleteNote(marks)}
+                  note={R.deleteNote(marks, elsewhere)}
                   confirmLabel={R.deleteConfirm}
                   pendingLabel={R.deleting}
                   pending={pending && doing === "delete"}

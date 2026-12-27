@@ -59,6 +59,17 @@ describe("what Mr Verma finds in the part for Hindi in 6-A on Friday 1 January",
     expect(held.lines[0].href).toBe("/dps/marks/tests/t3");
   });
 
+  // The school has someone else enter Meera Nair's marks (#1672): she isn't in the count, and the line says so.
+  it("says beside a test's marks how many children they don't count, because Mr Verma doesn't enter their marks", () => {
+    const line = (c: HeldTest["counts"], over: Partial<HeldTest> = {}) =>
+      testItems("dps", [{ id: "t3", name: "Unit Test 2", conductedOn: "2026-12-18", publishedAt: null, sharedAt: null, counts: c, ...over }], TODAY)[0]!.lines[0]!.text;
+    const held = "Unit Test 2, held Friday, 18 December 2026: ";
+    expect(line({ ...counts(1, 0, 1), elsewhere: 1 })).toBe(`${held}marks entered for 1 of 1; 1 child isn't counted, because you don't enter their marks`);
+    expect(line({ ...counts(20, 2, 30), elsewhere: 4 })).toBe(`${held}marks entered for 22 of 30; 4 children aren't counted, because you don't enter their marks`);
+    expect(line({ ...counts(0, 0, 0), elsewhere: 34 })).toBe(`${held}you enter none of its marks`);
+    expect(line({ ...counts(1, 0, 1), elsewhere: 1 }, { publishedAt: "2026-12-22T10:00:00Z" })).toBe(`${held}published`);
+  });
+
   it("lists the tests still to come soonest first, a test with no day yet last", () => {
     const [, coming] = testItems("dps", TESTS, TODAY);
     expect(coming.lines.map((l) => l.text)).toEqual(["Unit Test 3 on Friday, 22 January 2027", "Recitation, day not set yet"]);

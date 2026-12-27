@@ -63,7 +63,7 @@ export default async function TestPage({
   const { school, testId } = await params;
   const found = await testPage(school, testId);
   if (!found) notFound();
-  const { group, test, mine, rows, steps, average, terms, parts } = found.page;
+  const { group, test, mine, rows, leftOut, steps, average, terms, parts } = found.page;
   // The Section whose results the person came from, when it is one of the group's: kept for the
   // group's own back link, and the way back for someone who reads the test without keeping it, such
   // as the admin, whose side menu has no Marks (audit F-073).
@@ -128,6 +128,8 @@ export default async function TestPage({
         testName={test.name}
         afterDelete={`/${school}/marks/groups/${group.id}`}
         rows={rows}
+        elsewhere={test.counts.elsewhere ?? 0}
+        leftOut={leftOut}
       />
 
       {steps.length > 0 ? (

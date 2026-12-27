@@ -46,7 +46,13 @@ export const CONTENTS_WORDS = {
     heading: "Tests this session",
     line: (name: string, held: string, state: string) => `${name}, held ${held}: ${state}`,
     state: {
-      working: (c: SheetCounts) => `marks entered for ${c.marked + c.absent} of ${c.total}`,
+      /** The children whose marks someone else enters (#1672) aren't in the count, so the line says how many and why. */
+      working: (c: SheetCounts) => {
+        const n = c.elsewhere ?? 0;
+        if (n > 0 && c.total === 0) return "you enter none of its marks";
+        const left = n > 0 ? `; ${n === 1 ? "1 child isn't" : `${n} children aren't`} counted, because you don't enter their marks` : "";
+        return `marks entered for ${c.marked + c.absent} of ${c.total}${left}`;
+      },
       published: "published",
       shared: "published and shared with families",
     },
