@@ -211,17 +211,38 @@ export const PAUSE = ",";
  * comma, semicolon or full stop as a PAUSE.
  */
 export function words(transcript: string): string[] {
-  return transcript
+  return wordsWithStops(transcript).ws;
+}
+
+/**
+ * `words`, and beside each word whether it is a PAUSE that ended what was
+ * said: a full stop, a semicolon, a colon, a question or an exclamation mark,
+ * never a comma; and whether it is a colon, which says a list follows. The
+ * class attendance page needs the difference where "late" meets a status
+ * ("Harsh late, present" against "Harsh late. Present: Meera").
+ */
+export function wordsWithStops(transcript: string): { ws: string[]; stops: boolean[]; colons: boolean[] } {
+  // A full stop and the marks like it become a lone ".", and a colon a lone
+  // ":", which no word can be (a decimal point is kept only between figures,
+  // inside its number).
+  const tokens = transcript
     .toLowerCase()
     .replace(/(\d)\s*\/\s*(\d)/g, "$1 out of $2")
     .replace(/(\p{L})['’]s\b/gu, "$1")
     .replace(/(\p{L})['’](\p{L})/gu, "$1$2")
     .replace(/[-‐‑–—]/g, " ")
-    .replace(/\.(?!\d)|(?<!\d)\./g, " , ")
-    .replace(/[,;:!?]/g, " , ")
-    .replace(/[^\p{L}\p{M}\p{N}.,\s]/gu, " ")
+    .replace(/\.(?!\d)|(?<!\d)\./g, " . ")
+    .replace(/[;!?]/g, " . ")
+    .replace(/:/g, " : ")
+    .replace(/,/g, " , ")
+    .replace(/[^\p{L}\p{M}\p{N}.,:\s]/gu, " ")
     .split(/\s+/)
     .filter(Boolean);
+  return {
+    ws: tokens.map((w) => (w === "." || w === ":" ? PAUSE : w)),
+    stops: tokens.map((w) => w === "." || w === ":"),
+    colons: tokens.map((w) => w === ":"),
+  };
 }
 
 /** The first word at or after i that is not a PAUSE. */

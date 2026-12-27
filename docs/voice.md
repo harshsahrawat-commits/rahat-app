@@ -2,7 +2,7 @@
 purpose: Rahat's voice as built so far, namely the speech service it listens through (Sarvam), the speech route and the count of what speech costs, the Speak control that listens in the browser, the spoken-marks reader and "Speak marks" on the test sheet, the spoken register and "Speak the register", speaking into the bar and into a box, the question about a name Rahat could not place and its test, the spoken request bank, the voice trial and how to run it, and the decisions behind them
 read_when: Changing anything that listens to a teacher, the speech service or its key, the speech route or speech_uses, the spoken-marks reader, Speak marks on the test sheet, the spoken register or Speak the register, the bar's microphone, a box spoken into (a remark, a notice, a mark's note), who a misheard name is taken for, or the voice trial
 kind: living
-verified: 2026-12-26 at 27476cc
+verified: 2026-12-26 at 58d871c
 ---
 # Rahat's voice
 
@@ -25,6 +25,7 @@ request bank's second paid run (its first fell short; section 2), and Hindi afte
 | 14 Nov 2026 | **Sarvam only**, with the ₹400 the owner put in his Sarvam account: no ElevenLabs, Google or Microsoft, and no four-service trial. The trial checks Sarvam against the two bars instead |
 | 14 Nov 2026 | **Speech goes to Sarvam a piece at a time, cut at the teacher's pauses, through Rahat's server** (the build thread's choice; the owner can overrule it). Sarvam has no short-lived pass for a browser, so its live connection would need the key in every visitor's browser; its one-request path takes the names list for certain, needs no new package and works the same on the Mac and on Vercel. A mark still appears about a second after she says it; what is lost is seeing words appear while she is mid-sentence |
 | 22 Dec 2026 | **A misheard name is worked out from who is speaking and what they can open** (the owner, by voice: "we use things such as contextual awareness. To see what that specific user, who it is, what they have access to, and then like figure out what they were trying to say", then "build this and test it"). The coordinator set the bounds: an offer for one tap, never a silent change; never on the class attendance page; switched off. Having heard the test's results the owner chose the model the same day ("let's go with Opus 5.5"), asked at low effort as tested; it stays switched off until the owner says to turn it on (section 6) |
+| 26 Dec 2026 | **Speak marks and Speak on the class attendance page each have a switch of their own, both off** (`SPEAK_MARKS`, `SPEAK_ATTENDANCE`), so the fresh voice test can turn on one without the other: the class attendance page saves each status at once and tells the family, so a wrong status there is worse than a question back (the coordinator, after the owner chose that the readers also read attendance lines). Sarvam's key alone still gives the bar and the boxes a microphone |
 
 ## 2. The speech door and Sarvam
 
@@ -248,12 +249,16 @@ parents until Publish. "What Rahat heard" lists, newest first and eight at most,
 and what each did: a mark saved, a mark refused, "Which child is ...?" with a button for each child it could be,
 a name not on the sheet (with an offer, where section 6 is switched on), a mark taken back (the child gets back whatever the row held before), "Going in roll
 order" and the next child. In roll order the row filled next is tinted and marked "Next". Rahat never answers aloud (answer
-2a). The button shows only on a server with Sarvam's key (`speechIsOn` in `lib/speech/sarvam.ts`), so the live
-site shows nothing until voice is switched on there.
+2a). The button shows only where Speak marks is switched on: `SPEAK_MARKS=on` on a server with Sarvam's key
+(`speakMarksEnabled` in `lib/feature-flags.ts`). It has a switch of its own, apart from Speak on the class attendance
+page, so the fresh voice test can turn on one and leave the other off (the coordinator, 26 December 2026); the
+microphone in a mark's note box needs only the key, as a remark's box does. Both switches are off everywhere until the
+fresh voice test has passed for that screen and the owner says to turn it on.
 
 ## 4. The voice trial
 
-Before voice is switched on for schools (Sarvam's key set on the live site), the trial checks Sarvam against the
+Before voice is switched on for schools (Sarvam's key set on the live site, and `SPEAK_MARKS` or `SPEAK_ATTENDANCE` for
+the screen that passed), the trial checks Sarvam against the
 two bars set on 30 October 2026: on
 the mark lists, **at least 95 in 100 marks land on the child named without Rahat asking**, and **never a mark on
 the wrong child**.
@@ -273,10 +278,15 @@ the wrong child**.
   new readers read a second sheet, the same "8-B, Mathematics, Unit Test 2" out of 50 with forty new made-up names
   from every region, no word of them on the first sheet or anywhere in Rahat's speech code, its word lists or its
   tests (`lib/speech/trial.test.ts` holds it), so the names Rahat's rules were tuned on cannot flatter the result:
-  its eight mark lines and eight hard cases, sixteen lines each. `SPEECH_TRIAL_SHEET=2` picks it for both
+  its eight mark lines and eight hard cases, then ten lines a Class teacher says over the class attendance page
+  (added 26 December 2026, after the owner chose that the readers read attendance too: names that sound alike, two
+  children of one name, "everyone else is present", by roll number, a correction, how long a leave holds, "late"),
+  twenty-six lines each. The attendance lines' right answers were written before anything was recorded and stay
+  fixed: 26 statuses a reader, and a child the line names with a word that is not one of the register's four
+  marks ("late") may hold nothing, or present. `SPEECH_TRIAL_SHEET=2` picks it for both
   `speech:record` and `speech:trial`, and its recordings go to `~/Desktop/Rahat-voice-trial-2/`;
-  `SPEECH_RECORD_PARTS=marks,hard` shows a reader only those parts of a sheet, and a part the sheet has not stops
-  the page before it starts. Each reader's `speaker.json` names the sheet they read (none named means the first),
+  `SPEECH_RECORD_PARTS=marks,hard,attendance` shows a reader only those parts of a sheet, and a part the sheet has
+  not stops the page before it starts. Each reader's `speaker.json` names the sheet they read (none named means the first),
   and because both sheets use the same line ids, the page refuses to record and the trial refuses to play a folder
   that holds any reader of the other sheet, so `SPEECH_TRIAL_DIR` pointed at the wrong folder never scores marks on the wrong children.
   The other readers' recordings stay on the Mac, never in the repository.
@@ -291,7 +301,18 @@ the wrong child**.
   live way would have given. The delay reported is the one a teacher would see after her last word: the pause
   that ends a piece and Sarvam's answer to it, or the live connection's last words. Each mark line's words are read by the
   spoken-marks reader over an empty sheet and compared with what was read out; remarks and requests are scored on
-  words wrong, names spelt as the register does, and every "not" and "no" kept. It states the expected cost first
+  words wrong, names spelt as the register does, and every "not" and "no" kept. Each attendance line's words are
+  read the way the class attendance page reads them (`hearOnRegister`), piece by piece as Sarvam answered each
+  piece (`pieceWords`; an older answer is read as one piece), over a fresh register: a status saved at once, a
+  child it asks about left unmarked, "no" and "undo" taking the latest back. A status the page saved that a later
+  one replaced counts as a wrong status too, unless the line gives or allows it, since the family was already told
+  it (shown as "saved, then replaced"); one taken back with "no" or "undo" does not. Its bars are the marks' own: at least
+  95 in 100 statuses saved as said without asking, and never a status on the wrong child or the wrong status on the
+  right one, since the page saves each at once and tells the family (a question back is fine). The report also
+  gives each reader's marks and statuses and, on the second sheet (its `readerFloor`), whether every reader got at
+  least 92 in 100 of each (47 of 51 marks, 24 of 26 statuses), so one voice Rahat hears badly is not hidden by the
+  others; there every reader reads every line, so while one has not recorded a line (the attendance lines, say), or
+  fewer than the sheet's `readers` (three) have recorded at all, no bar is judged. It states the expected cost first
   and refuses to start above ₹150 (`SPEECH_TRIAL_MAX_RUPEES`), counting whole recordings, so the real cost is
   lower (pieces leave out the pauses); about ₹70 to ₹100 for six speakers. Pieces are sent at most 50 a minute
   across the whole run, under the 60 a minute Sarvam's one-request speech-to-text takes on pay as you go
@@ -319,9 +340,38 @@ family's "Waiting for you" can say a child was marked absent as soon as it is; s
 it has such a step (the coordinator, 22 December 2026, on #1586). The four statuses are
 the register's own: present ("present"), absent ("absent", "not present"), approved leave ("on leave", "leave",
 "approved leave") and medical leave ("medical leave", "sick leave", "sick"). A roll number names a child too ("roll
-number 8 present", "No. 8 present", "8 present"), as a register is often called by number; "Harsh and Sakshi
-absent" marks both, and so does "8, 21 absent". How long a status holds, said straight after it ("on leave for two
-days", "absent since Monday"), is left out, so the next child is still read. Every child is named: "all present",
+number 8 present", "roll numbers 8 and 21 present", "No. 8 present", "8 present"), as a register is often called by
+number; "Harsh and Sakshi absent" marks both, and so does "8, 21 absent". How long a status holds, said straight
+after it ("on leave for two days", "absent since Monday"), is left out, so the next child is still read. "Late"
+after a name ("Harsh late", "Harsh came late", "Harsh ten minutes late", "Harsh late by ten minutes") saves nothing
+for that child, since Rahat has no late mark (`docs/school-architecture.md`, "A school's own attendance marks"): a
+`late` call says so, how late is left out ("late ten minutes", "late for 10 minutes" and "late by 5" too; a number
+is part of how late only straight before its word of time, so the roll number in "12 half an hour late" stays the
+child's), and the child after it is read as usual. Where "late" meets a status, a comma and a full stop read
+differently, because a full stop, a colon, a question mark and the gap between two pieces of speech may start a new
+list of names, and a comma does not (the second reading of #2000). A "present" straight after the late line, with a
+comma or nothing between and a pause after it ("Harsh late, present", "Harsh late present. Sakshi absent"), is that
+child's, so nothing is saved for it and the children after it are read as usual; after a full stop or in the next
+piece ("Harsh late. Present: Meera"), with a colon or a name straight after it ("Harsh late, present: Meera",
+"Harsh late, present Meera"), and any other status anywhere, it may start the names after it, so it is read as a
+status said first. How late said straight after a child's status, the same way ("Harsh present, late", "Harsh
+present, came late"), is about that child, so the status stands; after a full stop, in the next piece, or with a
+colon or a name straight after it ("Harsh present. Late: Riya", "Harsh present, late Riya"), it is a "Late:" said
+before the names. Once a "present" or a "late" was taken as the child's before it, names whose status comes only
+after a pause ("Harsh late, present, Meera. Absent, Riya") may have been its list, so they are asked about and the
+names after them are read as after a status said first. How late said at the start of the next piece ("Harsh late
+by" then "5, Riya absent") belongs to the late line, so no roll number comes of it. The words before "late" are
+dropped as talk in the room only when every one is an everyday word and none could be a child's name or a roll
+number ("the bus is running late", "sorry I'm late"); otherwise they go into the late line ("Harsh is running
+late", "Harsh a bit late", a misheard "Rohan late"). "Late" straight after a correction ("Riya absent, no, late")
+gives the late line for the corrected child, and the status taken back is not saved for them again. A "late" said
+before any name ("Late: Harsh and Riya"), after a full stop with a name waiting ("Harsh. Late: Riya"), or after
+talk ("Quiet please. Late: Sakshi") is read as a status said first: the names after it may be late or have the next
+status, so they are asked about and never marked. In a register read status first, every name still waiting for
+its status goes into the late line, so none is marked and each is named there, and the names after it are asked
+about as after a "Late:" (the coordinator, 26 December 2026, after the fresh voice test's lines showed "late"
+joined the next child's name; the review of #2000, which showed a "late" before the names could save the wrong
+status, and its second reading, which showed a comma and a full stop must read apart). Every child is named: "all present",
 "the rest are present" and a bare "present" mark nobody (`docs/school-architecture.md`: there is no "mark everyone
 present", a teacher calls each child's name), except a bare status straight after a correction ("Riya absent, no,
 present"), which is the corrected child's. A bare status may also mean the register is read status first ("Absent:
@@ -336,7 +386,9 @@ writes inside a name does not split it ("Sharma, Priya" is one child), and a nam
 waits for its status in the next (`leftover`).
 
 **Speak the register** (the voice plan's V5; `app/[school]/sections/[sectionId]/attendance/SpeakRegister.tsx`,
-`lib/speech/speak-register.ts`). Where the server can hear (`speechIsOn`), the register has "Speak"
+`lib/speech/speak-register.ts`). Where Speak on the class attendance page is switched on (`SPEAK_ATTENDANCE=on` on a
+server with Sarvam's key, `speakAttendanceEnabled` in `lib/feature-flags.ts`; off everywhere until its own lines in the
+fresh voice test have passed), the register has "Speak"
 above its rows. Each piece the teacher says is read over the rows with the reader above, a name left at the end of
 one piece is joined to the next (words left over that name no child and hold no roll number are dropped when the
 next piece names one; a name left hanging when she stops is not joined to what she says after pressing again), and
@@ -348,7 +400,8 @@ what the database last confirmed (`held` in `AttendanceRegister.tsx`), never fro
 its way: a refused save puts the row back to it, and "undo" puts back the status the child had before. A name that fits two children
 asks "Which child is ...?" with a button for each, a name that fits none says so, names whose status depends on the
 order they were read in (an `order` call) ask, to be tapped on the register or said again name first, and "all
-present" says Rahat marks each child by name. "Undo" puts each child named back as Rahat's Undo on a register card
+present" says Rahat marks each child by name. A child said late gets the line "Rahat has no late mark, so nothing
+was saved. Tap the child's row to mark them." "Undo" puts each child named back as Rahat's Undo on a register card
 does: an earlier mark is marked again, and a first mark is taken back (`takeBackAttendanceMark`, so the database
 allows it only for the teacher's own mark, unchanged and with no note); `markAttendance` returns the mark's id for
 that. A spoken status that was never saved has nothing to take back (nor does "undo" of a question reach the child

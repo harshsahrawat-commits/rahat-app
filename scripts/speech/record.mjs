@@ -4,7 +4,7 @@
 // a person reads as a WAV file in ~/Desktop/Rahat-voice-trial/<speaker>/
 // (SPEECH_TRIAL_DIR to change it), outside Rahat's code. SPEECH_TRIAL_SHEET=2
 // records the fresh test's sheet into ~/Desktop/Rahat-voice-trial-2/ instead,
-// and SPEECH_RECORD_PARTS=marks,hard shows a reader only those parts. It listens on this
+// and SPEECH_RECORD_PARTS=marks,hard,attendance shows a reader only those parts. It listens on this
 // Mac only and answers only its own page, opened as localhost, so another
 // web page open in Chrome cannot send it a recording. It sends nothing
 // anywhere: `npm run speech:trial` later plays the files to Sarvam.

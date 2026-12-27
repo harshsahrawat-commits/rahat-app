@@ -35,6 +35,12 @@ describe("a child on leave on the register (docs/children-leave.md)", () => {
   });
 });
 
+describe("speaking the register", () => {
+  it("says Rahat has no late mark and that nothing was saved, so the teacher taps the row (the coordinator, 26 December 2026)", () => {
+    expect(COPY.speak.late("harsh late")).toBe(`Heard "harsh late". Rahat has no late mark, so nothing was saved. Tap the child's row to mark them.`);
+  });
+});
+
 describe("a closed day on the register", () => {
   it("names the holiday, the Saturday off or the Sunday, and nothing on a school day", () => {
     expect(COPY.closedWhy({ open: false, why: "day", day: DIWALI })).toBe("Diwali break");

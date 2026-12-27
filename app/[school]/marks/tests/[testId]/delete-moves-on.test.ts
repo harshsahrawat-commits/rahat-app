@@ -55,6 +55,7 @@ describe("Deleting a test that was never published", () => {
           slug: "dev-school",
           schoolId: "school-1",
           voiceOn: false,
+          speakMarks: false,
           asksNames: false,
           testId: "test-6",
           maxMarks: 25,

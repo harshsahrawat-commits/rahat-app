@@ -47,9 +47,9 @@ export function otherSheet(about, sheet) {
 }
 
 /**
- * The sheet cut to the parts SPEECH_RECORD_PARTS names ("marks,hard"), in
- * the sheet's own order, so a reader of the fresh test reads only the mark
- * lists and the hard cases. Unset, the whole sheet. A part the sheet has
+ * The sheet cut to the parts SPEECH_RECORD_PARTS names
+ * ("marks,hard,attendance"), in the sheet's own order, so a reader reads only
+ * the parts the test asks for. Unset, the whole sheet. A part the sheet has
  * not is refused rather than skipped, so a typo never leaves a reader with
  * nothing to read.
  */

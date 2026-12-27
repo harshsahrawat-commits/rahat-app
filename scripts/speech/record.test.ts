@@ -55,7 +55,16 @@ describe("the recording page's pieces", () => {
     const html = pageHtml({ scripts: chosen, microphone, folder: "/tmp/x" });
     expect(html).not.toContain(TRIAL.lines.find((l) => l.part === "requests")!.text);
     expect(onlyParts(TRIAL, undefined)).toBe(TRIAL);
-    expect(() => onlyParts(SECOND_SHEET, "marks,requests")).toThrow('SPEECH_RECORD_PARTS names requests, which this sheet has not; it has marks, hard.');
+    // The second sheet's parts: the attendance lines joined the mark list and the hard cases on 26 December 2026.
+    expect(() => onlyParts(SECOND_SHEET, "marks,requests")).toThrow('SPEECH_RECORD_PARTS names requests, which this sheet has not; it has marks, hard, attendance.');
+  });
+
+  it("shows a reader of the fresh test the mark list, the hard cases and then the ten attendance lines, twenty-six lines, when SPEECH_RECORD_PARTS is \"marks,hard,attendance\" on the second sheet", () => {
+    const chosen = onlyParts(SECOND_SHEET, "marks,hard,attendance");
+    expect(chosen.lines.map((l: { part: string }) => l.part)).toEqual([...Array(8).fill("marks"), ...Array(8).fill("hard"), ...Array(10).fill("attendance")]);
+    const html = pageHtml({ scripts: chosen, microphone, folder: "/tmp/x" });
+    for (const l of SECOND_SHEET.lines.filter((x) => x.part === "attendance")) expect(html).toContain(`"id":"${l.id}"`);
+    expect(html).toContain(SECOND_SHEET.parts.attendance!.title);
   });
 
   it("refuses a SPEECH_RECORD_PARTS of only commas, which would give a reader a page with no line", () => {

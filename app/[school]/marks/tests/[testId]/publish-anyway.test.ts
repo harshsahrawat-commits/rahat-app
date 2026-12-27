@@ -51,6 +51,7 @@ function show(diya: MarkValue, { withDiya = true, sharedBefore = false, voiceOn 
         slug: "dev-school",
         schoolId: "school-1",
         voiceOn,
+        speakMarks: voiceOn,
         asksNames: false,
         testId: "test-7",
         maxMarks: 20,
