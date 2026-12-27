@@ -7,7 +7,9 @@
  * answer chooses a photo or scan of it and the answer ticked on it, and
  * Rahat records it on the notice (app/actions/paper-forms.ts). The family
  * then counts as done, so the page redraws without them, and the slip shows
- * in the notice's answers and on the child's page.
+ * in the notice's answers and on the child's page. Opened beside a family's
+ * answer there (again), it records the slip once more, to correct an answer
+ * saved wrong; the newest slip counts (#1779, migration 20261224175500).
  */
 
 import { useId, useState } from "react";
@@ -20,7 +22,23 @@ import { WORKSPACE_BUCKET } from "@/lib/documents/rules";
 import { PrimaryButton, SecondaryButton } from "../admin/ui/buttons";
 import { ChoiceGroup, FormMessage } from "../admin/ui/fields";
 
-export default function PaperSlip({ school, noticeId, studentId, name }: { school: string; noticeId: string; studentId: string; name: string }) {
+export default function PaperSlip({
+  school,
+  noticeId,
+  studentId,
+  name,
+  about,
+  again = false,
+}: {
+  school: string;
+  noticeId: string;
+  studentId: string;
+  name: string;
+  /** What the button is said aloud to be about, where the child's name would not tell several apart (a child's page lists a slip per form). */
+  about?: string;
+  /** Beside a slip that stands, to record it again with the right answer. */
+  again?: boolean;
+}) {
   const id = useId();
   const [open, setOpen] = useState(false);
   const [file, setFile] = useState<File | null>(null);
@@ -47,7 +65,7 @@ export default function PaperSlip({ school, noticeId, studentId, name }: { schoo
       const kept = await recordPaperForm(school, { noticeId, studentId, fileId: link.fileId, type: type!, answer });
       if (!kept.ok) return setError(kept.error);
       // Say it is in, then a plain page load redraws the list without the family (a router refresh could stall, #252).
-      setDone(w.saved(name));
+      setDone(again ? w.savedAgain(name) : w.saved(name));
       setOpen(false);
       window.location.reload();
     } catch {
@@ -61,7 +79,7 @@ export default function PaperSlip({ school, noticeId, studentId, name }: { schoo
     return (
       <>
         {done ? null : (
-          <SecondaryButton type="button" aria-label={w.openAria(name)} onClick={() => setOpen(true)}>
+          <SecondaryButton type="button" aria-label={w.openAria(about ?? name)} onClick={() => setOpen(true)}>
             {w.open}
           </SecondaryButton>
         )}
@@ -74,6 +92,7 @@ export default function PaperSlip({ school, noticeId, studentId, name }: { schoo
       <p id={`${id}-heading`} className="text-[16px] font-semibold text-text">
         {w.heading(name)}
       </p>
+      {again ? <p className="text-[15px] leading-[1.5] text-muted">{w.againHint}</p> : null}
       <div className="flex flex-col gap-1">
         <label htmlFor={`${id}-photo`} className="text-[15px] font-medium text-text">
           {w.photo}

@@ -17446,13 +17446,19 @@
      "label": "Show family, then Show family to confirm (in 'Documents')",
      "does": "For whoever may issue for the child: shows an issued document about the child, not a report card, to the child's family from now on, once; this page and the document's own page are refreshed",
      "calls": "app/actions/issue.showIssuedDocumentToFamily",
-     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:178"
+     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:179"
     },
     {
      "label": "Mistake, then Mark mistake (on a slip signed on paper, in 'Signed forms')",
      "does": "For whoever recorded the slip, while still on the staff, and the admin: marks a slip recorded beside the wrong child a mistake, once asked to be sure. The record stays with who marked it and when, and the mark is never taken off; the slip leaves the list, and unless another answer of the family stands, the family shows again under 'Families who haven't done it' and may sign on Rahat (the coordinator's choice of 22 December 2026, for Harsh to overrule)",
      "calls": "app/actions/paper-forms.markPaperFormMistake",
-     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:207"
+     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:219"
+    },
+    {
+     "label": "Signed on paper, then Save (on a slip that stands, in 'Signed forms')",
+     "does": "For whoever may record the family's slip (the notice's sender, its holder once the sender has left, the principal, the admin, or the child's Class teacher today), on the family's slip that stands while its notice still takes a slip: records the slip again, with its photo or scan and the answer ticked on it, to correct an answer saved wrong; the newest slip counts and the older one shows below it as replaced (the coordinator's choice of 23 December 2026, for Harsh to overrule, #1779)",
+     "calls": "app/actions/paper-forms.recordPaperForm",
+     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:231"
     },
     {
      "label": "Add / Change, then Save (beside 'APAAR ID' or 'PEN')",
@@ -17653,28 +17659,28 @@
      "label": "Download PDF (in 'Documents')",
      "to": null,
      "when": "On each issued document of the child",
-     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:157",
+     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:158",
      "toNote": "the issued PDF exactly as printed once, through /api/issued/<id>/pdf, which reads the issue as the person"
     },
     {
      "label": "Correct it (in 'Documents')",
      "to": "/[school]/workspace/[documentId]",
      "when": "For whoever may issue for the child, on an issued document no correction replaced yet, issued from a Workspace document",
-     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:163",
+     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:164",
      "toNote": "/[school]/workspace/<the document it was issued from>?correct=<the issued copy>, which opens it ready to correct"
     },
     {
      "label": "Download photo (in 'Signed forms')",
      "to": null,
      "when": "Each slip the child's family signed in ink that the school recorded, for whoever may read it (should-have a80)",
-     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:214",
+     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:215",
      "toNote": "the photo or scan of the slip, through /api/paper/<record>, which reads the record as the person"
     },
     {
      "label": "Download copy (in 'Signed forms')",
      "to": null,
      "when": "Each finished copy of a form the child's family signed, for whoever may read it",
-     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:224",
+     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:225",
      "toNote": "the family's signed copy with Rahat's certificate of completion, through /api/signed/<copy>/pdf, which reads the copy as the person"
     },
     {
@@ -17694,7 +17700,7 @@
      "label": "Download (in 'From the family')",
      "to": null,
      "when": "Each file the child's family uploaded in answer to a notice, for the notice's sender, the admin, the principal and staff who may read the child",
-     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:256",
+     "at": "app/[school]/students/[studentId]/ChildDocuments.tsx:261",
      "toNote": "the family's upload, a photo or a PDF, through /api/notices/<id>/files/<row>, which reads notice_files_given() as the person"
     },
     {
@@ -19866,7 +19872,7 @@
      "label": "Signed on paper, then Save (beside a family under 'Families who haven't done it')",
      "does": "For whoever follows that family's answer to the notice (its sender, its holder once the sender has left, the principal, the admin, or the child's Class teacher today), beside a family still to sign: records the slip the family signed in ink, with its photo or scan (a JPEG, PNG or PDF of up to 10 MB) and the answer ticked on it (Gave consent or No consent; No consent when the parents ticked different answers); the family then counts as done and leaves the list (should-have a80)",
      "calls": "app/actions/paper-forms.recordPaperForm",
-     "at": "app/[school]/notices/PaperSlip.tsx:64"
+     "at": "app/[school]/notices/PaperSlip.tsx:82"
     }
    ],
    "leadsTo": [
@@ -21245,7 +21251,13 @@
      "label": "Signed on paper, then Save (beside a family under 'Families who haven't done it')",
      "does": "For whoever follows that family's answer to the notice (its sender, its holder once the sender has left, the principal, the admin, or the child's Class teacher today), beside a family still to sign: records the slip the family signed in ink, with its photo or scan (a JPEG, PNG or PDF of up to 10 MB) and the answer ticked on it (Gave consent or No consent; No consent when the parents ticked different answers); the family then counts as done and leaves the list (should-have a80)",
      "calls": "app/actions/paper-forms.recordPaperForm",
-     "at": "app/[school]/notices/PaperSlip.tsx:64"
+     "at": "app/[school]/notices/PaperSlip.tsx:82"
+    },
+    {
+     "label": "Signed on paper, then Save (beside a family's slip in 'The form')",
+     "does": "For whoever reads the form's answers here and may record the family's slip (the notice's sender, its holder once the sender has left, the principal or the admin), beside a family whose slip signed in ink stands, while the notice still takes a slip: records the slip again, with its photo or scan and the answer ticked on it, to correct an answer saved wrong; the newest slip counts, the older one stays on record as replaced, and the family stays done (the coordinator's choice of 23 December 2026, for Harsh to overrule, #1779)",
+     "calls": "app/actions/paper-forms.recordPaperForm",
+     "at": "app/[school]/notices/[noticeId]/NoticeConsents.tsx:84"
     }
    ],
    "leadsTo": [
@@ -21265,7 +21277,7 @@
      "label": "Home (back)",
      "to": "/[school]",
      "when": "A member of staff it reached, or any member of staff for a notice to the whole school's parents",
-     "at": "app/[school]/notices/[noticeId]/page.tsx:411"
+     "at": "app/[school]/notices/[noticeId]/page.tsx:417"
     },
     {
      "label": "Withdraw",
@@ -21284,7 +21296,7 @@
      "label": "Reply (spoken as Reply to Ritu Sharma)",
      "to": "/[school]/messages/new",
      "when": "A member of staff a notice from another member of staff reached, while it stands (requests, R10)",
-     "at": "app/[school]/notices/[noticeId]/page.tsx:372",
+     "at": "app/[school]/notices/[noticeId]/page.tsx:378",
      "toNote": "/[school]/messages/new?notice=<the notice>"
     },
     {
@@ -21316,21 +21328,21 @@
      "label": "Download form (in 'The form')",
      "to": null,
      "when": "The sender and the admin, on a notice to parents that carries an issued form",
-     "at": "app/[school]/notices/[noticeId]/NoticeConsents.tsx:37",
+     "at": "app/[school]/notices/[noticeId]/NoticeConsents.tsx:49",
      "toNote": "the issued PDF exactly as printed once, through /api/issued/<id>/pdf, which reads the issue as the person"
     },
     {
      "label": "Download photo (in 'The form')",
      "to": null,
      "when": "The sender and the admin, beside each family whose slip signed in ink was recorded (should-have a80)",
-     "at": "app/[school]/notices/[noticeId]/NoticeConsents.tsx:63",
+     "at": "app/[school]/notices/[noticeId]/NoticeConsents.tsx:75",
      "toNote": "the photo or scan of the slip, through /api/paper/<record>, which reads the record as the person"
     },
     {
      "label": "Signed copy (in 'The form')",
      "to": null,
      "when": "The sender and the admin, beside each family that finished signing the form",
-     "at": "app/[school]/notices/[noticeId]/NoticeConsents.tsx:67",
+     "at": "app/[school]/notices/[noticeId]/NoticeConsents.tsx:79",
      "toNote": "the family's signed copy with Rahat's certificate of completion, through /api/signed/<copy>/pdf, which reads the copy as the person"
     },
     {

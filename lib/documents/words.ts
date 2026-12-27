@@ -1050,6 +1050,9 @@ export const PAPER_FORM_WORDS = {
   saving: "Saving…",
   cancel: "Cancel",
   saved: (name: string) => `Recorded: ${name}'s family signed the form on paper.`,
+  /** In the panel opened beside a family's answer, to record its slip again (#1779; the coordinator's choice of 23 December 2026). */
+  againHint: "Record the slip again only to correct the answer saved for it. The newest slip counts. A slip recorded for the wrong child is marked a mistake on the child's page instead.",
+  savedAgain: (name: string) => `Recorded again: the newest slip counts for ${name}'s family.`,
   /** Under the answer: two parents who answered differently on one slip (the coordinator's choice, 22 December 2026). */
   twoAnswers: "If the parents ticked different answers, choose No consent.",
   /** On the child's page, beside a slip recorded beside the wrong child: whoever recorded it, or the admin. */

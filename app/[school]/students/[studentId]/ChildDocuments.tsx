@@ -33,6 +33,7 @@
 import { useState } from "react";
 import { showIssuedDocumentToFamily } from "@/app/actions/issue";
 import { markPaperFormMistake } from "@/app/actions/paper-forms";
+import PaperSlip from "../../notices/PaperSlip";
 import Button from "@/components/ui/Button";
 import type { ChildDocument } from "@/lib/documents/child-documents";
 import {
@@ -225,6 +226,10 @@ export default function ChildDocuments({
                     {CHILD_SIGNED_WORDS.download}
                   </a>
                 )}
+                {copy.recordAgain ? (
+                  // The slip that stands, recorded again to correct its answer (#1779), by whoever may record the family's slip.
+                  <PaperSlip school={school} noticeId={copy.recordAgain.noticeId} studentId={studentId} name={first} about={copy.title} again />
+                ) : null}
                 {wrong === copy.id ? (
                   <div className="flex basis-full flex-wrap items-center gap-2 border-t border-border pt-2 text-[15px]">
                     <p className="min-w-0 flex-1 text-text">{PAPER_FORM_WORDS.mistakeSure}</p>

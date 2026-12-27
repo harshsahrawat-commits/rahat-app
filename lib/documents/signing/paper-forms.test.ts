@@ -7,7 +7,7 @@
 
 import { describe, expect, it } from "vitest";
 import { createMockSupabase, type MockResponses } from "@/lib/test-utils/supabase-mock";
-import { paperFormFamilies } from "./paper-forms";
+import { paperFormFamilies, paperFormsOf } from "./paper-forms";
 
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const TRIP = id(1);
@@ -37,6 +37,33 @@ describe("paperFormFamilies", () => {
     ]);
     expect([...paper.get(MELA)!]).toEqual([[DIYA, "paper"]]);
     expect(supabase.callsFor("rpc.paper_form_families")).toEqual([expect.objectContaining({ args: [{ p_notices: [TRIP, MELA] }] })]);
+  });
+
+  it("offers Aarav's trip slip, and Diya's mela slip, to record again where the database says so, and not Kabir, who signed on Rahat, nor Meera, still to sign (#1779)", async () => {
+    const MEERA = id(14);
+    const supabase = db({
+      "rpc.paper_form_families": {
+        data: [
+          { notice_id: TRIP, student_id: AARAV, signed_on: "paper", record_again: true },
+          { notice_id: TRIP, student_id: KABIR, signed_on: "rahat", record_again: false },
+          { notice_id: TRIP, student_id: MEERA, signed_on: null, record_again: false },
+          { notice_id: MELA, student_id: DIYA, signed_on: "paper", record_again: true },
+        ],
+      },
+    });
+    const { families, again } = await paperFormsOf(supabase as never, [TRIP, MELA]);
+    expect([...again.get(TRIP)!]).toEqual([AARAV]);
+    expect([...again.get(MELA)!]).toEqual([DIYA]);
+    // The waiting list still reads each family's line: Meera gets the first Signed on paper.
+    expect(families.get(TRIP)?.get(MEERA)).toBeNull();
+    expect(families.get(TRIP)?.get(KABIR)).toBe("rahat");
+  });
+
+  it("offers no slip again on a notice the database marks for none, as one closed past its deadline", async () => {
+    const supabase = db({ "rpc.paper_form_families": { data: [{ notice_id: TRIP, student_id: AARAV, signed_on: "paper", record_again: false }] } });
+    const { families, again } = await paperFormsOf(supabase as never, [TRIP]);
+    expect(again.has(TRIP)).toBe(false);
+    expect(families.get(TRIP)?.get(AARAV)).toBe("paper");
   });
 
   it("leaves out a notice with no family to record, and asks nothing when no notice is shown", async () => {
