@@ -12,7 +12,9 @@
  * places today, read past PostgREST's row cap a page at a time.
  *
  * Every member of staff reads children and their places (students_select_staff,
- * enrollments_read), so everyone sees the same page. A failed read throws
+ * enrollments_read) from their joining day, so everyone sees the same page;
+ * before it they read none (#1580), and the page says when the children open
+ * (readFirstDayAhead). A failed read throws
  * (readData, readCount) to the "Couldn't load this." screen, never a short
  * list posing as the whole one.
  *
@@ -21,6 +23,7 @@
 
 import { compareRoll } from "@/lib/attendance/register";
 import { fetchRegisterRows } from "@/lib/register";
+import { firstDayAhead } from "@/lib/school/joined";
 import { sectionLabel } from "@/lib/school/labels";
 import { soundPattern, soundsLike, soundWords } from "@/lib/speech/heard-names";
 import type { StaffActor } from "@/lib/school/staff-actor";
@@ -57,6 +60,19 @@ async function allRows<T>(page: (from: number, to: number) => PromiseLike<{ data
     from += got.length;
   }
   return rows;
+}
+
+/**
+ * The person's first day at the school while it is still to come, or null
+ * once they have joined. Before it the database shows them no child
+ * (staff_has_joined(), #1580), so the page says when the children open
+ * rather than that the register is empty. The admin account counts from the
+ * day it is set up. supabase/rls.integration.test.ts compares this answer
+ * with staff_has_joined() on a real database.
+ */
+export async function readFirstDayAhead(actor: Pick<StaffActor, "supabase" | "staffId">, today: string): Promise<string | null> {
+  const me = readData(await actor.supabase.from("staff").select("role, joined_on").eq("id", actor.staffId).maybeSingle());
+  return me ? firstDayAhead(me, today) : null;
 }
 
 export type SectionCount = { id: string; label: string; count: number; /** The children in it today. */ ids: string[] };

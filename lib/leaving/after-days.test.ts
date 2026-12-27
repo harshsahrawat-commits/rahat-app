@@ -107,6 +107,17 @@ describe("Mr Khan's payslips after his last day", () => {
     expect(db.callsFor("payslips").map((c) => [c.method, ...c.args])).toContainEqual(["eq", "batch_id", "batch-1"]);
   });
 
+  it("his payslip email says his time in Rahat after his last day at the school is over, so his payslips now come by email", async () => {
+    const db = accounts({
+      "payslips.select": { data: [slip(KHAN)], error: null },
+      "staff.select": { data: [staffRow(KHAN, "Imran Khan", "khan@school.test", "2026-11-16")], error: null },
+    });
+    await emailPayslipsAfterDays(db as never, { schoolId: SCHOOL, batchId: "batch-1", today: "2026-12-01" });
+    const text = (mockSendEmail.mock.calls.at(-1)![0] as { text: string }).text;
+    expect(text).toContain("Your time in Rahat after your last day at the school is over, so your payslips now come to you by email.");
+    expect(text).not.toContain("admin account");
+  });
+
   it("when Mr Khan replies to his payslip email, the reply reaches the accounts office person at the school who saved it, not Rahat", async () => {
     const saver = { id: "accounts-user", email: "accounts@school.test" };
     const db = accounts(
@@ -190,6 +201,18 @@ describe("a payslip of the admin account's earlier holder, after the account was
     expect(mockSendEmail.mock.calls.map((c) => (c[0] as { to: string }).to)).toEqual(["anita@school.test"]);
     expect(printedPerson()).toBe("Anita Rao");
     expect(db.callsFor("rpc.pay_names_in_month").map((c) => c.args[0])).toContainEqual({ p_school: SCHOOL, p_month: "2026-12-01" });
+  });
+
+  it("Anita, who handed the account on and still works at the school, is told her payslip comes by email because she no longer signs in with the school's admin account, never that her last day is over (#1969)", async () => {
+    const db = accounts({
+      "payslips.select": { data: [slip(ADMIN, { month: "2026-12-01", paid_on: "2027-01-01" })], error: null },
+      "staff.select": { data: [staffRow(ADMIN, "Kavita Menon", "kavita@school.test", null)], error: null },
+      "rpc.pay_names_in_month": anitaInMonth,
+    });
+    await emailPayslipsAfterDays(db as never, { schoolId: SCHOOL, batchId: "batch-1", today: "2027-01-01" });
+    const text = (mockSendEmail.mock.calls.at(-1)![0] as { text: string }).text;
+    expect(text).toContain("You no longer sign in to Rahat with the school's admin account, so this payslip comes to you by email.");
+    expect(text).not.toContain("last day");
   });
 
   it("once Kavita has left too, on Friday 8 January, Anita's December payslip saved on Monday 1 February still goes to Anita and never to Kavita", async () => {

@@ -31,6 +31,8 @@ export function studentsCopy(t: Terms) {
             placed === null ? "." : `, ${n(placed)} of them in this session's ${t.Sections}.`
           }`,
     empty: "No children are on the register yet.",
+    // Before the person's first day the database shows them no child (#1580).
+    firstDay: (day: string) => `You see the school's children from your first day at the school, ${day}.`,
 
     search: {
       label: "Find child",

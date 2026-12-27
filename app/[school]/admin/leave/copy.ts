@@ -26,6 +26,9 @@ export function leaveSetupCopy(t: Terms = DEFAULT_TERMS) {
       none: "Nobody holds it yet, so the principal approves everyone's leave.",
       listLabel: "Leave approvers today",
       wholeSchool: "the whole school",
+      // A holder added before their first day approves nobody's leave until then (#1580).
+      fromFirstDay: (name: string, places: string, day: string) =>
+        `${name} approves leave for ${places} from ${day}, their first day at the school. Until then, that leave goes to the other Leave approvers, or to the principal where none holds it.`,
       give: "Give it on the Staff page",
     },
 
