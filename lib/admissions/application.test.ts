@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { DEFAULT_TERMS } from "@/lib/terms";
+import { applyCopy } from "@/app/apply/[school]/copy";
 import {
   ageAgainstRule,
   checkApplication,
@@ -145,6 +147,15 @@ describe("the child's age against the Class's rule", () => {
 });
 
 describe("the application as it is sent", () => {
+  // Each application keeps CONSENT_VERSION beside the parent's yes, so the words
+  // shown and the version change together.
+  it("names the version of the exact words the parent agrees to", () => {
+    expect([CONSENT_VERSION, applyCopy(DEFAULT_TERMS).finish.consent("Sunrise School")]).toEqual([
+      "2026-12-22",
+      "I am this child's parent or guardian. I agree that Sunrise School, and Rahat for the school, may use these details and papers for this admission and, if my child joins, for their school record.",
+    ]);
+  });
+
   it("is tidied, with phones as ten digits, emails in lower case, and only the named people", () => {
     const a = toApplication(filled(), klass());
     expect(a).toMatchObject({

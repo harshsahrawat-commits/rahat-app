@@ -121,6 +121,15 @@ describe("admitChild", () => {
     const supabase = setup(admitted);
     expect(await admitChild("sunrise", input({ gender: "girl", category: "st" }))).toMatchObject({ ok: true });
     expect(sentArgs(supabase, "admit_child_with_family")).toMatchObject({ p_gender: "girl", p_social_category: "st" });
+    for (const [choice, sent, left] of [
+      [{ gender: "boy" }, { p_gender: "boy" }, "p_social_category"],
+      [{ category: "obc" }, { p_social_category: "obc" }, "p_gender"],
+    ] as const) {
+      const one = setup(admitted);
+      await admitChild("sunrise", input(choice));
+      expect(sentArgs(one, "admit_child_with_family")).toMatchObject(sent);
+      expect(sentArgs(one, "admit_child_with_family")).not.toHaveProperty(left);
+    }
     const other = setup(admitted);
     expect(await admitChild("sunrise", input({ category: "mbc" }))).toMatchObject({ ok: false });
     expect(other.callsFor("rpc.admit_child_with_family")).toHaveLength(0);

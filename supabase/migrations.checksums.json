@@ -336,6 +336,6 @@
     "20261227090000_tables_grant_only_what_the_app_uses.sql": "sha256:65abfebf4570912fbc0647667b60e6924459c184e31e345a23548e15ea363ba4",
     "20261227110000_last_admin_and_thanks_after_hand_on.sql": "sha256:c99845c8a0124c465a0ab466f6430001d9775372d104db716a5eb6f8469c560a",
     "20261227170000_section_allotment_holder_sees_incoming_childrens_published_marks.sql": "sha256:398a0c7f180f537f16c7b09916a8f322bdbe518492a7acaeaca7d8a746ec24e0",
-    "20261227220000_admission_keeps_category_and_the_yes.sql": "sha256:97dab3bfd07ad332e4a3459af140c2ba4f504d5ea47dc34bb42c4f4c6b69487a"
+    "20261227220000_admission_keeps_category_and_the_yes.sql": "sha256:821d35a2c2131c4404c4fc782bd28ab269ce8b57c1015e0c0abaefbe16ee5263"
   }
 }

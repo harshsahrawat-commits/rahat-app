@@ -27,6 +27,7 @@ import { afterAll, afterEach, aroundEach, beforeAll, beforeEach, describe, expec
 import { testLimit } from "@/lib/test-time";
 import { findPatterns, type PatternDay } from "@/lib/memory/patterns";
 import { endAtTheDatabase, sharedConnection } from "@/lib/test-utils/shared-connection";
+import { CATEGORIES, GENDERS } from "../lib/admissions/gender-category";
 import { normalizeAdmissionNo } from "../lib/admission-no";
 import { bookedFor } from "../lib/leave/long-leave-plan";
 import { REAL_SETUP_KIND_READS } from "../lib/agent/tools/setup-kinds";
@@ -11336,6 +11337,8 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
 
       // Category, gender and the parent's yes (Harsh, 22 December 2026; 20261227220000).
       const recorded = (id: string) => rowOf("select gender, social_category from students where id = $1", [id]);
+      const superseded = async (id: string) =>
+        (await rowOf<{ n: number }>("select count(*)::int as n from events where entity_id = $1 and action like '%superseded%'", [id])).n;
 
       it("the admission form keeps the child's category, and the parent's yes with its time and wording", async () => {
         await inTx(async (as) => {
@@ -11358,6 +11361,36 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         });
       });
 
+      it("the admission form takes every gender and category the screens offer", async () => {
+        await inTx(async (as) => {
+          await client.query("insert into admission_session_settings (school_id, session_id, taking_applications) values ($1, $2, true)", [S1, s.sess1]);
+          await asServer();
+          const offered = CATEGORIES.map((category, i) => ({ category, gender: GENDERS[i % GENDERS.length] }));
+          const references: string[] = [];
+          for (const [i, { category, gender }] of offered.entries()) {
+            references.push((await submit(childApplication({ first_name: `Child ${"ABCDE"[i]}`, gender, social_category: category }))).reference);
+          }
+          await as(null);
+          for (const [i, reference] of references.entries()) {
+            expect(await rowOf("select gender, social_category as category from admission_applications where reference = $1", [reference])).toEqual(offered[i]);
+          }
+        });
+      });
+
+      it("the gender of a child admitted from an application before this is copied onto the record", async () => {
+        await inTx(async (as) => {
+          await client.query("insert into admission_session_settings (school_id, session_id, taking_applications) values ($1, $2, true)", [S1, s.sess1]);
+          await asServer();
+          const sent = await submit(childApplication({ first_name: "Zoya", gender: "girl" }));
+          await as(null);
+          const child = await insStudent(S1, "Zoya Before");
+          await client.query("update admission_applications set status = 'accepted', student_id = $2 where reference = $1", [sent.reference, child]);
+          const file = readFileSync(join(process.cwd(), "supabase", "migrations", "20261227220000_admission_keeps_category_and_the_yes.sql"), "utf8");
+          await client.query(file.match(/^update public\.students s\nset gender = a\.gender\n[^;]+;/m)![0]);
+          expect(await recorded(child)).toEqual({ gender: "girl", social_category: null });
+        });
+      });
+
       it("accepting an application puts the gender and category given on the form on the child's record", async () => {
         await inTx(async (as) => {
           await client.query("insert into admission_session_settings (school_id, session_id, taking_applications) values ($1, $2, true)", [S1, s.sess1]);
@@ -11374,6 +11407,11 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           ).r;
           await as(null);
           expect(await recorded(r.student_id)).toEqual({ gender: "girl", social_category: "sc" });
+          expect(await superseded(r.student_id)).toBe(0);
+          await client.query("update students set created_at = now() - interval '1 day' where id = $1", [r.student_id]);
+          const before = await superseded(r.student_id);
+          await client.query("update students set social_category = 'obc' where id = $1", [r.student_id]);
+          expect(await superseded(r.student_id)).toBe(before + 1);
         });
       });
 
@@ -11391,11 +11429,16 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
             ).r.student_id;
           const both = await admit("Category Child", "CAT-1", ", $5, $6", ["boy", "st"]);
           const neither = await admit("Plain Child", "CAT-2", "", []);
+          const genderOnly = await admit("Gender Child", "CAT-3", ", $5, null", ["girl"]);
+          const categoryOnly = await admit("Caste Child", "CAT-4", ", null, $5", ["ews"]);
           const change = "select public.record_admitted_gender_category($1, 'girl', 'sc')";
           expect((await attempt(change, [older]))?.code).toBe("42501");
           await as(null);
           expect(await recorded(both)).toEqual({ gender: "boy", social_category: "st" });
           expect(await recorded(neither)).toEqual({ gender: null, social_category: null });
+          expect(await recorded(genderOnly)).toEqual({ gender: "girl", social_category: null });
+          expect(await recorded(categoryOnly)).toEqual({ gender: null, social_category: "ews" });
+          expect(await superseded(both)).toBe(0);
           expect(await recorded(older)).toEqual({ gender: null, social_category: null });
           // Someone who admits no children writes nothing, even on a record made just now.
           const fresh = await insStudent(S1, "Fresh Child");

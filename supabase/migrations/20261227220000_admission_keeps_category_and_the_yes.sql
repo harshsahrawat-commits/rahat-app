@@ -51,6 +51,24 @@ set gender = a.gender
 from public.admission_applications a
 where a.student_id = s.id and a.school_id = s.school_id and a.status = 'accepted' and s.gender is null;
 
+-- Writing the two onto a record made in this same transaction, where both were
+-- empty, is part of making it and no correction: without this, every admission
+-- would keep the child's birth date and parents' names a second time in events,
+-- which is never emptied. Any other change is kept as before.
+drop trigger students_history on public.students;
+create trigger students_history
+  after update on public.students
+  for each row
+  when (
+    (to_jsonb(old) - 'updated_at') is distinct from (to_jsonb(new) - 'updated_at')
+    and not (
+      old.created_at = now() and old.gender is null and old.social_category is null
+      and (to_jsonb(old) - '{updated_at,gender,social_category}'::text[])
+        = (to_jsonb(new) - '{updated_at,gender,social_category}'::text[])
+    )
+  )
+  execute function public.log_entity_history('student');
+
 -- ─── §2 the public form ─────────────────────────────────────────────────────
 create or replace function public.submit_admission_application(p_slug text, p_application jsonb)
 returns jsonb

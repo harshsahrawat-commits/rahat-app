@@ -635,6 +635,13 @@ grant execute on function public.submit_admission_application(text, jsonb) to se
 comment on function public.submit_admission_application(text, jsonb) is
   'Saves one application or waiting-list entry from the public admission form with its people, and for an entry Class in a published scheme its group and claims; returns its reference. Service role only. docs/admissions.md, steps 3 and 14.';
 
+drop trigger students_history on public.students;
+create trigger students_history
+  after update on public.students
+  for each row
+  when ((to_jsonb(old) - 'updated_at') is distinct from (to_jsonb(new) - 'updated_at'))
+  execute function public.log_entity_history('student');
+
 alter table public.admission_applications
   drop constraint if exists admission_applications_consent_whole,
   drop column if exists social_category,
