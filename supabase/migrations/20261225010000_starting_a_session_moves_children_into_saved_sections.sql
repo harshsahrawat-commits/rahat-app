@@ -634,6 +634,10 @@ revoke execute on function public.attendance_guard() from public, anon, authenti
 --     the leaving is refused as before (place_after_leaving);
 --   the child was listed as leaving and the day is before last year's last day:
 --     last year's place is open again;
+--   the day is after last year's last day and before the new place began (a list
+--     saved late): last year's place ends with its year, as the step ended it,
+--     and only the admission carries the day. Nobody sits in a Section whose
+--     year is over, whether the day was typed first or corrected to;
 --   a last day corrected (correct_last_day()) from last year to a day after the
 --     new place began: the step is made again for that child, so they left from
 --     the Section they were in.
@@ -651,7 +655,8 @@ declare
   v_new public.enrollments%rowtype;
   v_old public.enrollments%rowtype;
   v_adm uuid;
-  v_reopen boolean := false;
+  v_ends_with_year boolean;
+  v_how text;
 begin
   if (select auth.uid()) is not null and not public.i_admit_child(p_student_id) then
     raise exception 'only whoever admits children for this child''s Class records them as leaving'
@@ -679,23 +684,30 @@ begin
     return false;
   end if;
 
-  if v_line.result = 'left' and p_on >= v_line.placed_from then
-    -- The leaving that took the place back is itself being corrected.
-    select e.* into v_old from public.enrollments e
-     where e.admission_id = v_adm and e.session_id = v_line.old_session_id and e.valid_to is null;
-    if not found then
-      return false;
-    end if;
-    -- The step's own work, as in move_into_saved_sections(): whoever admits the
-    -- child may not hold the right to place them.
-    perform set_config('request.jwt.claims', '', true), set_config('request.jwt.claim.sub', '', true);
-    perform public.end_enrollment(v_old.id, v_line.last_day,
-      case when (select sec.class_level_id from public.sections sec where sec.id = v_old.section_id) = v_line.class_level_id
-           then 'repeated' else 'promoted' end);
-    perform public.place_student(v_line.student_id, v_line.to_section_id, v_line.placed_from);
-    perform set_config('request.jwt.claims', coalesce(v_claims, ''), true), set_config('request.jwt.claim.sub', coalesce(v_sub, ''), true);
-    update public.next_year_list_children set result = 'placed', settled_at = now() where id = v_line.id;
-  elsif v_line.result = 'placed' and p_on < v_line.placed_from then
+  -- Last year's place: open, or as the step ended it.
+  select e.* into v_old from public.enrollments e
+   where e.admission_id = v_adm and e.session_id = v_line.old_session_id
+     and (e.valid_to is null or (e.valid_to = v_line.last_day and e.status in ('promoted', 'repeated', 'completed')))
+   order by e.valid_from desc
+   limit 1
+     for update;
+  if not found or (v_line.result = 'placed' and p_on >= v_line.placed_from) then
+    return false;
+  end if;
+  -- What the step calls the end of that place, and whether this day leaves it so.
+  -- A child who finished on the year's last day finished; one with a place in
+  -- the new year who left that day left the Section they were in.
+  v_how := case when v_line.result = 'finished' then 'completed'
+                when (select sec.class_level_id from public.sections sec where sec.id = v_old.section_id) = v_line.class_level_id then 'repeated'
+                else 'promoted' end;
+  v_ends_with_year := p_on > v_line.last_day or (v_line.result = 'finished' and p_on = v_line.last_day);
+  if v_line.result <> 'placed' and (v_old.valid_to is not null) = v_ends_with_year
+     and not (v_line.result = 'left' and p_on >= v_line.placed_from) then
+    return false; -- last year's place already stands as this day needs it
+  end if;
+
+  -- A place in the new year this day comes before: taken back.
+  if v_line.result = 'placed' then
     select e.* into v_new from public.enrollments e
      where e.admission_id = v_adm and e.section_id = v_line.to_section_id
        and e.valid_from = v_line.placed_from and e.valid_to is null
@@ -725,22 +737,27 @@ begin
             jsonb_build_object('student_id', v_line.student_id, 'section_id', v_new.section_id,
                                'valid_from', v_new.valid_from, 'left_on', p_on));
     update public.next_year_list_children set result = 'left', settled_at = now() where id = v_line.id;
-    v_reopen := true;
-  elsif v_line.result = 'finished' and p_on < v_line.last_day then
-    v_reopen := true;
-  else
-    return false;
   end if;
 
-  -- Last year's place as it stood before the step. Its dates are fixed for
-  -- everyone but Rahat giving a day back (20261226210000).
-  if v_reopen then
+  if not v_ends_with_year and v_old.valid_to is not null then
+    -- Last year's place as it stood before the step. Its dates are fixed for
+    -- everyone but Rahat giving a day back (20261226210000).
     perform set_config('rahat.gives_back', 'on', true);
-    update public.enrollments
-       set valid_to = null, status = 'active'
-     where admission_id = v_adm and session_id = v_line.old_session_id
-       and valid_to = v_line.last_day and status in ('promoted', 'repeated', 'completed');
+    update public.enrollments set valid_to = null, status = 'active' where id = v_old.id;
     perform set_config('rahat.gives_back', '', true);
+  elsif v_ends_with_year then
+    -- The step's own work, as in move_into_saved_sections(): whoever admits the
+    -- child may not hold the right to place them.
+    perform set_config('request.jwt.claims', '', true), set_config('request.jwt.claim.sub', '', true);
+    if v_old.valid_to is null then
+      perform public.end_enrollment(v_old.id, v_line.last_day, v_how);
+    end if;
+    -- The leaving that took the new place back is itself being corrected.
+    if v_line.result = 'left' and p_on >= v_line.placed_from then
+      perform public.place_student(v_line.student_id, v_line.to_section_id, v_line.placed_from);
+      update public.next_year_list_children set result = 'placed', settled_at = now() where id = v_line.id;
+    end if;
+    perform set_config('request.jwt.claims', coalesce(v_claims, ''), true), set_config('request.jwt.claim.sub', coalesce(v_sub, ''), true);
   end if;
 
   -- The leaving itself, as withdraw_student() writes it.
