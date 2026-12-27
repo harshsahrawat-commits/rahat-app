@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { TRIGGER_HINTS, emptyDepartmentOf, setupErrorKind } from "./setup-errors";
+import { TRIGGER_HINTS, emptyDepartmentOf, openPaperOf, setupErrorKind } from "./setup-errors";
 
 // Every migration whose triggers raise a hint the app puts into words. A new
 // structure migration is added here, and its hints to TRIGGER_HINTS.
@@ -114,6 +114,13 @@ const HOUSE_POINTS_HINTS = ["house_points_amount", "house_points_day", "house_po
 // Writing what a club is, and asking the families to choose, meets these.
 const CLUB_CHOICES_MIGRATION = readFileSync(path.join(__dirname, "../../supabase/migrations", "20261223230000_club_choices.sql"), "utf8");
 const CLUB_CHOICES_HINTS = ["club_details_bad", "club_about_missing", "club_round_running", "club_round_clubs", "club_round_day", "club_round_over", "club_round_early", "club_places_bad", "club_round_undrawn", "club_round_drawn"];
+// A joining day moved ahead while an open paper waits on the person (#1980):
+// the Staff page meets the one hint of that migration's trigger.
+const JOINING_DAY_MIGRATION = readFileSync(
+  path.join(__dirname, "../../supabase/migrations", "20261227190000_a_joining_day_waits_for_open_papers.sql"),
+  "utf8",
+);
+const JOINING_DAY_HINTS = ["joining_day_signing_open"];
 const MIGRATION = STRUCTURE_MIGRATIONS.map((file) =>
   readFileSync(path.join(__dirname, "../../supabase/migrations", file), "utf8"),
 ).join("\n");
@@ -144,6 +151,7 @@ describe("setupErrorKind", () => {
     for (const hint of ADMIN_HAND_ON_HINTS) expect(ADMIN_HAND_ON_MIGRATION).toContain(`hint = '${hint}'`);
     for (const hint of HOUSE_POINTS_HINTS) expect(HOUSE_POINTS_MIGRATION).toContain(`hint = '${hint}'`);
     for (const hint of CLUB_CHOICES_HINTS) expect(CLUB_CHOICES_MIGRATION).toContain(`hint = '${hint}'`);
+    for (const hint of JOINING_DAY_HINTS) expect(JOINING_DAY_MIGRATION).toContain(`hint = '${hint}'`);
     expect(
       new Set([
         ...raised,
@@ -158,6 +166,7 @@ describe("setupErrorKind", () => {
         ...ADMIN_HAND_ON_HINTS,
         ...HOUSE_POINTS_HINTS,
         ...CLUB_CHOICES_HINTS,
+        ...JOINING_DAY_HINTS,
       ]),
     ).toEqual(new Set(TRIGGER_HINTS));
   });
@@ -180,6 +189,36 @@ describe("setupErrorKind", () => {
       expect(emptyDepartmentOf({ details }), String(details)).toEqual(nothing);
     }
     expect(emptyDepartmentOf(null)).toEqual(nothing);
+  });
+
+  it("reads the person, the paper, whom it is about, its sender, who sent it and whether the person has left out of a joining-day refusal, and says nothing it was not told (#1980)", () => {
+    // The detail exactly as joining_day_waits_for_open_papers() builds it.
+    expect(JOINING_DAY_MIGRATION).toContain(
+      "detail = jsonb_build_object('person', new.full_name, 'title', v_paper.title, 'about', v_paper.about,\n                                        'sender', v_paper.sender, 'sent', v_paper.sent,\n                                        'left', old.left_on is not null and old.left_on < v_today)::text;",
+    );
+    expect(
+      openPaperOf({ details: '{"person": "Mr Mehta", "title": "Transfer certificate", "about": "Aarav Kumar", "sender": "Mrs Kapoor", "sent": false, "left": false}' }),
+    ).toEqual({ person: "Mr Mehta", title: "Transfer certificate", about: "Aarav Kumar", sender: "Mrs Kapoor", sent: false, left: false });
+    // Mr Rao has left and is being taken back.
+    expect(openPaperOf({ details: '{"person": "Mr Rao", "title": "Transfer certificate", "about": "Aarav Kumar", "sender": "Mrs Kapoor", "sent": false, "left": true}' })).toMatchObject({
+      person: "Mr Rao",
+      left: true,
+    });
+    // A paper about nobody.
+    expect(openPaperOf({ details: '{"person": "Mr Rao", "title": "Annual day circular", "about": null, "sender": "Mr Rao", "sent": true, "left": false}' })).toEqual({
+      person: "Mr Rao",
+      title: "Annual day circular",
+      about: null,
+      sender: "Mr Rao",
+      sent: true,
+      left: false,
+    });
+    const nothing = { person: null, title: null, about: null, sender: null, sent: null, left: null };
+    expect(openPaperOf({ details: '{"person": " ", "title": 4, "sent": "yes", "left": "no"}' })).toEqual(nothing);
+    for (const details of [undefined, null, "", "Failing row contains (…)", "[1]", "null"]) {
+      expect(openPaperOf({ details }), String(details)).toEqual(nothing);
+    }
+    expect(openPaperOf(null)).toEqual(nothing);
   });
 
   it("calls anything else unknown", () => {

@@ -17,6 +17,42 @@ import { FIELD_LIMITS } from "@/lib/text-input";
 
 export type StaffCopy = ReturnType<typeof staffCopy>;
 
+/**
+ * A paper's title inside a sentence, after a name ("Aarav Kumar's transfer
+ * certificate"): its first letter in lower case when the title is written in
+ * sentence case. A title with any other capital ("CBSE registration",
+ * "Kendriya Vidyalaya transfer form", "Transfer certificate for Class 8") may
+ * hold a name or a short form, so it keeps its letters as typed.
+ */
+function paperWords(title: string): string {
+  const typed = String(title);
+  const sentenceCase = /^[A-Z][a-z]/.test(typed) && typed.slice(1) === typed.slice(1).toLowerCase();
+  return sentenceCase ? typed.charAt(0).toLowerCase() + typed.slice(1) : typed;
+}
+
+/**
+ * A paper about someone, named in a sentence. Rahat's own titles already end
+ * with that person's name ("Transfer certificate, Aarav Kumar" from Issue and
+ * from a family's request, "Relieving letter: Ms Iyer" from
+ * relievingLetterTitle()), so the name comes off the end and stands in front
+ * once: "Aarav Kumar's transfer certificate". A title that holds the name
+ * anywhere else, and a paper about nobody, is named by its title in quotes.
+ */
+function paperName(title: string, about: string | null): string {
+  const typed = String(title).trim();
+  if (!about) return `"${typed}"`;
+  const name = String(about).trim();
+  const lower = typed.toLowerCase();
+  const who = name.toLowerCase();
+  for (const joint of [", ", ": "]) {
+    if (lower.endsWith(`${joint}${who}`)) {
+      const rest = typed.slice(0, typed.length - joint.length - name.length).trim();
+      if (rest) return `${name}'s ${paperWords(rest)}`;
+    }
+  }
+  return lower.includes(who) ? `"${typed}"` : `${name}'s ${paperWords(typed)}`;
+}
+
 export function staffCopy(t: Terms) {
   return {
     /** The school's words, for sentences built outside this file (the permission catalogue). */
@@ -525,6 +561,43 @@ export function staffCopy(t: Terms) {
       emailNotForSchools: "That email address cannot be given a sign-in at a school. Use another address for this person.",
       lastAdmin: "Your school's last admin cannot be removed or changed to another kind.",
       leftBeforeJoined: "A person cannot leave before they joined.",
+      /**
+       * A joining day moves ahead only once no open paper waits on the person
+       * (#1980): they still sign it, or sent it. Whoever sent it can finish or
+       * withdraw it, so the words name them, each time by name (the
+       * coordinator, 26 December 2026). Nulls are what the refusal did not say.
+       * `left`: the person's last day has passed (they are being taken back),
+       * as the refusal says by the last day signing_place_holder() goes by.
+       */
+      joiningDaySigningOpen: (paper: {
+        person: string | null;
+        title: string | null;
+        about: string | null;
+        sender: string | null;
+        sent: boolean | null;
+        left?: boolean | null;
+      }) => {
+        const { person, title, about, sender, sent, left } = paper;
+        if (!person || !title) {
+          return "This person still signs, or sent, a paper that is still being signed. Once it is signed and finished, or withdrawn, move the joining day.";
+        }
+        const named = paperName(title, about);
+        const then = `Then move ${person}'s joining day.`;
+        // Its sender finishes it only once every place is signed (tap_to_complete()
+        // refuses before, signing_not_ready), so a signer's way out is to sign, and
+        // the sender's is to withdraw it, which they can do at any time.
+        if (sent) return `${person} sent ${named}, which is still being signed. ${person} can finish it once everyone has signed, or withdraw it now. ${then}`;
+        // Someone who has left signs nothing: from the day after their last day
+        // their place is with whoever holds their post (signing_place_holder()).
+        if (left) {
+          return sender
+            ? `${named}, which ${sender} sent, still has ${person}'s place to sign. Whoever signs in ${person}'s place can sign it, or ${sender} can withdraw it. ${then}`
+            : `${named} still has ${person}'s place to sign. Whoever signs in ${person}'s place can sign it, or whoever sent it can withdraw it. ${then}`;
+        }
+        return sender
+          ? `${person} still signs ${named}, which ${sender} sent. ${person} can sign it, or ${sender} can withdraw it. ${then}`
+          : `${person} still signs ${named}. ${person} can sign it, or whoever sent it can withdraw it. ${then}`;
+      },
       // The sign-in found for this address was handed on to someone else at
       // another school a moment before the save (handed_on_sign_in_guard(),
       // 20261223150000); saving again looks the address up afresh.
