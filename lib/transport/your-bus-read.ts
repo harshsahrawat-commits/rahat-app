@@ -1,8 +1,9 @@
 /**
  * Your bus, read for the signed-in driver or marshal (docs/transport.md,
  * "Driver and Marshal"). Every read goes through their own client, and the
- * database's own functions decide which bus is theirs today and which
- * children are on it (migration 20261223130000): nothing here narrows it.
+ * database's own functions decide which bus is theirs today, which children
+ * are on it and what of them each may read (migrations 20261223130000 and
+ * 20261224030000): nothing here narrows it.
  */
 
 import { cache } from "react";
@@ -11,8 +12,10 @@ import { staffForPage } from "@/lib/school/staff-actor";
 import { myBusSchools } from "@/lib/supabase/access";
 import { readData } from "@/lib/supabase/read-guard";
 import { createClient } from "@/lib/supabase/server";
+import type { BusDay } from "./bus-day";
+import { readBusDay } from "./bus-day-read";
 import { isCrewJob, type CrewJob } from "./form";
-import { journeysOf, movesInWords, type Journeys, type Moves } from "./your-bus";
+import { movesInWords, type Moves } from "./your-bus";
 
 type BusPerson = { supabase: Awaited<ReturnType<typeof createClient>>; schoolId: string };
 
@@ -33,8 +36,10 @@ export const busPersonForPage = cache(async (slug: string): Promise<BusPerson | 
 export type Turn = { busId: string; bus: string; numberPlate: string | null; job: CrewJob; from: string; to: string | null };
 
 export type YourBus = {
-  /** Today's bus with the other of its two people, its stops, children and changes; null when they are on none. */
-  today: (Turn & { other: string | null; journeys: Journeys; moves: Moves[] }) | null;
+  /** Today's bus with the other of its two people, its day so far and its changes; null when they are on none. */
+  today: (Turn & { other: string | null; day: BusDay; moves: Moves[] }) | null;
+  /** Their bus was removed while its children were on the road: that journey, until it is empty. */
+  stillOut: { job: CrewJob; day: BusDay } | null;
   coming: Turn[];
 };
 
@@ -58,15 +63,24 @@ export async function busTurnsSoon(person: BusPerson, today: string): Promise<Tu
 
 const plain = ({ busId, bus, numberPlate, job, from, to }: Turn): Turn => ({ busId, bus, numberPlate, job, from, to });
 
-export async function readYourBus({ supabase, schoolId }: BusPerson, today: string): Promise<YourBus> {
-  const at = { p_school: schoolId };
+export async function readYourBus({ supabase, schoolId }: BusPerson): Promise<YourBus> {
   const turns = await turnsOf({ supabase, schoolId });
   const coming = turns.filter((t) => !t.isToday).map(plain);
   const now = turns.find((t) => t.isToday);
-  if (!now) return { today: null, coming };
+  if (!now) return { today: null, stillOut: await stillOutOf({ supabase, schoolId }), coming };
 
-  const [stops, children, moving] = await Promise.all([supabase.rpc("my_bus_stops", at), supabase.rpc("my_bus_children", at), supabase.rpc("my_bus_joining_leaving", at)]);
-  const moves = readData(moving) ?? [];
-  const already = moves.filter((m) => m.what !== "leaves" && m.on_day <= today);
-  return { today: { ...now, journeys: journeysOf(readData(stops) ?? [], readData(children) ?? [], already), moves: movesInWords(moves) }, coming };
+  const [day, moving] = await Promise.all([readBusDay(supabase, schoolId), supabase.rpc("my_bus_joining_leaving", { p_school: schoolId })]);
+  return { today: { ...now, day, moves: movesInWords(readData(moving) ?? []) }, stillOut: null, coming };
+}
+
+/**
+ * A removed bus is in nobody's turns, but the database keeps the journey it is
+ * on for its two people until it is empty. It does not say which of the two
+ * they are: only the marshal is answered what keeps each child safe
+ * (bus_safety()).
+ */
+async function stillOutOf({ supabase, schoolId }: BusPerson): Promise<YourBus["stillOut"]> {
+  if ((readData(await supabase.rpc("my_bus_journeys", { p_school: schoolId })) ?? []).length === 0) return null;
+  const day = await readBusDay(supabase, schoolId);
+  return { job: day.safety.length > 0 ? "marshal" : "driver", day };
 }

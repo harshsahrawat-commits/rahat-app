@@ -35,6 +35,8 @@ export const YOUR_BUS_WORDS = {
   days: (from: string, to: string | null) => (to === null ? `From ${day(from)}` : from === to ? day(from) : `${day(from)} to ${day(to)}`),
   notToday: "You're not on a bus today.",
   notTodayNote: "When the school puts you on one, its stops and children show here.",
+  removed: "The school has removed this bus.",
+  listStays: "Its list stays here until the bus is empty.",
   comingTitle: "Coming",
   /** "Bus 7, driver". */
   turn: (bus: string, job: CrewJob) => `${bus}, ${job}`,
