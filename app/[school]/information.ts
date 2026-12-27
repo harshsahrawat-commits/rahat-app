@@ -97,7 +97,11 @@
  * update in Rahat the Rahat team released for the school's staff, opening the
  * school's updates page (lib/waiting/rahat-update-items.ts, read through
  * my_rahat_updates(), and my_rahat_update_thanks() for a thank-you; F-285,
- * b68). Remarks add theirs in a later pull request.
+ * b68). And, for a Class
+ * teacher, each visit of a child of hers to the medical room, again when it
+ * ends or was a wrong entry (lib/waiting/medical-visit-item.ts, read through
+ * medical_visits_to_tell_me(); Harsh, 22 December 2026). Remarks add theirs
+ * in a later pull request.
  * The items the person cleared are left out.
  *
  * A failed read throws, as every page read does (readData): a list that
@@ -165,6 +169,7 @@ import { readWaysChanges } from "@/lib/fees/ways-changes-read";
 import { isAdminRole } from "@/lib/roles";
 import { staffBusItems } from "@/lib/waiting/bus-change-item";
 import { busNews } from "@/lib/transport/ride-news";
+import { medicalVisitItems } from "@/lib/waiting/medical-visit-item";
 
 export type StaffInformation = {
   /** Where the "New" tags start: the end of the person's previous visit, or null before one has ended. */
@@ -184,7 +189,7 @@ export const staffInformation = cache(async (slug: string): Promise<StaffInforma
   const today = todayInIndia();
 
   const since = `${addDays(today, -(INFO_DAYS - 1))}T00:00:00+05:30`;
-  const [visit, children, coming, movedOut, notes, notices, asked, published, told, mine, ranForYou, meetings, conversations, rahatTold, paid, payCorrections, covers, leave, handedOver, shortened, classLeaves, testLeaves, shortage, deadlinesClosed, circulars, leavers, familyChanges, collectedEarly, waysChanged, buses, updates, thanks] = await Promise.all([
+  const [visit, children, coming, movedOut, notes, notices, asked, published, told, mine, ranForYou, meetings, conversations, rahatTold, paid, payCorrections, covers, leave, handedOver, shortened, classLeaves, testLeaves, shortage, deadlinesClosed, circulars, leavers, familyChanges, collectedEarly, waysChanged, buses, updates, thanks, medicalVisits] = await Promise.all([
     supabase.rpc("note_visit", { p_school_id: schoolId }),
     readNewInMyClasses(supabase, { schoolId, staffId: actor.staffId, today }),
     schoolCalendars(schoolId).then((calendars) => readComingToMyClass(supabase, { schoolId, staffId: actor.staffId, today, calendars })),
@@ -237,6 +242,8 @@ export const staffInformation = cache(async (slug: string): Promise<StaffInforma
     supabase.rpc("my_rahat_updates", { p_school: schoolId, p_side: "staff" }).then(readData),
     // Those that answer this person's own feedback say so on their item (b68; migration 20261224140000).
     supabase.rpc("my_rahat_update_thanks", { p_school: schoolId, p_side: "staff" }).then(readData),
+    // And who hears of a child's visit to the medical room: his Class teacher today, while she reads his health (20261223200000).
+    supabase.rpc("medical_visits_to_tell_me", { p_since: since }).then(readData),
   ]);
   const thanked = new Set((thanks ?? []).map((t) => t.id));
   const newSince = readData(visit) ?? null;
@@ -289,6 +296,7 @@ export const staffInformation = cache(async (slug: string): Promise<StaffInforma
     ...familyChangeItems(slug, schoolId, familyChanges ?? []),
     ...waysChanged.flatMap((c) => waysChangeItem(slug, c) ?? []),
     ...staffBusItems(slug, buses.changes, buses.names),
+    ...medicalVisitItems(slug, schoolId, medicalVisits ?? [], today),
     // A note stays 30 days from the closure, as every item does, while the deadline is still to come.
     ...deadlinesClosed.filter((n) => Date.parse(n.closure.since) >= Date.parse(since)).map((n) => noticeNoteItem(slug, n)),
     // A note stays 30 days from the group's closing, while the meeting still has a day to come after it.

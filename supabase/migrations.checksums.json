@@ -294,6 +294,8 @@
     "20261223210000_library_books_and_who_has_them.sql": "sha256:100a0f3de23ff99afeb2fdfb90a6df0072c431fd8857ea1d52a01a80d252cce1",
     "20261223230000_club_choices.sql": "sha256:dd040304d3fc41d9835befd34470869bfaddc5fde981c13e2fb64a15323444f3",
     "20261224020000_house_points.sql": "sha256:4cf6a9f6fc1a69f612a2bce7ef3a86772932394d174ea2087e9efdb3516bf536",
+    "20261224030000_each_child_who_gets_on_and_off_the_bus.sql": "sha256:0ba6eba9eaa6b3d79d26381c7494f90b9b00cc590d4487c042f1501acd02b4a0",
+    "20261224040000_a_bus_is_late_early_stopped_or_needs_help.sql": "sha256:c7b0ec2c331830fe99aadfccc4fa4e9ed451b9f3ffb61c69fdeb924e5fbd44e4",
     "20261224080000_progress_card_for_the_youngest_classes.sql": "sha256:1f102c33424e7c9ac02cfb35334dc1eaa893a89a9585778ab8cf6a99fd5d12b0",
     "20261224110000_a_procedures_steps_become_a_school_skill.sql": "sha256:a2af05ee5f054205d98f764ad963330683f18b1f2654f1926e5299e52f6956d9",
     "20261224120000_why_a_put_back_plan_left_a_record.sql": "sha256:0c1ec5dda7ec916084b9b85a56541c48f5b7227c29bd62f42f8a04076ccf8bdc",
@@ -332,9 +334,12 @@
     "20261226180000_library_in_the_menu_and_its_department.sql": "sha256:21af3acc86bb9060dfd2ba85a11a4ae7ac8c94322f1c3e5cd76109fa885580b9",
     "20261226190000_an_ability_for_one_section_ends_with_its_year.sql": "sha256:3f13a97d8b28766f8ccbfb264c32a88b390f86e18ed6c4f2ee5a63d700ba6d19",
     "20261226210000_a_childs_last_day_can_be_corrected.sql": "sha256:9e6c24e9c7258802da26428500190eabb41e473787ecd1652aea7ccfab9cacdc",
+    "20261226220000_the_medical_room_in_the_menu.sql": "sha256:2f5de8311aace038555f09b8207093814ae000258a56fffdf0174df71d8d1761",
     "20261227070000_a_late_fee_needs_the_librarians_word.sql": "sha256:9b1deaef48b2f8193c62767c01d50057d74ef5780d6cb7c7a3812d8e968f04a5",
     "20261227090000_tables_grant_only_what_the_app_uses.sql": "sha256:65abfebf4570912fbc0647667b60e6924459c184e31e345a23548e15ea363ba4",
     "20261227110000_last_admin_and_thanks_after_hand_on.sql": "sha256:c99845c8a0124c465a0ab466f6430001d9775372d104db716a5eb6f8469c560a",
+    "20261227120000_initials_tc_are_not_a_transfer_certificate.sql": "sha256:a3c119a47f21d5d47481ea9bd0c39475c761adafc3a03487873315480bb461b5",
+    "20261227130000_uploads_that_were_never_recorded_are_found.sql": "sha256:3169aa564df594dde4041170bbed571b749c5766f3c600df6e1a1767b4d0528c",
     "20261227170000_section_allotment_holder_sees_incoming_childrens_published_marks.sql": "sha256:398a0c7f180f537f16c7b09916a8f322bdbe518492a7acaeaca7d8a746ec24e0"
   }
 }

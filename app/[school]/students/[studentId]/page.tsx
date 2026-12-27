@@ -73,6 +73,8 @@ import FamilyConfirmation from "./FamilyConfirmation";
 import ChildConsent from "./ChildConsent";
 import { familyAsked, officeConsent } from "../consent";
 import { checkLabel, confirmationLine, toChecks, toConfirmation } from "@/lib/parent/confirmation";
+import ChildVisits from "./ChildVisits";
+import { readChildVisits } from "@/lib/medical-room/reads";
 import { readAdmissionEntry, stillFresh } from "@/lib/admissions/entered-in-error";
 import { readSchoolFormats } from "@/lib/documents/layouts";
 import { readLeaverOwed } from "@/lib/fees/reads";
@@ -346,6 +348,9 @@ export default async function StudentRecordPage({
         supabase.rpc("staff_may_add_health_note", { p_student: studentId }).then((r) => readData(r) === true),
       ])
     : [null, null, false, false];
+
+  // His visits to the medical room, for the same readers (medical_visits' read rule, 20261223200000).
+  const visits = sees.health ? await readChildVisits(actor, studentId) : null;
 
   const section = placeNow?.sections?.class_levels
     ? sectionLabel(
@@ -871,6 +876,7 @@ export default async function StudentRecordPage({
             mayNote={mayNoteHealth}
           />
         ) : null}
+        {visits ? <ChildVisits visits={visits} today={today} /> : null}
 
         {homework.length > 0 ? (
           <section aria-label={HOMEWORK_COPY.child.heading} className="mt-10">

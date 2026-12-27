@@ -2,7 +2,7 @@
 purpose: Homework as built. A teacher sets a class homework with the day it is due and up to five worksheets or photos, and every family of the class has one notification for it and reads it on their child's page. Once it is due the teacher can mark who did not do it. Where the school chooses it, a family can also hand the finished work in as photos or a PDF. The tables and functions, who sets, changes, deletes, marks, hands in and reads what, how long it shows, the screens, and what is not built
 read_when: Changing the homework, homework_files, homework_not_done, homework_handed_in or homework_handed_in_files tables, the homework_hand_in setting, hand_in_homework(), set_homework(), change_homework(), delete_homework(), mark_homework_not_done(), homework_class(), groups_i_set_homework(), parent_child_homework(), child_homework(), homework_file(), who sets or reads homework, a homework notification or Clear all, the Homework page or its side-menu row, the Homework part of a child's page or of Your Class, or the homework endpoints
 kind: living
-verified: 2026-12-26 at 8340948
+verified: 2026-12-26 at 44288352
 ---
 # Homework
 
@@ -201,7 +201,8 @@ pages joined into one long picture stay readable. It opens through
 both asking `homework_handed_in_file()`.
 
 A file that is refused leaves the store at once, and one that came up and was
-never kept, because the page was closed first, goes a day later. The clock
+never kept, because the page was closed first, goes a day later, and one that
+was kept and could not be recorded 30 days after it arrived. The clock
 erases an upload no piece has used, 30 days after it arrived, and a
 worksheet's or a handed-in file's bytes 30 days after it was taken off or
 replaced, or its piece was deleted

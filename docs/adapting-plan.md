@@ -295,8 +295,8 @@ The case file stays open after go-live. Feedback is kept behind the same wall, b
   checks the place on every row. Each file's record (where it is, its size,
   its fingerprint, its name) is kept in the case itself (`case_files`), not
   in the school's own list of files (`files`), which the school's staff hold
-  a right on. The clock erases only what that list holds, so it never erases
-  a case's file: the photo stays in the case file (decision 16). The
+  a right on. The clock takes nothing out of the case's folder, so it never
+  erases a case's file: the photo stays in the case file (decision 16). The
   documents a school hands over during onboarding are kept for at least 90
   days, as data that helps Rahat serve that school better (Harsh, 5 December
   2026, audit F-092); nothing erases them today.

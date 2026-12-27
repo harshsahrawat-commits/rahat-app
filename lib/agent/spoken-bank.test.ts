@@ -25,6 +25,7 @@ const NONE: QuickLinkReach = {
   keepsFees: false,
   keepsTransport: false,
   keepsLibrary: false,
+  opensMedicalRoom: false,
   arrangesCover: false,
   entersTimetable: false,
   followsBoard: false,
