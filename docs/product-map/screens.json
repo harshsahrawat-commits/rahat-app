@@ -5433,18 +5433,101 @@
    "route": "/[school]/your-bus",
    "name": "Your bus",
    "area": "Staff",
-   "purpose": "The one page of the school a driver and a marshal see (Harsh, 22 December 2026; two kinds of person this map does not show as columns yet): the bus they are on today, the route's stops in order with their times, the children at each stop, and who joins or leaves the bus. Made for a phone. No side menu, no Rahat bar, no phone number, no health and no word of who collects a child. A teacher put on a bus for a day opens the same page beside her own work, from her home page (docs/transport.md).",
+   "purpose": "The one page of the school a driver and a marshal see (Harsh, 22 December 2026; two kinds of person this map does not show as columns yet): the bus they are on today, the route's stops in order with their times, the children at each stop, and who joins or leaves the bus. The marshal taps each child who gets on and off, with a signal or without one, and reads the phones, the health and who may collect while the bus is on its way; the driver reads none of these and has nothing to tap. Made for a phone. No side menu and no Rahat bar. A teacher put on a bus for a day opens the same page beside her own work, from her home page (docs/transport.md).",
    "shows": [
     "Across the top only 'Rahat', 'Parent side' for a driver or a marshal whose own child is at a school in Rahat, and 'Sign out'",
     "The day, 'Bus 4', its number plate, and 'Driver' and 'Marshal' with 'You' and the other's name, or 'No marshal today' in red",
-    "'To school' and 'To home': the way to school opens first until an hour after its last stop, then the way home; the other is one tap away, with no signal too",
-    "Each route of the bus with '6 stops, 48 children', and each stop in the order the bus reaches it: the time, the stop, and each child with the Section; 'New' beside a child who joined this bus or this stop within the last week, unless every child on the route is new; 'No child at this stop.'",
+    "'To school' and 'To home': the journey the bus is on opens first, else the way to school until an hour after its last stop, then the way home; the other is one tap away, with no signal too",
+    "Each route of the bus with '6 stops, 48 children', and each stop in the order the bus reaches it: the time, the stop, and each child with the Section; 'New' beside a child on their first three days on this bus or at this stop, unless every child on the route is new; 'No child at this stop.'",
+    "Once the journey has started: 'Started 6:41 am', '12 on board, 3 with no tap yet, 1 not here', and under each child where the child is now, 'On board, 7:06 am at Sector 21 market' or 'Handed to Meena Verma, 2:34 pm at Sector 21 market'. A child who does not ride today carries the reason ('Absent today', 'Not riding'); the driver reads only 'Not today'",
+    "For the marshal, under a child's name while the journey is on: the blood group, the allergies and the phones with 'Call'",
+    "'No signal.' with how many taps wait and 'Not sent' beside each child of one; 'You are signed out.' with 'Sign in'; 'Rahat did not save this tap' with the child, the tap and the reason, until 'OK'",
     "'Joining and leaving': who joins the bus, leaves it or gets another stop on it, from a week ago to a week from now; children of the same days together, more than six folded under '48 children'",
     "'Coming': the other days the person is on a bus. On a day with none: 'You're not on a bus today.'",
     "When the page stayed open overnight, with or without a signal: 'This is the list for Monday, 21 December 2026, not today's. Getting today's list…', until today's list is here"
    ],
-   "actions": [],
-   "leadsTo": [],
+   "actions": [
+    {
+     "label": "To school, To home",
+     "does": "Shows the bus's other journey of the day, with no trip to the server",
+     "calls": null,
+     "at": "app/[school]/your-bus/BusToday.tsx:38"
+    },
+    {
+     "label": "Start",
+     "does": "The marshal: begins the journey, when the bus sets out in the morning or when the children begin to get on at the school. Like every tap below, it is kept on the phone and goes to Rahat as soon as there is a signal",
+     "calls": "app/api/your-bus/[school]",
+     "at": "app/[school]/your-bus/OneRoute.tsx:42"
+    },
+    {
+     "label": "On board, Not here, Got off, Nobody came",
+     "does": "Saves that tap with its time and stop. 'Nobody came' keeps the child on board",
+     "calls": "app/api/your-bus/[school]",
+     "at": "app/[school]/your-bus/ChildRow.tsx:106"
+    },
+    {
+     "label": "Hand over, then the person's name",
+     "does": "On the way home: shows the people who may collect the child, and saves to whom the child was handed. A small child gets off no other way",
+     "calls": "app/api/your-bus/[school]",
+     "at": "app/[school]/your-bus/TapForm.tsx:104"
+    },
+    {
+     "label": "Back at school, Got off at another stop, then Save",
+     "does": "Saves with whom the child is at the school, or the other stop with its reason",
+     "calls": "app/api/your-bus/[school]",
+     "at": "app/[school]/your-bus/TapForm.tsx:113"
+    },
+    {
+     "label": "Undo",
+     "does": "Takes back the last tap of that child, while the journey is on; the school keeps both lines",
+     "calls": "app/api/your-bus/[school]",
+     "at": "app/[school]/your-bus/ChildRow.tsx:95"
+    },
+    {
+     "label": "Call",
+     "does": "Rings that person of the child's family from the phone",
+     "calls": null,
+     "at": "app/[school]/your-bus/ChildRow.tsx:165"
+    },
+    {
+     "label": "Not listed, then On board",
+     "does": "Takes a child who is on no list, with the name and the Class as the child says them; the Transport in-charge says who it is",
+     "calls": "app/api/your-bus/[school]",
+     "at": "app/[school]/your-bus/NotListed.tsx:45"
+    },
+    {
+     "label": "Set off",
+     "does": "On the way home, when the bus leaves the school. Off until each child who should be on the bus has a tap, and names who has none",
+     "calls": "app/api/your-bus/[school]",
+     "at": "app/[school]/your-bus/OneRoute.tsx:46"
+    },
+    {
+     "label": "All off",
+     "does": "In the morning: every child on board got off at the school. 'Each child' opens them one by one",
+     "calls": "app/api/your-bus/[school]",
+     "at": "app/[school]/your-bus/OneRoute.tsx:139"
+    },
+    {
+     "label": "Bus empty",
+     "does": "Ends the journey. Off while a child is on board or has no tap, and names who",
+     "calls": "app/api/your-bus/[school]",
+     "at": "app/[school]/your-bus/OneRoute.tsx:47"
+    },
+    {
+     "label": "OK",
+     "does": "Puts away the taps Rahat did not save, once she has read why",
+     "calls": null,
+     "at": "app/[school]/your-bus/BusToday.tsx:102"
+    }
+   ],
+   "leadsTo": [
+    {
+     "to": "/sign-in",
+     "label": "Sign in",
+     "when": "Only once the sign-in has ended while the page stood open; signing in brings the person back to this page, and the taps that wait on the phone are sent then",
+     "at": "app/[school]/your-bus/BusToday.tsx:87"
+    }
+   ],
    "access": [
     {
      "people": [
@@ -5503,7 +5586,7 @@
     }
    ],
    "differences": "A driver or a marshal sees it alone, under a bare header; the rest of the staff beside their side menu.",
-   "asBuilt": "Needs migration 20261223130000 (my_bus_schools(), my_bus_turns(), my_bus_stops(), my_bus_children(), my_bus_joining_leaving())."
+   "asBuilt": "Needs migration 20261223130000 (my_bus_schools(), my_bus_turns(), my_bus_stops(), my_bus_joining_leaving()) and 20261224030000 (my_bus_day(), my_bus_journeys(), bus_safety(), record_bus_taps())."
   },
   {
    "route": "/[school]/circulars",

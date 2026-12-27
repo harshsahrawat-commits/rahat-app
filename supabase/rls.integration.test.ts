@@ -82,6 +82,10 @@ import { readHere } from "../lib/transport/reads";
 import { createMockSupabase } from "../lib/test-utils/supabase-mock";
 import { readBusSheet, type BusUpload, type Here, type Sheets } from "../lib/transport/upload";
 import { ahead, jobOn, onDay, type Ahead, type CrewTurn, type Span } from "../lib/transport/view";
+import { asksStop, canUndo, holdsUp, needsWhy, routesOf, tapsFor, usualStop, withTaps, type BusDay, type KeptTap } from "../lib/transport/bus-day";
+import { readBusDay } from "../lib/transport/bus-day-read";
+import { readYourBus } from "../lib/transport/your-bus-read";
+import type { Trip } from "../lib/transport/form";
 import { checkGradeBands, gradesFromSettings } from "../lib/documents/grade-bands";
 import { familyNotices, needsFamily, type ParentNoticeRow } from "../lib/notices/parent-items";
 import { CBSE_BANDS } from "../lib/documents/card-marks";
@@ -74932,6 +74936,11 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           const other = new Client({ connectionString: DB_URL });
           assertLocalDatabase(other);
           await other.connect();
+          // A third one asks the database who waits: neither of the two can, inside its own transaction.
+          const watch = new Client({ connectionString: DB_URL });
+          assertLocalDatabase(watch);
+          await watch.connect();
+          const { pid } = one(await client.query<{ pid: number }>("select pg_backend_pid() as pid"));
           const signIn = async (c: Client, uid: string) => {
             await c.query("begin");
             await c.query("set local role authenticated");
@@ -74957,8 +74966,12 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
                 done = true;
                 return rows;
               });
-              await new Promise((resolve) => setTimeout(resolve, 200));
-              expect(done, what).toBe(false);
+              let waits = false;
+              while (!done && !waits) {
+                waits = one(await watch.query<{ held: boolean }>("select coalesce(wait_event_type = 'Lock', false) as held from pg_stat_activity where pid = $1", [pid])).held;
+                if (!waits) await new Promise((resolve) => setTimeout(resolve, 20));
+              }
+              expect(waits, what).toBe(true);
               await other.query("commit");
               expect(await second, what).toEqual([{ answer: "already" }]);
               await client.query("commit");
@@ -74979,6 +74992,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
             await client.query("delete from auth.users where id = any($1::uuid[])", [[KHAN, RAMESH, KAVITA, LATA]]);
             await client.query("commit");
             await other.end();
+            await watch.end();
           }
         });
 
@@ -75392,6 +75406,136 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           });
         });
 
+        /** The signed-in person's own client, as far as the page of the bus asks it: one function at a time, by the names of what it is asked. */
+        const ownClient = () => {
+          let before: Promise<unknown> = Promise.resolve();
+          const rpc = (fn: string, args: Record<string, unknown>) => {
+            const asked = Object.keys(args).map((name, i) => `${name} => $${i + 1}`);
+            const rows = before.then(async () => ({ data: (await client.query(`select * from public.${fn}(${asked.join(", ")})`, Object.values(args))).rows, error: null }));
+            before = rows;
+            return rows;
+          };
+          return { rpc } as unknown as Parameters<typeof readBusDay>[0];
+        };
+        const pageOf = () => readBusDay(ownClient(), S1);
+
+        it("the marshal's page offers only taps that Rahat takes, at every step of both journeys, and shows after each tap, before it is sent, what Rahat then has on the record", async () => {
+          await inTx(async (as) => {
+            const r = await road(as);
+            await grandmother(r);
+            await mark(r.kabir, "absent");
+            await as(KAVITA);
+            const kept = (sent: Tap) => ({ ...sent, madeAt: Date.now() }) as unknown as KeptTap;
+            const shown = (day: BusDay) =>
+              day.riders
+                .map(({ id, trip, state, mark: tapped, atStop, to, note }) => ({ id, trip, state, tapped, atStop, to, note }))
+                .sort((a, b) => `${a.trip} ${a.id}`.localeCompare(`${b.trip} ${b.id}`));
+            /** What Rahat answers to a tap that then never happened. */
+            const tried = async (sent: Tap) => {
+              await client.query("savepoint tried");
+              const [answer] = await send(sent);
+              await client.query("rollback to savepoint tried");
+              return answer;
+            };
+            const offered = new Set<string>();
+            const been = new Set<string>();
+            /** From where the child is now: every tap the page offers, at every stop it lets her choose, then the same from there. */
+            const everyTap = async (who: string, trip: Trip, deep = 0): Promise<void> => {
+              const now = await pageOf();
+              const [route] = routesOf(now, trip);
+              const rider = route!.byName.find((x) => x.id === who)!;
+              const place = `${rider.name} ${trip} ${route!.phase} ${rider.state}`;
+              if (been.has(place)) return;
+              been.add(place);
+              const step = route!.phase === "boarding" ? "left" : "empty";
+              expect((await tried(tap(r, step, undefined, { trip }))) === "saved", `${place}: ${step}`).toBe(holdsUp(route!.byName, step).length === 0);
+              const { usual, rarer } = tapsFor(rider, route!.phase);
+              for (const what of [...usual, ...rarer]) {
+                offered.add(`${trip} ${route!.phase} ${what}`);
+                const own = usualStop(rider, what, route!.phase);
+                const stops = asksStop(rider, what, route!.phase) ? [...(own === undefined ? [] : [own]), ...route!.stops.map((x) => x.id)] : [own ?? null];
+                const to = now.safety.find((x) => x.trip === trip && x.student === rider.student)?.mayCollect.at(-1);
+                for (const stop of new Set(stops)) {
+                  const line = `${place}: ${what} at ${stop}`;
+                  const more = { trip, ...(stop ? { stop } : {}), ...(what === "handed" ? { [to!.kind]: to!.id } : {}), ...(what === "back_at_school" ? { with: "Mrs Gupta" } : {}) };
+                  const why = needsWhy(rider, what, stop);
+                  if (why) expect(await tried(tap(r, what, who, more)), line).toBe("bus_tap_note");
+                  const sent = tap(r, what, who, { ...more, ...(why ? { note: "Goes to his aunt" } : {}) });
+                  await client.query(`savepoint deep${deep}`);
+                  expect(await send(sent), line).toEqual(["saved"]);
+                  const after = await pageOf();
+                  expect(shown(withTaps(now, [kept(sent)])), line).toEqual(shown(after));
+                  // Undo of a tap Rahat has already: the page guesses where the child was before it, until Rahat answers.
+                  const tapped = after.riders.find((x) => x.id === who && x.trip === trip)!;
+                  expect(canUndo(tapped, route!.phase), line).toBe(true);
+                  const undo = tap(r, "undo", who, { trip, mark: tapped.mark });
+                  await client.query("savepoint undone");
+                  expect(await send(undo), `${line}, undone`).toEqual(["saved"]);
+                  expect(one(await client.query("select state from my_bus_day($1) where trip = $2 and passenger_id = $3", [S1, trip, who])).state, `${line}, undone`).toBe(rider.state);
+                  const guess = withTaps(after, [kept(undo)]).riders.find((x) => x.id === who && x.trip === trip)!.state;
+                  if (rider.state === null || rider.state === "on") expect(guess, `${line}, undone`).toBe(rider.state);
+                  await client.query("rollback to savepoint undone");
+                  await everyTap(who, trip, deep + 1);
+                  await client.query(`rollback to savepoint deep${deep}`);
+                }
+              }
+            };
+
+            // Before Start nothing is offered but Start itself.
+            const waiting = routesOf(await pageOf(), "to_home")[0]!;
+            expect(waiting.byName.map((x) => tapsFor(x, waiting.phase))).toEqual([r.aarav, r.diya, r.kabir].map(() => ({ usual: [], rarer: [] })));
+
+            for (const trip of ["to_school", "to_home"] as const) {
+              const unknown = tap(r, "not_listed", undefined, { trip, note: "Rohan, 4-B", ...(trip === SCHOOL ? { stop: r.market } : {}) });
+              const before = await pageOf();
+              const start = tap(r, "start", undefined, { trip });
+              expect(await send(start, unknown)).toEqual(["saved", "saved"]);
+              const started = await pageOf();
+              expect(shown(withTaps(before, [kept(start), kept(unknown)])), trip).toEqual(shown(started));
+              expect(started.journeys.map((j) => [j.trip, j.leftAt, j.finishedAt])).toContainEqual([trip, null, null]);
+              for (const who of [r.aarav, r.diya, r.kabir, unknown.id]) await everyTap(who, trip);
+              if (trip === SCHOOL) {
+                const rest = [...[r.aarav, r.diya, r.kabir].map((child) => tap(r, "not_here", child, { trip })), tap(r, "off", unknown.id, { trip }), tap(r, "empty", undefined, { trip })];
+                expect(await send(...rest)).toEqual(rest.map(() => "saved"));
+                // Once the bus is empty the page takes nothing back either.
+                const over = routesOf(await pageOf(), trip)[0]!;
+                expect(over.byName.map((x) => [x.state, canUndo(x, over.phase)])).toEqual([["not_here", false], ["not_here", false], ["not_here", false], ["off", false]]);
+                expect(await tried(tap(r, "undo", r.aarav, { trip, mark: over.byName[0]!.mark }))).toBe("bus_tap_finished");
+                continue;
+              }
+              expect(await send(tap(r, "on", r.aarav), tap(r, "on", r.diya), tap(r, "left"))).toEqual(["saved", "saved", "saved"]);
+              for (const who of [r.aarav, r.diya, r.kabir, unknown.id]) await everyTap(who, trip);
+            }
+            // Every tap there is was offered somewhere on the way, so none went untried.
+            expect([...offered].sort()).toEqual(
+              [
+                ...["on", "not_here", "off"].map((what) => `to_school on_way ${what}`),
+                ...["on", "not_here", "handed"].map((what) => `to_home boarding ${what}`),
+                ...["on", "off", "handed", "nobody_came", "back_at_school"].map((what) => `to_home on_way ${what}`),
+              ].sort(),
+            );
+          });
+        }, testLimit(60000));
+
+        it("the marshal's page offers nothing for Kabir once his family collected him early after a Not here, because Rahat takes no On board for a child who has gone home", async () => {
+          await inTx(async (as) => {
+            const r = await road(as);
+            await client.query("insert into school_settings (school_id, key, value) values ($1, 'early_collection', '\"parents_only\"')", [S1]);
+            await as(KAVITA);
+            await send(tap(r, "start"), tap(r, "not_here", r.kabir));
+            const offers = async () => {
+              const [route] = routesOf(await pageOf(), "to_home");
+              return tapsFor(route!.byName.find((x) => x.id === r.kabir)!, route!.phase).usual;
+            };
+            expect(await offers()).toEqual(["on"]);
+            await as(OFF);
+            await client.query("select record_early_collection($1, $2, null, 'parent_card')", [r.kabir, s.gdnS1b]);
+            await as(KAVITA);
+            expect(await offers()).toEqual([]);
+            expect(await send(tap(r, "on", r.kabir))).toEqual(["bus_tap_collected"]);
+          });
+        });
+
         it("a child is marked new on the bus for the first three days", async () => {
           await inTx(async (as) => {
             const r = await road(as);
@@ -75735,11 +75879,15 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
               await as(uid);
               expect(await list(), uid).toEqual(["Aarav, on", "Diya, on", "Kabir, on"]);
               expect((await stops()).length, uid).toBe(2);
+              // The page itself, opened again: no bus today, and still the list, to tap for Kavita alone.
+              const { today, stillOut } = await readYourBus({ supabase: ownClient(), schoolId: S1 });
+              expect([today, stillOut?.job, stillOut?.day.riders.length, stillOut?.day.stops.length], uid).toEqual([null, uid === KAVITA ? "marshal" : "driver", 3, 2]);
             }
             await as(KAVITA);
             expect((await client.query("select 1 from bus_safety($1, $2, $3)", [S1, r.four.route, HOME])).rowCount).toBe(3);
             expect(await send(tap(r, "off", r.aarav, { stop: r.market }), tap(r, "handed", r.diya, { stop: r.market, guardian: s.gdnS1 }), tap(r, "handed", r.kabir, { stop: r.metro, guardian: s.gdnS1b }), tap(r, "empty"))).toEqual(Array(4).fill("saved"));
             expect(await list()).toEqual([]);
+            expect(await readYourBus({ supabase: ownClient(), schoolId: S1 })).toEqual({ today: null, stillOut: null, coming: [] });
             // Nothing else of the removed bus is hers any more.
             expect(await send(tap(r, "start", undefined, { trip: SCHOOL }))).toEqual(["bus_tap_not_yours"]);
           });
@@ -78518,7 +78666,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
               await as(KHAN);
               await client.query(PLACE, [r.kabir, r.market, [HOME], day(-5)]);
               await as(null);
-              await client.query("update bus_places set valid_to = $2 where student_id = $1", [r.kabir, day(-1)]);
+              await client.query("update bus_places set valid_to = $2 where student_id = $1 and valid_to is null", [r.kabir, day(-1)]);
               // Kavita was unwell yesterday, as Mr Khan wrote it the day before.
               await client.query("update bus_changes set changed_at = now() - interval '3 days'");
               await client.query("update bus_crew set valid_to = $2 where staff_id = any ($1)", [[r.kavita, r.lata], day(-2)]);

@@ -5,7 +5,7 @@ import { createMockSupabase, type MockResponses } from "@/lib/test-utils/supabas
 // bus is theirs today and which children are on it is the database's answer
 // alone (supabase/rls.integration.test.ts, "Transport"); what is tested here
 // is who gets the page at all, and that a read that failed is never shown as
-// a bus with nobody on it.
+// a bus with nobody on it. The day itself is bus-day.test.ts.
 
 const { mockStaffForPage, mockMyBusSchools, mockCreateClient } = vi.hoisted(() => ({
   mockStaffForPage: vi.fn(),
@@ -67,61 +67,70 @@ describe("who may open Your bus", () => {
 });
 
 const turn = (over: object) => ({ bus_id: "bus4", bus: "Bus 4", number_plate: "DL 1P C 4321", job: "driver", valid_from: "2026-12-01", valid_to: null, is_today: true, with_name: "Kavita Devi", ...over });
-const move = (over: object) => ({ bus_id: "bus4", student_id: "diya", child: "Diya Rao", section: "1-A", trip: "to_school", what: "joins", on_day: TODAY, until: null, stop: "Sector 6", at: "07:05:00", was_stop: null, ...over });
+const NOBODY: MockResponses = { "rpc.my_bus_stops": { data: [] }, "rpc.my_bus_journeys": { data: [] }, "rpc.my_bus_day": { data: [] }, "rpc.my_bus_joining_leaving": { data: [] } };
 
 describe("what Your bus reads", () => {
   it("today's bus with the other of its two people, and the days still to come apart from it", async () => {
     const supabase = client({
       "rpc.my_bus_turns": { data: [turn({}), turn({ bus_id: "bus7", bus: "Bus 7", number_plate: null, valid_from: "2026-12-24", valid_to: "2026-12-24", is_today: false, with_name: null })] },
-      "rpc.my_bus_stops": { data: [] },
-      "rpc.my_bus_children": { data: [] },
-      "rpc.my_bus_joining_leaving": { data: [] },
+      ...NOBODY,
     });
-    const { today, coming } = await readYourBus({ supabase: supabase as never, schoolId: SCHOOL }, TODAY);
+    const { today, coming } = await readYourBus({ supabase: supabase as never, schoolId: SCHOOL });
     expect(today).toMatchObject({ bus: "Bus 4", numberPlate: "DL 1P C 4321", job: "driver", other: "Kavita Devi" });
     expect(coming).toEqual([{ busId: "bus7", bus: "Bus 7", numberPlate: null, job: "driver", from: "2026-12-24", to: "2026-12-24" }]);
-    for (const read of ["my_bus_turns", "my_bus_stops", "my_bus_children", "my_bus_joining_leaving"]) {
+    for (const read of ["my_bus_turns", "my_bus_stops", "my_bus_journeys", "my_bus_day", "my_bus_joining_leaving"]) {
       expect(supabase.callsFor(`rpc.${read}`)[0]!.args).toEqual([{ p_school: SCHOOL }]);
     }
   });
 
   it("asks for no child at all on a day the person is on no bus", async () => {
     const supabase = client({ "rpc.my_bus_turns": { data: [turn({ valid_from: "2026-12-24", is_today: false })] } });
-    const { today, coming } = await readYourBus({ supabase: supabase as never, schoolId: SCHOOL }, TODAY);
+    const { today, coming } = await readYourBus({ supabase: supabase as never, schoolId: SCHOOL });
     expect(today).toBeNull();
     expect(coming).toHaveLength(1);
-    expect(supabase.callsFor("rpc.my_bus_children")).toHaveLength(0);
+    expect(supabase.callsFor("rpc.my_bus_day")).toHaveLength(0);
     expect(supabase.callsFor("rpc.my_bus_stops")).toHaveLength(0);
   });
 
-  it("marks as new a child who joined this bus or this stop today or in the week before, never one still to come or one who left", async () => {
+  it("Diya (1-A) stands on the day's list with her stop, and in Joining and leaving with the day she joined", async () => {
     const supabase = client({
+      ...NOBODY,
       "rpc.my_bus_turns": { data: [turn({})] },
       "rpc.my_bus_stops": { data: [{ bus_id: "bus4", route_id: "r1", route: "Rohini", stop_id: "s6", stop: "Sector 6", to_school: "07:05:00", to_home: null }] },
-      "rpc.my_bus_children": { data: ["arjun", "diya", "isha", "kabir", "meera"].map((id) => ({ bus_id: "bus4", student_id: id, child: id, section: "1-A", stop_id: "s6", trip: "to_school" })) },
-      "rpc.my_bus_joining_leaving": {
-        data: [
-          move({}),
-          move({ student_id: "arjun", what: "moves", on_day: "2026-12-18", was_stop: "Sector 10" }),
-          move({ student_id: "meera", what: "moves", on_day: "2026-12-23", was_stop: "Sector 6" }),
-          move({ student_id: "kabir", what: "leaves", on_day: "2026-12-20", stop: null, at: null, was_stop: "Sector 6" }),
-        ],
-      },
+      "rpc.my_bus_day": { data: [{ bus_id: "bus4", route_id: "r1", trip: "to_school", passenger_id: "diya", student_id: "diya", child: "Diya Rao", section: "1-A", not_listed: false, stop_id: "s6", why_not: null, is_new: true, needs_person: true, mark_id: null, state: null, state_at: null, state_stop: null, to_name: null, note: null }] },
+      "rpc.my_bus_joining_leaving": { data: [{ bus_id: "bus4", student_id: "diya", child: "Diya Rao", section: "1-A", trip: "to_school", what: "joins", on_day: TODAY, until: null, stop: "Sector 6", at: "07:05:00", was_stop: null }] },
     });
-    const { today } = await readYourBus({ supabase: supabase as never, schoolId: SCHOOL }, TODAY);
-    expect(today!.journeys.to_school[0]!.stops[0]!.children.map((c) => [c.id, c.isNew])).toEqual([["arjun", true], ["diya", true], ["isha", false], ["kabir", false], ["meera", false]]);
+    const { today } = await readYourBus({ supabase: supabase as never, schoolId: SCHOOL });
+    expect(today!.day.riders).toEqual([expect.objectContaining({ id: "diya", name: "Diya Rao", stop: "s6", isNew: true })]);
+    expect(today!.moves.map((m) => [m.what, m.days, m.children.map((c) => c.name)])).toEqual([["joins", "From 22 December 2026", ["Diya Rao"]]]);
+  });
+
+  it("Bus 4 is removed while its children are on the way home: Kavita (marshal) opens the page again and keeps the list to tap, and Ramesh (driver) keeps it to read, although neither has a bus today any more", async () => {
+    const out: MockResponses = {
+      ...NOBODY,
+      "rpc.my_bus_turns": { data: [] },
+      "rpc.my_bus_stops": { data: [{ bus_id: "bus4", route_id: "r1", route: "Rohini", stop_id: "s6", stop: "Sector 6", to_school: null, to_home: "14:30:00" }] },
+      "rpc.my_bus_journeys": { data: [{ bus_id: "bus4", route_id: "r1", trip: "to_home", started_at: "2026-12-22T08:30:00Z", left_at: "2026-12-22T08:40:00Z", finished_at: null }] },
+    };
+    const safety = { "rpc.bus_safety": { data: [{ student_id: "diya", blood_group: "B+", allergies: null, phones: [], may_collect: [] }] } };
+    const kavita = await readYourBus({ supabase: client({ ...out, ...safety }) as never, schoolId: SCHOOL });
+    expect(kavita.today).toBeNull();
+    expect(kavita.stillOut).toMatchObject({ job: "marshal", day: { stops: [{ name: "Sector 6" }], journeys: [{ trip: "to_home", finishedAt: null }] } });
+    // The driver is answered nothing about what keeps a child safe.
+    expect((await readYourBus({ supabase: client(out) as never, schoolId: SCHOOL })).stillOut).toMatchObject({ job: "driver", day: { stops: [{ name: "Sector 6" }] } });
+  });
+
+  it("the removed bus is empty: the page shows no bus, and a read that failed shows an error instead", async () => {
+    const none: MockResponses = { ...NOBODY, "rpc.my_bus_turns": { data: [] } };
+    expect((await readYourBus({ supabase: client(none) as never, schoolId: SCHOOL })).stillOut).toBeNull();
+    await expect(readYourBus({ supabase: client({ ...none, "rpc.my_bus_journeys": { data: null, error: { message: "down" } } }) as never, schoolId: SCHOOL })).rejects.toThrow();
   });
 
   it("a read that failed shows an error, never a bus with nobody on it", async () => {
-    const whole: MockResponses = {
-      "rpc.my_bus_turns": { data: [turn({})] },
-      "rpc.my_bus_stops": { data: [] },
-      "rpc.my_bus_children": { data: [] },
-      "rpc.my_bus_joining_leaving": { data: [] },
-    };
+    const whole: MockResponses = { "rpc.my_bus_turns": { data: [turn({})] }, ...NOBODY };
     for (const read of Object.keys(whole)) {
       const supabase = client({ ...whole, [read]: { data: null, error: { message: "down" } } });
-      await expect(readYourBus({ supabase: supabase as never, schoolId: SCHOOL }, TODAY), read).rejects.toThrow();
+      await expect(readYourBus({ supabase: supabase as never, schoolId: SCHOOL }), read).rejects.toThrow();
     }
   });
 });

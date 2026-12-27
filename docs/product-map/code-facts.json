@@ -89275,7 +89275,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/transport/your-bus-read.ts:27",
+     "at": "lib/transport/your-bus-read.ts:30",
      "from": "screen"
     },
     {
@@ -90272,7 +90272,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/transport/your-bus-read.ts:27",
+     "at": "lib/transport/your-bus-read.ts:30",
      "from": "screen"
     },
     {
@@ -107242,7 +107242,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/transport/your-bus-read.ts:27",
+     "at": "lib/transport/your-bus-read.ts:30",
      "from": "screen"
     },
     {
@@ -121858,7 +121858,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/transport/your-bus-read.ts:27",
+     "at": "lib/transport/your-bus-read.ts:30",
      "from": "screen"
     },
     {
@@ -122824,7 +122824,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/transport/your-bus-read.ts:27",
+     "at": "lib/transport/your-bus-read.ts:30",
      "from": "screen"
     },
     {
@@ -141896,6 +141896,12 @@
    ],
    "links": [
     {
+     "kind": "link",
+     "computed": "signInAddress",
+     "at": "app/[school]/your-bus/BusToday.tsx:87",
+     "from": "screen"
+    },
+    {
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
@@ -142438,6 +142444,11 @@
      "from": "screen"
     },
     {
+     "gate": "notFound",
+     "at": "app/[school]/your-bus/page.tsx:35",
+     "from": "screen"
+    },
+    {
      "gate": "isAdminRole",
      "at": "lib/school/staff-actor.ts:153",
      "from": "screen"
@@ -142449,7 +142460,7 @@
     },
     {
      "gate": "staffForPage",
-     "at": "lib/transport/your-bus-read.ts:27",
+     "at": "lib/transport/your-bus-read.ts:30",
      "from": "screen"
     },
     {
