@@ -2,7 +2,7 @@
 purpose: The kinds of staff a CBSE school has, and how each school defines its own kinds of Rahat account and their permissions
 read_when: Changing staff accounts, kinds, designations or permissions
 kind: living
-verified: 2026-12-26 at 83409489
+verified: 2026-12-27 at 58d871c1
 ---
 # Staff in a CBSE school, and the school's own kinds of account
 
@@ -124,7 +124,7 @@ whatever the admin's kind says.
 | `staff.manage` | Add, change and remove staff, and define kinds | admin only |
 | `pupils.details` | A child's personal details: date of birth, admission | by reach (below) |
 | `pupils.family` | A child's family: parents' names, phone numbers, emails | by reach |
-| `pupils.admit` | Admit a new child and give their parents a sign-in, correct a child's details, record a child leaving | everyone's in the Office department (Harsh, 26 December 2026, migration `20261226120000`; [departments](departments.md#the-office)) and the Office kind's by default (the owner, 3 October 2026), and the school's admin's since #1025 (the owner, 21 November 2026; "Waiting for you" keeps the work the office's, and asks the admin only while nobody else in the Office can act, `my_own_codes()`); the "Admit a child" page admits (docs/admissions.md, step 1), the holder also sets up admissions with the admin (step 2) and accepts applications (step 8), and giving, correcting or taking away a parent's sign-in follows this ability since step 9 (#239), on the child's record since step 9a; recording a leaving is "Record leaving" on the child's record since the documents' signing tail (S3), typing a child's APAAR ID and PEN after admission, and correcting or taking off a wrong one, is "Add" and "Change" beside them on the child's record (the families-own-details plan, P6; `set_child_id()`), and correcting details has no screen yet. Decided by Harsh on 5 Dec 2026: a child's personal details (name and surname, date of birth, the parents' names, emails and phone numbers, the address, blood group, health conditions and the emergency contact) are edited only by the parents, and blood group and health conditions also by the medical room's teacher, nurse or doctor (audit F-003); the database refuses the office and the admin too (audit F-001, F-025); the office keeps the email a parent signs in with, and the parent keeps her own contact email (audit F-011). Built (migration `20261221200000`): the database refuses this tick's holder, and the admin, on a child's name, date of birth and parents' names, on a parent's name and phone, and on which parent a child's link names, its relation and the main contact; the sign-in email stays the office's. Still open to this tick until the family's own screen is built: adding a new parent and linking them, as at admission, and removing a link. Built (migration `20261222175000`): a parent's contact email sits beside the sign-in email; only the family sets it, after a one-time code sent to the new address, or removes it, and the office and the admin cannot; it goes when they move or take away that sign-in. Nor can they add a parent's record that already carries a contact email, address, PAN or blood group. The family changes them on the child's page, under Details (the families plan, P2), and the parent whose sign-in is in use sets her contact email there with a code Rahat emails to it (P4); My details shows a parent her sign-in email with no Change, because this tick's holder changes it on the child's record. Built (migration `20261222185000`): the holder asks families to confirm their children's details again (a trip, say) and asks a family to check one detail, and lists who has not confirmed, all from the Students page and the child's record ("Ask families", "Ask family"; the families plan, P5). Built (migration `20261225030000`), with no screen yet: the holder reads which children's parents have not answered whether the school may keep the child's record in Rahat, and whose parents did not agree (`families_consent()`, [parents-consent.md](parents-consent.md)) |
+| `pupils.admit` | Admit a new child and give their parents a sign-in, correct a child's details, record a child leaving | everyone's in the Office department (Harsh, 26 December 2026, migration `20261226120000`; [departments](departments.md#the-office)) and the Office kind's by default (the owner, 3 October 2026), and the school's admin's since #1025 (the owner, 21 November 2026; "Waiting for you" keeps the work the office's, and asks the admin only while nobody else in the Office can act, `my_own_codes()`); the "Admit a child" page admits (docs/admissions.md, step 1), the holder also sets up admissions with the admin (step 2) and accepts applications (step 8), and giving, correcting or taking away a parent's sign-in follows this ability since step 9 (#239), on the child's record since step 9a; recording a leaving is "Record leaving" on the child's record since the documents' signing tail (S3), and correcting its last day "Correct" beside it (#1871), typing a child's APAAR ID and PEN after admission, and correcting or taking off a wrong one, is "Add" and "Change" beside them on the child's record (the families-own-details plan, P6; `set_child_id()`), and correcting details has no screen yet. Decided by Harsh on 5 Dec 2026: a child's personal details (name and surname, date of birth, the parents' names, emails and phone numbers, the address, blood group, health conditions and the emergency contact) are edited only by the parents, and blood group and health conditions also by the medical room's teacher, nurse or doctor (audit F-003); the database refuses the office and the admin too (audit F-001, F-025); the office keeps the email a parent signs in with, and the parent keeps her own contact email (audit F-011). Built (migration `20261221200000`): the database refuses this tick's holder, and the admin, on a child's name, date of birth and parents' names, on a parent's name and phone, and on which parent a child's link names, its relation and the main contact; the sign-in email stays the office's. Still open to this tick until the family's own screen is built: adding a new parent and linking them, as at admission, and removing a link. Built (migration `20261222175000`): a parent's contact email sits beside the sign-in email; only the family sets it, after a one-time code sent to the new address, or removes it, and the office and the admin cannot; it goes when they move or take away that sign-in. Nor can they add a parent's record that already carries a contact email, address, PAN or blood group. The family changes them on the child's page, under Details (the families plan, P2), and the parent whose sign-in is in use sets her contact email there with a code Rahat emails to it (P4); My details shows a parent her sign-in email with no Change, because this tick's holder changes it on the child's record. Built (migration `20261222185000`): the holder asks families to confirm their children's details again (a trip, say) and asks a family to check one detail, and lists who has not confirmed, all from the Students page and the child's record ("Ask families", "Ask family"; the families plan, P5). Built (migration `20261225030000`), with no screen yet: the holder reads which children's parents have not answered whether the school may keep the child's record in Rahat, and whose parents did not agree (`families_consent()`, [parents-consent.md](parents-consent.md)) |
 | `pupils.place` | Put children into Sections and move them | "Move" on a child's record moves them to another Section of the Class mid-year (`app/[school]/students/[studentId]/MoveSection.tsx`); no screen places children in next year's Sections yet; no kind holds it by default: the Section allotment responsibility brings it for its Classes, whose holder, a teacher the admin chooses, starts by keeping each Section together (the owner, 5 December 2026, audit F-172) |
 | `attendance.mark` | Read any Section's attendance register | every Section, whatever the reach. Since migration 20261208100000 the tick opens no register to mark (audit F-046, F-261, F-266, decided by Harsh on 5 and 8 December 2026): a Section's register is taken only by its Class teacher and the admin, and, today only, by the teacher named for the day, the teacher who took on the Class teacher's or the admin's cover request (teachers only, Harsh, 8 December 2026) and, while it is still not taken, the first teacher to teach that Section that day, whom Waiting for you tells; a principal only as one of these ([school-architecture.md](school-architecture.md#attendance), `lib/attendance/takers.ts`) |
 | `attendance.see` | See any Section's attendance | every Section, whatever the reach |
@@ -163,7 +163,11 @@ every child.
 **Responsibilities bring what they need.** The examination in-charge sees every published
 mark; a head of department or subject coordinator sees the published marks of their
 subject's groups; a Class teacher sees the published marks of their Section's children in
-every subject; Section allotment, for its Classes, brings `pupils.place`.
+every subject; Section allotment, for its Classes, brings `pupils.place`, and, until the first
+day carries out a list of next year for one of them, the published marks of the children
+coming up to it, with each test and its date, and nothing else of theirs: no table's rule
+opens, so neither the marking teacher's private note nor Rahat's lines about the marks nor
+who published a test (`incoming_published_marks_i_see()`, migration `20261227170000`).
 
 **A person's abilities.** The admin can give one person a code beyond their kind, or take one
 away, for the whole school, some Classes or one Section, from a date (`staff_abilities`).
@@ -283,7 +287,10 @@ The database enforces the ticks (migration `20261003180000_access_rule_in_force.
   December 2026). A child who has left the school counts in the last Section they sat in. "No
   mark yet" and the number Publish asks about leave such a child out, so neither says whether
   they have a mark; another teacher of the group enters it, or the test goes out with a gap.
-  Sharing with parents needs
+  Whoever holds Section allotment for a Class reads the published marks of the children
+  coming up to its list of next year, with each test's name and date, through
+  `incoming_published_marks_i_see()` only, never the test's or the mark's row. Sharing with
+  parents needs
   publishing first (`share_needs_publish`), and unpublishing withdraws the share; a parent sees
   shared marks through `parent_child_results(child)`, with the class average and when a
   correction reached them (migration `20261030120000`, which also keeps every Publish,
@@ -311,7 +318,9 @@ child's confirmed parent), and the parents' and guardians' contacts through
 Since migration `20261222110000` `child_record` also gives the child's Aadhaar and the
 family's address with his date of birth (both personal details), `child_family_contacts` each parent's PAN
 and blood group and answers the child's confirmed parent too, and `child_detail_changes(child)`
-lists what the family changed, each line by the same rule as its detail. A
+lists what the family changed, each line by the same rule as its detail. Since migration
+`20261225070000` `child_record` also gives the child's gender and category (General, SC, ST,
+OBC or EWS), only to the family, the admin and whoever holds `pupils.admit` for him. A
 child's page shows personal details, family and health by those answers; the attendance
 register opens for whoever takes that Section's attendance.
 
@@ -319,7 +328,8 @@ register opens for whoever takes that Section's attendance.
 `20261003230000_access_rule_tidy_up.sql`, #64):
 
 - **A child's row:** every member of staff reads every child's name, admission number and the
-  rest of the row, but no longer the date of birth or the parents' names: those come only
+  rest of the row, but not the date of birth, the Aadhaar number, the parents' names, the
+  gender or the category: those come only
   through `child_record`, by the rule above (the `class_roster` view no longer carries them
   either). Admitting a child, correcting a child's details and recording a child leaving need
   `pupils.admit`. Making the record, the admission and the first place needs it anywhere in
@@ -396,7 +406,9 @@ left-on date: `my_staffing()`, `my_abilities(code)` and `my_responsibilities()` 
 the others); `sections_in_scope(code)` and `children_in_scope(code)`, the sets the table rules
 ask for; `has_ability(school, code)`; `my_codes`, `codes_for_child`, `codes_for_section`;
 `groups_i_teach()`, `groups_i_mark()`, `tests_i_mark()`, `groups_i_see_published()`,
-`published_tests_i_see_whole()`, `tests_published()`, `schools_i_admin()`. `assessments`
+`published_tests_i_see_whole()`, `tests_published()`, `schools_i_admin()`; for Next year's
+Sections page alone, `incoming_children_i_see_published()` and
+`incoming_published_marks_i_see()`, which no table rule asks. `assessments`
 gained `published_at`/`published_by` and `shared_with_parents_at`/`shared_by`, stamped from
 the signed-in person by `assessments_guard`; `marks_published_guard` keeps a published test's
 marks. The attendance, test and mark guards now run for anyone who holds the ability, not only
