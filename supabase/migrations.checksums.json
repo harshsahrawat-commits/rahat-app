@@ -316,6 +316,7 @@
     "20261225050000_feedback_carries_a_picture.sql": "sha256:c96b382474f34810d53e78a64843e1eb97444ab879533b6394a68c5b5df9011d",
     "20261225060000_rahat_asks_families_before_a_certificate.sql": "sha256:f7daf125339bfb8e80203d4bf2df6c6eb6cc8e46126bf89b270efd2ebb138675",
     "20261225070000_families_give_gender_and_category.sql": "sha256:98418dcc63f7e9a86ab764417a9dde5842e9f6ea649d20d990f9ee53f8b0650a",
+    "20261225080000_a_parents_consent_signed_on_paper.sql": "sha256:25fae5201369b9e675c625aec098251c9123d997a52db5e2c406415b6145805c",
     "20261225100000_a_salary_question_moves_when_salary_work_is_taken_away.sql": "sha256:6803b55bc8bc85b28b347105090895bd9acdebe8b2b74451491b46dd7860fcfd",
     "20261225110000_families_see_earlier_years_fees.sql": "sha256:229d83a3f2cdacd1f6591e03d975cc5c43377e213cc957532c3c412f4171b5f8",
     "20261225130000_an_ability_taken_away_is_gone_for_a_teaching_group.sql": "sha256:434ba3decb191976d079cf63b930ec29869fdce4351e8a962fec889c0501aad1",

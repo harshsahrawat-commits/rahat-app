@@ -42,6 +42,12 @@ describe("app/[school]/layout — a wrong school in the address", () => {
     expect(layout).toMatch(/startCollapsed=\{startCollapsed\}/);
   });
 
+  it("gives the way to the parent side to a teacher whose own family pages are closed by a Don't agree: whether they are a parent comes from isParent(), never from the open children alone", () => {
+    expect(layout).toMatch(/isAdmin \? Promise\.resolve\(false\) : isParent\(supabase\)/);
+    expect(layout).toMatch(/isParent=\{alsoParent\}/);
+    expect(layout).not.toMatch(/parent_children_display/);
+  });
+
   it("puts the page beside the menu, with room to shrink, so a wide table cannot push the menu away", () => {
     expect(layout).toMatch(/<main id="main" className="min-w-0 flex-1">/);
   });
@@ -80,6 +86,11 @@ describe("app/[school]/layout — a wrong school in the address", () => {
     const block = layout.slice(bus, left);
     expect(block).toMatch(/<YourBusOnly school=\{school\}>\{children\}<\/YourBusOnly>/);
     expect(block).not.toMatch(/<SideMenu|<AskRahat|<VisitRecorder|<DueRunner|<ReminderBar/);
+  });
+
+  it("gives the way to the parent side to Ramesh (driver) when his own daughter's family pages are closed by his Don't agree, for his answer is changed there", () => {
+    const bus = layout.indexOf("if (await schoolOfMyBus(school))");
+    expect(layout.slice(bus, layout.indexOf("await schoolLeft(school)", bus))).toMatch(/<OnePageHeader parentSide=\{await isParent\(supabase\)\} \/>/);
   });
 
   it("tells a driver or a marshal whose last day has passed so too, by the school's name", () => {

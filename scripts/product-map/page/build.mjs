@@ -169,6 +169,7 @@ const SHORT = {
   "/[school]/salaries/[month]/[staffId]": "A person's month for Accounts",
   "/[school]/chats": "Your chats",
   "/parent/me": "My details (parent)",
+  "/parent/consent": "Consent (parent)",
   "/parent/memory": "My memory (parent)",
   "/parent/feedback": "Feedback and ideas (parent)",
   "/parent/chats": "Your chats (parent)",

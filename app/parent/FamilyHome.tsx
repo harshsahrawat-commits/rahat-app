@@ -3,8 +3,9 @@
 import { useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { childPath, type ChildGroup } from "./parent-view";
+import { childPath, type ChildGroup, type ClosedChildren } from "./parent-view";
 import { PARENT_COPY } from "./copy";
+import ConsentClosed from "./ConsentClosed";
 import FamilyLists from "./FamilyLists";
 
 /**
@@ -20,18 +21,24 @@ import FamilyLists from "./FamilyLists";
  * keep their child's page open, send it to the other parent, or come back to it
  * from the browser's history.
  *
+ * A child whose pages a "Don't agree" closed is named under the others, with
+ * the way back (ConsentClosed.tsx); then the list shows even for one child, so
+ * that way is never skipped.
+ *
  * Above the list, "Waiting for you" and "For your information" for every child
  * (FamilyLists.tsx; the owner, 29 October 2026), each item naming its child.
  */
 export default function FamilyHome({
   groups,
   total,
+  closed,
 }: {
   groups: ChildGroup[];
   total: number;
+  closed: ClosedChildren | null;
 }) {
   const router = useRouter();
-  const onlyChildId = total === 1 ? (groups[0]?.children[0]?.id ?? null) : null;
+  const onlyChildId = total === 1 && closed === null ? (groups[0]?.children[0]?.id ?? null) : null;
 
   useEffect(() => {
     if (onlyChildId !== null) router.replace(childPath(onlyChildId));
@@ -44,6 +51,8 @@ export default function FamilyHome({
       </p>
     );
   }
+
+  if (total === 0 && closed !== null) return <ConsentClosed closed={closed} alone />;
 
   return (
     <div>
@@ -85,6 +94,7 @@ export default function FamilyHome({
             </ul>
           </section>
         ))}
+        {closed !== null ? <ConsentClosed closed={closed} /> : null}
       </div>
     </div>
   );

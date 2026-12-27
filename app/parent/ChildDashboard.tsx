@@ -15,6 +15,7 @@ import BusSection from "./BusSection";
 import CertificatesSection from "./CertificatesSection";
 import HomeworkSection from "./HomeworkSection";
 import LeaveSection from "./LeaveSection";
+import ConsentAnswer from "./ConsentAnswer";
 import EarlyCollectionSection from "./EarlyCollectionSection";
 import DetailsSection from "./DetailsSection";
 import DocumentsSection from "./DocumentsSection";
@@ -181,14 +182,17 @@ export default function ChildDashboard({ studentId }: { studentId: string }) {
                 <CertificatesSection studentId={studentId} childName={firstName(record.value.fullName)} left={left !== null} />
                 {left ? null : <LeavingSection studentId={studentId} childName={firstName(record.value.fullName)} recordedLastDay={listRow?.lastDay ?? null} />}
               </div>
-              <DetailsSection
-                studentId={studentId}
-                child={record.value}
-                schoolId={record.value.schoolId}
-                schoolName={listRow?.schoolName ?? null}
-                left={left !== null}
-                onNameChanged={nameChanged}
-              />
+              <div className="flex flex-col gap-12">
+                <DetailsSection
+                  studentId={studentId}
+                  child={record.value}
+                  schoolId={record.value.schoolId}
+                  schoolName={listRow?.schoolName ?? null}
+                  left={left !== null}
+                  onNameChanged={nameChanged}
+                />
+                <ConsentAnswer studentId={studentId} />
+              </div>
             </div>
             {lists !== null ? <ScrollToHash settle /> : null}
           </>

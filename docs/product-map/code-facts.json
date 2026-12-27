@@ -974,7 +974,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -1604,7 +1604,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout"
     },
     {
@@ -1614,12 +1614,12 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:60",
+     "at": "app/[school]/layout.tsx:61",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:133",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -1927,7 +1927,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -2632,7 +2632,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout"
     },
     {
@@ -2642,12 +2642,12 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:60",
+     "at": "app/[school]/layout.tsx:61",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:133",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -2957,7 +2957,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -3682,7 +3682,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout"
     },
     {
@@ -3692,12 +3692,12 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:60",
+     "at": "app/[school]/layout.tsx:61",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:133",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -4007,7 +4007,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -4732,7 +4732,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout"
     },
     {
@@ -4742,12 +4742,12 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:60",
+     "at": "app/[school]/layout.tsx:61",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:133",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -5097,7 +5097,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -5837,7 +5837,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout"
     },
     {
@@ -5847,12 +5847,12 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:60",
+     "at": "app/[school]/layout.tsx:61",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:133",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -6183,7 +6183,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -6913,7 +6913,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout"
     },
     {
@@ -6923,12 +6923,12 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:60",
+     "at": "app/[school]/layout.tsx:61",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:133",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -7261,7 +7261,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -7991,7 +7991,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout"
     },
     {
@@ -8001,12 +8001,12 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:60",
+     "at": "app/[school]/layout.tsx:61",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:133",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -8319,7 +8319,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -9049,7 +9049,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout"
     },
     {
@@ -9059,12 +9059,12 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:60",
+     "at": "app/[school]/layout.tsx:61",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:133",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -9403,7 +9403,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -10128,7 +10128,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout"
     },
     {
@@ -10138,12 +10138,12 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:60",
+     "at": "app/[school]/layout.tsx:61",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:133",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -10466,7 +10466,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -11191,7 +11191,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout"
     },
     {
@@ -11201,12 +11201,12 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:60",
+     "at": "app/[school]/layout.tsx:61",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:133",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -11540,7 +11540,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -12265,7 +12265,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout"
     },
     {
@@ -12275,12 +12275,12 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:60",
+     "at": "app/[school]/layout.tsx:61",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:133",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -12588,7 +12588,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -13313,7 +13313,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout"
     },
     {
@@ -13323,12 +13323,12 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:60",
+     "at": "app/[school]/layout.tsx:61",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:133",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -13713,7 +13713,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -14431,7 +14431,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout"
     },
     {
@@ -14441,12 +14441,12 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:60",
+     "at": "app/[school]/layout.tsx:61",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:133",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -14809,7 +14809,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -15537,7 +15537,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout"
     },
     {
@@ -15547,12 +15547,12 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:60",
+     "at": "app/[school]/layout.tsx:61",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:133",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -15960,7 +15960,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -16698,7 +16698,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout"
     },
     {
@@ -16708,12 +16708,12 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:60",
+     "at": "app/[school]/layout.tsx:61",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:133",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -17092,7 +17092,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -17817,7 +17817,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout"
     },
     {
@@ -17827,12 +17827,12 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:60",
+     "at": "app/[school]/layout.tsx:61",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:133",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -18151,7 +18151,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -18876,7 +18876,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout"
     },
     {
@@ -18886,12 +18886,12 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:60",
+     "at": "app/[school]/layout.tsx:61",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:133",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -19291,7 +19291,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -20110,7 +20110,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout"
     },
     {
@@ -20120,12 +20120,12 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:60",
+     "at": "app/[school]/layout.tsx:61",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:133",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -20273,7 +20273,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -20998,7 +20998,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout"
     },
     {
@@ -21008,12 +21008,12 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:60",
+     "at": "app/[school]/layout.tsx:61",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:133",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -21331,7 +21331,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -21911,12 +21911,12 @@
     },
     {
      "gate": "requireAdminSchool",
-     "at": "app/[school]/admin/settings/page.tsx:34",
+     "at": "app/[school]/admin/settings/page.tsx:36",
      "from": "screen"
     },
     {
      "gate": "isAdminOf",
-     "at": "app/[school]/admin/settings/page.tsx:26",
+     "at": "app/[school]/admin/settings/page.tsx:28",
      "from": "screen"
     },
     {
@@ -22056,7 +22056,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout"
     },
     {
@@ -22066,12 +22066,12 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:60",
+     "at": "app/[school]/layout.tsx:61",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:133",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -22252,58 +22252,63 @@
    ],
    "actions": [
     {
+     "action": "family-consent.saveFamilyContact",
+     "at": "app/[school]/admin/settings/FamilyContactCard.tsx:14",
+     "from": "screen"
+    },
+    {
      "action": "setup-settings.removePassMark",
-     "at": "app/[school]/admin/settings/SettingsManager.tsx:36",
+     "at": "app/[school]/admin/settings/SettingsManager.tsx:38",
      "from": "screen"
     },
     {
      "action": "setup-settings.saveClassWord",
-     "at": "app/[school]/admin/settings/SettingsManager.tsx:36",
+     "at": "app/[school]/admin/settings/SettingsManager.tsx:38",
      "from": "screen"
     },
     {
      "action": "setup-settings.saveEarlyCollection",
-     "at": "app/[school]/admin/settings/SettingsManager.tsx:36",
+     "at": "app/[school]/admin/settings/SettingsManager.tsx:38",
      "from": "screen"
     },
     {
      "action": "setup-settings.saveLateWorkStepDays",
-     "at": "app/[school]/admin/settings/SettingsManager.tsx:36",
+     "at": "app/[school]/admin/settings/SettingsManager.tsx:38",
      "from": "screen"
     },
     {
      "action": "setup-settings.saveNoticePeriod",
-     "at": "app/[school]/admin/settings/SettingsManager.tsx:36",
+     "at": "app/[school]/admin/settings/SettingsManager.tsx:38",
      "from": "screen"
     },
     {
      "action": "setup-settings.saveParentsMayMessage",
-     "at": "app/[school]/admin/settings/SettingsManager.tsx:36",
+     "at": "app/[school]/admin/settings/SettingsManager.tsx:38",
      "from": "screen"
     },
     {
      "action": "setup-settings.savePassMark",
-     "at": "app/[school]/admin/settings/SettingsManager.tsx:36",
+     "at": "app/[school]/admin/settings/SettingsManager.tsx:38",
      "from": "screen"
     },
     {
      "action": "setup-settings.savePtmTimes",
-     "at": "app/[school]/admin/settings/SettingsManager.tsx:36",
+     "at": "app/[school]/admin/settings/SettingsManager.tsx:38",
      "from": "screen"
     },
     {
      "action": "setup-settings.saveSchoolDetails",
-     "at": "app/[school]/admin/settings/SettingsManager.tsx:36",
+     "at": "app/[school]/admin/settings/SettingsManager.tsx:38",
      "from": "screen"
     },
     {
      "action": "setup-settings.saveSectionWord",
-     "at": "app/[school]/admin/settings/SettingsManager.tsx:36",
+     "at": "app/[school]/admin/settings/SettingsManager.tsx:38",
      "from": "screen"
     },
     {
      "action": "setup-settings.saveStandingAnswerHours",
-     "at": "app/[school]/admin/settings/SettingsManager.tsx:36",
+     "at": "app/[school]/admin/settings/SettingsManager.tsx:38",
      "from": "screen"
     },
     {
@@ -22486,7 +22491,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -23231,7 +23236,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout"
     },
     {
@@ -23241,12 +23246,12 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:60",
+     "at": "app/[school]/layout.tsx:61",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:133",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -23640,7 +23645,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -24365,7 +24370,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout"
     },
     {
@@ -24375,12 +24380,12 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:60",
+     "at": "app/[school]/layout.tsx:61",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:133",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -24779,7 +24784,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -25504,7 +25509,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout"
     },
     {
@@ -25514,12 +25519,12 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:60",
+     "at": "app/[school]/layout.tsx:61",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:133",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -25877,7 +25882,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -26602,7 +26607,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout"
     },
     {
@@ -26612,12 +26617,12 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:60",
+     "at": "app/[school]/layout.tsx:61",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:133",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -26971,7 +26976,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -27696,7 +27701,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout"
     },
     {
@@ -27706,12 +27711,12 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:60",
+     "at": "app/[school]/layout.tsx:61",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:133",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -28085,7 +28090,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -28815,7 +28820,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout"
     },
     {
@@ -28825,12 +28830,12 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:60",
+     "at": "app/[school]/layout.tsx:61",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:133",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -29219,7 +29224,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -29944,7 +29949,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout"
     },
     {
@@ -29954,12 +29959,12 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:60",
+     "at": "app/[school]/layout.tsx:61",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:133",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -30342,7 +30347,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -31067,7 +31072,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout"
     },
     {
@@ -31077,12 +31082,12 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:60",
+     "at": "app/[school]/layout.tsx:61",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:133",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -31468,7 +31473,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -32208,7 +32213,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout"
     },
     {
@@ -32218,12 +32223,12 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:60",
+     "at": "app/[school]/layout.tsx:61",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:133",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -32547,7 +32552,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -33272,7 +33277,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout"
     },
     {
@@ -33282,12 +33287,12 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:60",
+     "at": "app/[school]/layout.tsx:61",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:133",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -33636,7 +33641,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -34361,7 +34366,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout"
     },
     {
@@ -34371,12 +34376,12 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:60",
+     "at": "app/[school]/layout.tsx:61",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:133",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -34730,7 +34735,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -35455,7 +35460,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout"
     },
     {
@@ -35465,12 +35470,12 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:60",
+     "at": "app/[school]/layout.tsx:61",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:133",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -35821,7 +35826,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -36566,7 +36571,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout"
     },
     {
@@ -36576,12 +36581,12 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:60",
+     "at": "app/[school]/layout.tsx:61",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:133",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -36910,7 +36915,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -37630,7 +37635,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout"
     },
     {
@@ -37640,12 +37645,12 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:60",
+     "at": "app/[school]/layout.tsx:61",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:133",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -38029,7 +38034,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -38664,7 +38669,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout"
     },
     {
@@ -38674,12 +38679,12 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:60",
+     "at": "app/[school]/layout.tsx:61",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:133",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -39091,7 +39096,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -39736,7 +39741,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout"
     },
     {
@@ -39746,12 +39751,12 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:60",
+     "at": "app/[school]/layout.tsx:61",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:133",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -40177,7 +40182,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -40812,7 +40817,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout"
     },
     {
@@ -40822,12 +40827,12 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:60",
+     "at": "app/[school]/layout.tsx:61",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:133",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -41166,7 +41171,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -41796,7 +41801,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout"
     },
     {
@@ -41806,12 +41811,12 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:60",
+     "at": "app/[school]/layout.tsx:61",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:133",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -42138,7 +42143,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -42778,7 +42783,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout"
     },
     {
@@ -42788,12 +42793,12 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:60",
+     "at": "app/[school]/layout.tsx:61",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:133",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -43109,7 +43114,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -43749,7 +43754,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout"
     },
     {
@@ -43759,12 +43764,12 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:60",
+     "at": "app/[school]/layout.tsx:61",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:133",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -44108,7 +44113,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -44738,7 +44743,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout"
     },
     {
@@ -44748,12 +44753,12 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:60",
+     "at": "app/[school]/layout.tsx:61",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:133",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -45134,7 +45139,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -45769,7 +45774,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout"
     },
     {
@@ -45779,12 +45784,12 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:60",
+     "at": "app/[school]/layout.tsx:61",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:133",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -46145,7 +46150,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -46783,7 +46788,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout"
     },
     {
@@ -46793,12 +46798,12 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:60",
+     "at": "app/[school]/layout.tsx:61",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:133",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -47158,7 +47163,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -47793,7 +47798,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout"
     },
     {
@@ -47803,12 +47808,12 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:60",
+     "at": "app/[school]/layout.tsx:61",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:133",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -48119,7 +48124,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -48754,7 +48759,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout"
     },
     {
@@ -48764,12 +48769,12 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:60",
+     "at": "app/[school]/layout.tsx:61",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:133",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -49110,7 +49115,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -49745,7 +49750,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout"
     },
     {
@@ -49755,12 +49760,12 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:60",
+     "at": "app/[school]/layout.tsx:61",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:133",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -50099,7 +50104,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -50759,7 +50764,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout"
     },
     {
@@ -50769,12 +50774,12 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:60",
+     "at": "app/[school]/layout.tsx:61",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:133",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -51084,7 +51089,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -51739,7 +51744,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout"
     },
     {
@@ -51749,12 +51754,12 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:60",
+     "at": "app/[school]/layout.tsx:61",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:133",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -52088,7 +52093,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -52733,7 +52738,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout"
     },
     {
@@ -52743,12 +52748,12 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:60",
+     "at": "app/[school]/layout.tsx:61",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:133",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -53172,7 +53177,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -53937,7 +53942,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout"
     },
     {
@@ -53947,12 +53952,12 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:60",
+     "at": "app/[school]/layout.tsx:61",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:133",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -54162,7 +54167,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -54793,7 +54798,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout"
     },
     {
@@ -54803,12 +54808,12 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:60",
+     "at": "app/[school]/layout.tsx:61",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:133",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -55099,7 +55104,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -55744,7 +55749,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout"
     },
     {
@@ -55754,12 +55759,12 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:60",
+     "at": "app/[school]/layout.tsx:61",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:133",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -56074,7 +56079,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -56744,7 +56749,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout"
     },
     {
@@ -56754,12 +56759,12 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:60",
+     "at": "app/[school]/layout.tsx:61",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:133",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -57036,7 +57041,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -57701,7 +57706,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout"
     },
     {
@@ -57711,12 +57716,12 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:60",
+     "at": "app/[school]/layout.tsx:61",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:133",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -58013,7 +58018,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -58678,7 +58683,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout"
     },
     {
@@ -58688,12 +58693,12 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:60",
+     "at": "app/[school]/layout.tsx:61",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:133",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -58975,7 +58980,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -59630,7 +59635,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout"
     },
     {
@@ -59640,12 +59645,12 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:60",
+     "at": "app/[school]/layout.tsx:61",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:133",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -59943,7 +59948,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -60608,7 +60613,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout"
     },
     {
@@ -60618,12 +60623,12 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:60",
+     "at": "app/[school]/layout.tsx:61",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:133",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -60915,7 +60920,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -61585,7 +61590,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout"
     },
     {
@@ -61595,12 +61600,12 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:60",
+     "at": "app/[school]/layout.tsx:61",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:133",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -61892,7 +61897,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -62562,7 +62567,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout"
     },
     {
@@ -62572,12 +62577,12 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:60",
+     "at": "app/[school]/layout.tsx:61",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:133",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -62869,7 +62874,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -63554,7 +63559,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout"
     },
     {
@@ -63564,12 +63569,12 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:60",
+     "at": "app/[school]/layout.tsx:61",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:133",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -63841,7 +63846,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -64511,7 +64516,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout"
     },
     {
@@ -64521,12 +64526,12 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:60",
+     "at": "app/[school]/layout.tsx:61",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:133",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -64814,7 +64819,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -65479,7 +65484,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout"
     },
     {
@@ -65489,12 +65494,12 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:60",
+     "at": "app/[school]/layout.tsx:61",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:133",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -65788,7 +65793,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -66453,7 +66458,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout"
     },
     {
@@ -66463,12 +66468,12 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:60",
+     "at": "app/[school]/layout.tsx:61",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:133",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -66846,7 +66851,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -67526,7 +67531,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout"
     },
     {
@@ -67536,12 +67541,12 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:60",
+     "at": "app/[school]/layout.tsx:61",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:133",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -67814,7 +67819,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -68479,7 +68484,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout"
     },
     {
@@ -68489,12 +68494,12 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:60",
+     "at": "app/[school]/layout.tsx:61",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:133",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -68786,7 +68791,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -69456,7 +69461,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout"
     },
     {
@@ -69466,12 +69471,12 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:60",
+     "at": "app/[school]/layout.tsx:61",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:133",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -69769,7 +69774,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -70439,7 +70444,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout"
     },
     {
@@ -70449,12 +70454,12 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:60",
+     "at": "app/[school]/layout.tsx:61",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:133",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -70785,7 +70790,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -71435,7 +71440,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout"
     },
     {
@@ -71445,12 +71450,12 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:60",
+     "at": "app/[school]/layout.tsx:61",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:133",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -71792,7 +71797,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -72467,7 +72472,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout"
     },
     {
@@ -72477,12 +72482,12 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:60",
+     "at": "app/[school]/layout.tsx:61",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:133",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -72809,7 +72814,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -73469,7 +73474,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout"
     },
     {
@@ -73479,12 +73484,12 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:60",
+     "at": "app/[school]/layout.tsx:61",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:133",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -73780,7 +73785,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -74440,7 +74445,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout"
     },
     {
@@ -74450,12 +74455,12 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:60",
+     "at": "app/[school]/layout.tsx:61",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:133",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -74767,7 +74772,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -75412,7 +75417,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout"
     },
     {
@@ -75422,12 +75427,12 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:60",
+     "at": "app/[school]/layout.tsx:61",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:133",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -75773,7 +75778,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -76426,7 +76431,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout"
     },
     {
@@ -76436,12 +76441,12 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:60",
+     "at": "app/[school]/layout.tsx:61",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:133",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -76800,7 +76805,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -77448,7 +77453,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout"
     },
     {
@@ -77458,12 +77463,12 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:60",
+     "at": "app/[school]/layout.tsx:61",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:133",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -77817,7 +77822,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -78455,7 +78460,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout"
     },
     {
@@ -78465,12 +78470,12 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:60",
+     "at": "app/[school]/layout.tsx:61",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:133",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -78776,7 +78781,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -79414,7 +79419,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout"
     },
     {
@@ -79424,12 +79429,12 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:60",
+     "at": "app/[school]/layout.tsx:61",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:133",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -79783,7 +79788,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -80436,7 +80441,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout"
     },
     {
@@ -80446,12 +80451,12 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:60",
+     "at": "app/[school]/layout.tsx:61",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:133",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -80761,7 +80766,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -81399,7 +81404,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout"
     },
     {
@@ -81409,12 +81414,12 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:60",
+     "at": "app/[school]/layout.tsx:61",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:133",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -81707,7 +81712,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -82360,7 +82365,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout"
     },
     {
@@ -82370,12 +82375,12 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:60",
+     "at": "app/[school]/layout.tsx:61",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:133",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -82688,7 +82693,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -83381,7 +83386,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout"
     },
     {
@@ -83391,12 +83396,12 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:60",
+     "at": "app/[school]/layout.tsx:61",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:133",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -83728,7 +83733,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -84398,7 +84403,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout"
     },
     {
@@ -84408,12 +84413,12 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:60",
+     "at": "app/[school]/layout.tsx:61",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:133",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -84711,7 +84716,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -85366,7 +85371,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout"
     },
     {
@@ -85376,12 +85381,12 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:60",
+     "at": "app/[school]/layout.tsx:61",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:133",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -85709,7 +85714,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -86369,7 +86374,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout"
     },
     {
@@ -86379,12 +86384,12 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:60",
+     "at": "app/[school]/layout.tsx:61",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:133",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -86710,7 +86715,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -87360,7 +87365,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout"
     },
     {
@@ -87370,12 +87375,12 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:60",
+     "at": "app/[school]/layout.tsx:61",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:133",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -87711,7 +87716,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -88361,7 +88366,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout"
     },
     {
@@ -88371,12 +88376,12 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:60",
+     "at": "app/[school]/layout.tsx:61",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:133",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -88705,7 +88710,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -89370,7 +89375,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout"
     },
     {
@@ -89380,12 +89385,12 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:60",
+     "at": "app/[school]/layout.tsx:61",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:133",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -89707,7 +89712,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -90367,7 +90372,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout"
     },
     {
@@ -90377,12 +90382,12 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:60",
+     "at": "app/[school]/layout.tsx:61",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:133",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -90684,7 +90689,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -91329,7 +91334,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout"
     },
     {
@@ -91339,12 +91344,12 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:60",
+     "at": "app/[school]/layout.tsx:61",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:133",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -91708,7 +91713,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -92363,7 +92368,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout"
     },
     {
@@ -92373,12 +92378,12 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:60",
+     "at": "app/[school]/layout.tsx:61",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:133",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -92676,7 +92681,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -93326,7 +93331,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout"
     },
     {
@@ -93336,12 +93341,12 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:60",
+     "at": "app/[school]/layout.tsx:61",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:133",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -93639,7 +93644,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -94284,7 +94289,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout"
     },
     {
@@ -94294,12 +94299,12 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:60",
+     "at": "app/[school]/layout.tsx:61",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:133",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -94631,7 +94636,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -95321,7 +95326,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout"
     },
     {
@@ -95331,12 +95336,12 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:60",
+     "at": "app/[school]/layout.tsx:61",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:133",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -95641,7 +95646,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -96304,7 +96309,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout"
     },
     {
@@ -96314,12 +96319,12 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:60",
+     "at": "app/[school]/layout.tsx:61",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:133",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -96710,7 +96715,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -97360,7 +97365,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout"
     },
     {
@@ -97370,12 +97375,12 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:60",
+     "at": "app/[school]/layout.tsx:61",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:133",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -97705,7 +97710,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -98360,7 +98365,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout"
     },
     {
@@ -98370,12 +98375,12 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:60",
+     "at": "app/[school]/layout.tsx:61",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:133",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -98744,7 +98749,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -99422,7 +99427,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout"
     },
     {
@@ -99432,12 +99437,12 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:60",
+     "at": "app/[school]/layout.tsx:61",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:133",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -99898,7 +99903,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -100581,7 +100586,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout"
     },
     {
@@ -100591,12 +100596,12 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:60",
+     "at": "app/[school]/layout.tsx:61",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:133",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -101145,7 +101150,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -101820,7 +101825,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout"
     },
     {
@@ -101830,12 +101835,12 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:60",
+     "at": "app/[school]/layout.tsx:61",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:133",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -102141,7 +102146,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -102796,7 +102801,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout"
     },
     {
@@ -102806,12 +102811,12 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:60",
+     "at": "app/[school]/layout.tsx:61",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:133",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -103231,7 +103236,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -103889,7 +103894,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout"
     },
     {
@@ -103899,12 +103904,12 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:60",
+     "at": "app/[school]/layout.tsx:61",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:133",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -104275,7 +104280,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -104900,7 +104905,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout"
     },
     {
@@ -104910,12 +104915,12 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:60",
+     "at": "app/[school]/layout.tsx:61",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:133",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -105253,7 +105258,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -105878,7 +105883,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout"
     },
     {
@@ -105888,12 +105893,12 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:60",
+     "at": "app/[school]/layout.tsx:61",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:133",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -106390,7 +106395,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -107257,7 +107262,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout"
     },
     {
@@ -107267,12 +107272,12 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:60",
+     "at": "app/[school]/layout.tsx:61",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:133",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -107466,7 +107471,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -108126,7 +108131,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout"
     },
     {
@@ -108136,12 +108141,12 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:60",
+     "at": "app/[school]/layout.tsx:61",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:133",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -108473,7 +108478,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -109118,7 +109123,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout"
     },
     {
@@ -109128,12 +109133,12 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:60",
+     "at": "app/[school]/layout.tsx:61",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:133",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -109450,7 +109455,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -110110,7 +110115,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout"
     },
     {
@@ -110120,12 +110125,12 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:60",
+     "at": "app/[school]/layout.tsx:61",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:133",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -110456,7 +110461,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -111106,7 +111111,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout"
     },
     {
@@ -111116,12 +111121,12 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:60",
+     "at": "app/[school]/layout.tsx:61",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:133",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -111467,7 +111472,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -112122,7 +112127,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout"
     },
     {
@@ -112132,12 +112137,12 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:60",
+     "at": "app/[school]/layout.tsx:61",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:133",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -112448,7 +112453,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -113098,7 +113103,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout"
     },
     {
@@ -113108,12 +113113,12 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:60",
+     "at": "app/[school]/layout.tsx:61",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:133",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -113407,7 +113412,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -114070,7 +114075,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout"
     },
     {
@@ -114080,12 +114085,12 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:60",
+     "at": "app/[school]/layout.tsx:61",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:133",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -114391,7 +114396,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -115051,7 +115056,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout"
     },
     {
@@ -115061,12 +115066,12 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:60",
+     "at": "app/[school]/layout.tsx:61",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:133",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -115339,7 +115344,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -115987,7 +115992,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout"
     },
     {
@@ -115997,12 +116002,12 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:60",
+     "at": "app/[school]/layout.tsx:61",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:133",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -116313,7 +116318,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -116958,7 +116963,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout"
     },
     {
@@ -116968,12 +116973,12 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:60",
+     "at": "app/[school]/layout.tsx:61",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:133",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -117275,7 +117280,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -117930,7 +117935,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout"
     },
     {
@@ -117940,12 +117945,12 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:60",
+     "at": "app/[school]/layout.tsx:61",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:133",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -118310,7 +118315,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -118955,7 +118960,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout"
     },
     {
@@ -118965,12 +118970,12 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:60",
+     "at": "app/[school]/layout.tsx:61",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:133",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -119315,7 +119320,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -119975,7 +119980,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout"
     },
     {
@@ -119985,12 +119990,12 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:60",
+     "at": "app/[school]/layout.tsx:61",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:133",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -120304,7 +120309,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -120962,7 +120967,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout"
     },
     {
@@ -120972,12 +120977,12 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:60",
+     "at": "app/[school]/layout.tsx:61",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:133",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -121278,7 +121283,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -121953,7 +121958,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout"
     },
     {
@@ -121963,12 +121968,12 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:60",
+     "at": "app/[school]/layout.tsx:61",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:133",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -122264,7 +122269,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -122919,7 +122924,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout"
     },
     {
@@ -122929,12 +122934,12 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:60",
+     "at": "app/[school]/layout.tsx:61",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:133",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -123222,7 +123227,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -123882,7 +123887,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout"
     },
     {
@@ -123892,12 +123897,12 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:60",
+     "at": "app/[school]/layout.tsx:61",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:133",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -124246,7 +124251,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -124886,7 +124891,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout"
     },
     {
@@ -124896,12 +124901,12 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:60",
+     "at": "app/[school]/layout.tsx:61",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:133",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -125354,7 +125359,7 @@
      "kind": "link",
      "written": "/${school}/fees/children/${studentId}",
      "pattern": "/*/fees/children/*",
-     "at": "app/[school]/students/[studentId]/page.tsx:693",
+     "at": "app/[school]/students/[studentId]/page.tsx:714",
      "from": "screen",
      "targets": [
       "/[school]/fees/children/[studentId]"
@@ -125389,7 +125394,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -125942,27 +125947,27 @@
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/students/[studentId]/page.tsx:239",
-     "from": "screen"
-    },
-    {
-     "gate": "notFound",
      "at": "app/[school]/students/[studentId]/page.tsx:241",
      "from": "screen"
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/students/[studentId]/page.tsx:253",
+     "at": "app/[school]/students/[studentId]/page.tsx:243",
+     "from": "screen"
+    },
+    {
+     "gate": "notFound",
+     "at": "app/[school]/students/[studentId]/page.tsx:255",
      "from": "screen"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/students/[studentId]/page.tsx:240",
+     "at": "app/[school]/students/[studentId]/page.tsx:242",
      "from": "screen"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/students/[studentId]/page.tsx:255",
+     "at": "app/[school]/students/[studentId]/page.tsx:257",
      "from": "screen"
     },
     {
@@ -126092,7 +126097,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout"
     },
     {
@@ -126102,12 +126107,12 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:60",
+     "at": "app/[school]/layout.tsx:61",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:133",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -126650,7 +126655,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -127275,7 +127280,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout"
     },
     {
@@ -127285,12 +127290,12 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:60",
+     "at": "app/[school]/layout.tsx:61",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:133",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -127643,7 +127648,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -128268,7 +128273,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout"
     },
     {
@@ -128278,12 +128283,12 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:60",
+     "at": "app/[school]/layout.tsx:61",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:133",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -128574,9 +128579,21 @@
     },
     {
      "kind": "link",
+     "written": "/${actor.slug}/students/${c.id}",
+     "pattern": "/*/students/*",
+     "at": "app/[school]/students/Consents.tsx:66",
+     "from": "screen",
+     "targets": [
+      "/[school]/students/[studentId]",
+      "/[school]/students/admit",
+      "/[school]/students/board-registration"
+     ]
+    },
+    {
+     "kind": "link",
      "written": "/${school}/students/board-registration",
      "pattern": "/*/students/board-registration",
-     "at": "app/[school]/students/page.tsx:171",
+     "at": "app/[school]/students/page.tsx:175",
      "from": "screen",
      "targets": [
       "/[school]/students/board-registration"
@@ -128586,7 +128603,7 @@
      "kind": "link",
      "written": "/${school}/students/admit",
      "pattern": "/*/students/admit",
-     "at": "app/[school]/students/page.tsx:176",
+     "at": "app/[school]/students/page.tsx:180",
      "from": "screen",
      "targets": [
       "/[school]/students/admit"
@@ -128595,7 +128612,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "app/[school]/students/page.tsx:102",
+     "at": "app/[school]/students/page.tsx:105",
      "from": "screen"
     },
     {
@@ -128608,7 +128625,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -129143,12 +129160,12 @@
    "gates": [
     {
      "gate": "notFound",
-     "at": "app/[school]/students/page.tsx:123",
+     "at": "app/[school]/students/page.tsx:126",
      "from": "screen"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/students/page.tsx:122",
+     "at": "app/[school]/students/page.tsx:125",
      "from": "screen"
     },
     {
@@ -129258,7 +129275,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout"
     },
     {
@@ -129268,12 +129285,12 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:60",
+     "at": "app/[school]/layout.tsx:61",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:133",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -129597,7 +129614,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -130262,7 +130279,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout"
     },
     {
@@ -130272,12 +130289,12 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:60",
+     "at": "app/[school]/layout.tsx:61",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:133",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -130609,7 +130626,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -131294,7 +131311,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout"
     },
     {
@@ -131304,12 +131321,12 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:60",
+     "at": "app/[school]/layout.tsx:61",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:133",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -131637,7 +131654,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -132292,7 +132309,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout"
     },
     {
@@ -132302,12 +132319,12 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:60",
+     "at": "app/[school]/layout.tsx:61",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:133",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -132635,7 +132652,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -133285,7 +133302,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout"
     },
     {
@@ -133295,12 +133312,12 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:60",
+     "at": "app/[school]/layout.tsx:61",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:133",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -133592,7 +133609,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -134247,7 +134264,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout"
     },
     {
@@ -134257,12 +134274,12 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:60",
+     "at": "app/[school]/layout.tsx:61",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:133",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -134568,7 +134585,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -135218,7 +135235,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout"
     },
     {
@@ -135228,12 +135245,12 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:60",
+     "at": "app/[school]/layout.tsx:61",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:133",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -135586,7 +135603,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -136236,7 +136253,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout"
     },
     {
@@ -136246,12 +136263,12 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:60",
+     "at": "app/[school]/layout.tsx:61",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:133",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -136547,7 +136564,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -137202,7 +137219,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout"
     },
     {
@@ -137212,12 +137229,12 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:60",
+     "at": "app/[school]/layout.tsx:61",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:133",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -137565,7 +137582,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -138220,7 +138237,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout"
     },
     {
@@ -138230,12 +138247,12 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:60",
+     "at": "app/[school]/layout.tsx:61",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:133",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -138561,7 +138578,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -139211,7 +139228,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout"
     },
     {
@@ -139221,12 +139238,12 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:60",
+     "at": "app/[school]/layout.tsx:61",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:133",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -139649,7 +139666,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -140322,7 +140339,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout"
     },
     {
@@ -140332,12 +140349,12 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:60",
+     "at": "app/[school]/layout.tsx:61",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:133",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -140873,7 +140890,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -141538,7 +141555,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout"
     },
     {
@@ -141548,12 +141565,12 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:60",
+     "at": "app/[school]/layout.tsx:61",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:133",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -141899,7 +141916,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -142544,7 +142561,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout"
     },
     {
@@ -142554,12 +142571,12 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:60",
+     "at": "app/[school]/layout.tsx:61",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:133",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -142978,7 +142995,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -143648,7 +143665,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout"
     },
     {
@@ -143658,12 +143675,12 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:60",
+     "at": "app/[school]/layout.tsx:61",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:133",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -143972,7 +143989,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -144635,7 +144652,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout"
     },
     {
@@ -144645,12 +144662,12 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:60",
+     "at": "app/[school]/layout.tsx:61",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:133",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -144942,7 +144959,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -145582,7 +145599,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout"
     },
     {
@@ -145592,12 +145609,12 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:60",
+     "at": "app/[school]/layout.tsx:61",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:133",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -145949,7 +145966,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -146589,7 +146606,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout"
     },
     {
@@ -146599,12 +146616,12 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:60",
+     "at": "app/[school]/layout.tsx:61",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:133",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -146910,7 +146927,7 @@
      "kind": "redirect",
      "written": "/sign-in",
      "pattern": "/sign-in",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout",
      "targets": [
       "/sign-in"
@@ -147560,7 +147577,7 @@
     },
     {
      "gate": "redirect",
-     "at": "app/[school]/layout.tsx:108",
+     "at": "app/[school]/layout.tsx:109",
      "from": "layout"
     },
     {
@@ -147570,12 +147587,12 @@
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:60",
+     "at": "app/[school]/layout.tsx:61",
      "from": "layout"
     },
     {
      "gate": "schoolBySlug",
-     "at": "app/[school]/layout.tsx:133",
+     "at": "app/[school]/layout.tsx:134",
      "from": "layout"
     },
     {
@@ -148484,18 +148501,23 @@
    ],
    "api": [
     {
-     "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:642",
+     "route": "/api/parent/consent",
+     "at": "app/parent/parent-api.ts:127",
      "from": "screen"
     },
     {
-     "route": "/api/parent/children/*/details/email",
+     "route": "/api/parent/children/*/details",
      "at": "app/parent/parent-api.ts:670",
      "from": "screen"
     },
     {
+     "route": "/api/parent/children/*/details/email",
+     "at": "app/parent/parent-api.ts:698",
+     "from": "screen"
+    },
+    {
      "route": "/api/parent/children/*/early-collection",
-     "at": "app/parent/parent-api.ts:720",
+     "at": "app/parent/parent-api.ts:748",
      "from": "screen"
     },
     {
@@ -148892,18 +148914,23 @@
    ],
    "api": [
     {
-     "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:642",
+     "route": "/api/parent/consent",
+     "at": "app/parent/parent-api.ts:127",
      "from": "screen"
     },
     {
-     "route": "/api/parent/children/*/details/email",
+     "route": "/api/parent/children/*/details",
      "at": "app/parent/parent-api.ts:670",
      "from": "screen"
     },
     {
+     "route": "/api/parent/children/*/details/email",
+     "at": "app/parent/parent-api.ts:698",
+     "from": "screen"
+    },
+    {
      "route": "/api/parent/children/*/early-collection",
-     "at": "app/parent/parent-api.ts:720",
+     "at": "app/parent/parent-api.ts:748",
      "from": "screen"
     },
     {
@@ -149295,18 +149322,23 @@
    ],
    "api": [
     {
-     "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:642",
+     "route": "/api/parent/consent",
+     "at": "app/parent/parent-api.ts:127",
      "from": "screen"
     },
     {
-     "route": "/api/parent/children/*/details/email",
+     "route": "/api/parent/children/*/details",
      "at": "app/parent/parent-api.ts:670",
      "from": "screen"
     },
     {
+     "route": "/api/parent/children/*/details/email",
+     "at": "app/parent/parent-api.ts:698",
+     "from": "screen"
+    },
+    {
      "route": "/api/parent/children/*/early-collection",
-     "at": "app/parent/parent-api.ts:720",
+     "at": "app/parent/parent-api.ts:748",
      "from": "screen"
     },
     {
@@ -149329,7 +149361,7 @@
      "kind": "link",
      "written": "/parent",
      "pattern": "/parent",
-     "at": "app/parent/ChildDashboard.tsx:125",
+     "at": "app/parent/ChildDashboard.tsx:126",
      "from": "screen",
      "targets": [
       "/parent"
@@ -149689,18 +149721,23 @@
    ],
    "api": [
     {
-     "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:642",
+     "route": "/api/parent/consent",
+     "at": "app/parent/parent-api.ts:127",
      "from": "screen"
     },
     {
-     "route": "/api/parent/children/*/details/email",
+     "route": "/api/parent/children/*/details",
      "at": "app/parent/parent-api.ts:670",
      "from": "screen"
     },
     {
+     "route": "/api/parent/children/*/details/email",
+     "at": "app/parent/parent-api.ts:698",
+     "from": "screen"
+    },
+    {
      "route": "/api/parent/children/*/early-collection",
-     "at": "app/parent/parent-api.ts:720",
+     "at": "app/parent/parent-api.ts:748",
      "from": "screen"
     },
     {
@@ -150073,18 +150110,23 @@
    ],
    "api": [
     {
-     "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:642",
+     "route": "/api/parent/consent",
+     "at": "app/parent/parent-api.ts:127",
      "from": "screen"
     },
     {
-     "route": "/api/parent/children/*/details/email",
+     "route": "/api/parent/children/*/details",
      "at": "app/parent/parent-api.ts:670",
      "from": "screen"
     },
     {
+     "route": "/api/parent/children/*/details/email",
+     "at": "app/parent/parent-api.ts:698",
+     "from": "screen"
+    },
+    {
      "route": "/api/parent/children/*/early-collection",
-     "at": "app/parent/parent-api.ts:720",
+     "at": "app/parent/parent-api.ts:748",
      "from": "screen"
     },
     {
@@ -150457,18 +150499,23 @@
    ],
    "api": [
     {
-     "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:642",
+     "route": "/api/parent/consent",
+     "at": "app/parent/parent-api.ts:127",
      "from": "screen"
     },
     {
-     "route": "/api/parent/children/*/details/email",
+     "route": "/api/parent/children/*/details",
      "at": "app/parent/parent-api.ts:670",
      "from": "screen"
     },
     {
+     "route": "/api/parent/children/*/details/email",
+     "at": "app/parent/parent-api.ts:698",
+     "from": "screen"
+    },
+    {
      "route": "/api/parent/children/*/early-collection",
-     "at": "app/parent/parent-api.ts:720",
+     "at": "app/parent/parent-api.ts:748",
      "from": "screen"
     },
     {
@@ -150841,18 +150888,23 @@
    ],
    "api": [
     {
-     "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:642",
+     "route": "/api/parent/consent",
+     "at": "app/parent/parent-api.ts:127",
      "from": "screen"
     },
     {
-     "route": "/api/parent/children/*/details/email",
+     "route": "/api/parent/children/*/details",
      "at": "app/parent/parent-api.ts:670",
      "from": "screen"
     },
     {
+     "route": "/api/parent/children/*/details/email",
+     "at": "app/parent/parent-api.ts:698",
+     "from": "screen"
+    },
+    {
      "route": "/api/parent/children/*/early-collection",
-     "at": "app/parent/parent-api.ts:720",
+     "at": "app/parent/parent-api.ts:748",
      "from": "screen"
     },
     {
@@ -151225,18 +151277,23 @@
    ],
    "api": [
     {
-     "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:642",
+     "route": "/api/parent/consent",
+     "at": "app/parent/parent-api.ts:127",
      "from": "screen"
     },
     {
-     "route": "/api/parent/children/*/details/email",
+     "route": "/api/parent/children/*/details",
      "at": "app/parent/parent-api.ts:670",
      "from": "screen"
     },
     {
+     "route": "/api/parent/children/*/details/email",
+     "at": "app/parent/parent-api.ts:698",
+     "from": "screen"
+    },
+    {
      "route": "/api/parent/children/*/early-collection",
-     "at": "app/parent/parent-api.ts:720",
+     "at": "app/parent/parent-api.ts:748",
      "from": "screen"
     },
     {
@@ -151609,18 +151666,23 @@
    ],
    "api": [
     {
-     "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:642",
+     "route": "/api/parent/consent",
+     "at": "app/parent/parent-api.ts:127",
      "from": "screen"
     },
     {
-     "route": "/api/parent/children/*/details/email",
+     "route": "/api/parent/children/*/details",
      "at": "app/parent/parent-api.ts:670",
      "from": "screen"
     },
     {
+     "route": "/api/parent/children/*/details/email",
+     "at": "app/parent/parent-api.ts:698",
+     "from": "screen"
+    },
+    {
      "route": "/api/parent/children/*/early-collection",
-     "at": "app/parent/parent-api.ts:720",
+     "at": "app/parent/parent-api.ts:748",
      "from": "screen"
     },
     {
@@ -152005,18 +152067,23 @@
    ],
    "api": [
     {
-     "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:642",
+     "route": "/api/parent/consent",
+     "at": "app/parent/parent-api.ts:127",
      "from": "screen"
     },
     {
-     "route": "/api/parent/children/*/details/email",
+     "route": "/api/parent/children/*/details",
      "at": "app/parent/parent-api.ts:670",
      "from": "screen"
     },
     {
+     "route": "/api/parent/children/*/details/email",
+     "at": "app/parent/parent-api.ts:698",
+     "from": "screen"
+    },
+    {
      "route": "/api/parent/children/*/early-collection",
-     "at": "app/parent/parent-api.ts:720",
+     "at": "app/parent/parent-api.ts:748",
      "from": "screen"
     },
     {
@@ -152383,18 +152450,23 @@
    ],
    "api": [
     {
-     "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:642",
+     "route": "/api/parent/consent",
+     "at": "app/parent/parent-api.ts:127",
      "from": "screen"
     },
     {
-     "route": "/api/parent/children/*/details/email",
+     "route": "/api/parent/children/*/details",
      "at": "app/parent/parent-api.ts:670",
      "from": "screen"
     },
     {
+     "route": "/api/parent/children/*/details/email",
+     "at": "app/parent/parent-api.ts:698",
+     "from": "screen"
+    },
+    {
      "route": "/api/parent/children/*/early-collection",
-     "at": "app/parent/parent-api.ts:720",
+     "at": "app/parent/parent-api.ts:748",
      "from": "screen"
     },
     {
@@ -152771,18 +152843,23 @@
    ],
    "api": [
     {
-     "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:642",
+     "route": "/api/parent/consent",
+     "at": "app/parent/parent-api.ts:127",
      "from": "screen"
     },
     {
-     "route": "/api/parent/children/*/details/email",
+     "route": "/api/parent/children/*/details",
      "at": "app/parent/parent-api.ts:670",
      "from": "screen"
     },
     {
+     "route": "/api/parent/children/*/details/email",
+     "at": "app/parent/parent-api.ts:698",
+     "from": "screen"
+    },
+    {
      "route": "/api/parent/children/*/early-collection",
-     "at": "app/parent/parent-api.ts:720",
+     "at": "app/parent/parent-api.ts:748",
      "from": "screen"
     },
     {
@@ -153155,18 +153232,415 @@
    ],
    "api": [
     {
-     "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:642",
+     "route": "/api/parent/consent",
+     "at": "app/parent/parent-api.ts:127",
      "from": "screen"
     },
     {
-     "route": "/api/parent/children/*/details/email",
+     "route": "/api/parent/children/*/details",
      "at": "app/parent/parent-api.ts:670",
      "from": "screen"
     },
     {
+     "route": "/api/parent/children/*/details/email",
+     "at": "app/parent/parent-api.ts:698",
+     "from": "screen"
+    },
+    {
      "route": "/api/parent/children/*/early-collection",
-     "at": "app/parent/parent-api.ts:720",
+     "at": "app/parent/parent-api.ts:748",
+     "from": "screen"
+    },
+    {
+     "route": "/api/rahat/reminders/act",
+     "at": "components/app/reminder-press.ts:13",
+     "from": "layout"
+    }
+   ]
+  },
+  {
+   "route": "/parent/consent",
+   "file": "app/parent/consent/page.tsx",
+   "layouts": [
+    "app/layout.tsx",
+    "app/parent/layout.tsx"
+   ],
+   "links": [
+    {
+     "kind": "link",
+     "written": "/parent",
+     "pattern": "/parent",
+     "at": "app/parent/ConsentChange.tsx:43",
+     "from": "screen",
+     "targets": [
+      "/parent"
+     ]
+    },
+    {
+     "kind": "link",
+     "computed": "p.href",
+     "at": "app/parent/ConsentLine.tsx:9",
+     "from": "screen"
+    },
+    {
+     "kind": "link",
+     "to": "https://signature-place.rahat.invalid/${link}",
+     "external": true,
+     "at": "lib/documents/editor/print-html.ts:49",
+     "from": "screen"
+    },
+    {
+     "kind": "redirect",
+     "written": "/sign-in",
+     "pattern": "/sign-in",
+     "at": "app/actions/auth.ts:36",
+     "from": "layout",
+     "targets": [
+      "/sign-in"
+     ]
+    },
+    {
+     "kind": "redirect",
+     "written": "/sign-in",
+     "pattern": "/sign-in",
+     "at": "app/actions/auth.ts:57",
+     "from": "layout",
+     "targets": [
+      "/sign-in"
+     ]
+    },
+    {
+     "kind": "link",
+     "written": "/parent",
+     "pattern": "/parent",
+     "at": "app/parent/ParentSideMenu.tsx:88",
+     "from": "layout",
+     "targets": [
+      "/parent"
+     ]
+    },
+    {
+     "kind": "link",
+     "written": "/parent/me",
+     "pattern": "/parent/me",
+     "at": "app/parent/ParentSideMenu.tsx:151",
+     "from": "layout",
+     "targets": [
+      "/parent/me"
+     ]
+    },
+    {
+     "kind": "link",
+     "written": "/app",
+     "pattern": "/app",
+     "at": "app/parent/ParentSideMenu.tsx:155",
+     "from": "layout",
+     "targets": [
+      "/app"
+     ]
+    },
+    {
+     "kind": "link",
+     "computed": "NOTICES_PATH",
+     "at": "app/parent/ParentSideMenu.tsx:103",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "MESSAGES_PATH",
+     "at": "app/parent/ParentSideMenu.tsx:108",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "CALENDAR_PATH",
+     "at": "app/parent/ParentSideMenu.tsx:113",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "FEES_PATH",
+     "at": "app/parent/ParentSideMenu.tsx:119",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "GUIDE_PATH",
+     "at": "app/parent/ParentSideMenu.tsx:124",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "CHATS_PATH",
+     "at": "app/parent/ParentSideMenu.tsx:135",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "MEMORY_PATH",
+     "at": "app/parent/ParentSideMenu.tsx:141",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "FEEDBACK_PATH",
+     "at": "app/parent/ParentSideMenu.tsx:147",
+     "from": "layout"
+    },
+    {
+     "kind": "redirect",
+     "written": "/sign-in",
+     "pattern": "/sign-in",
+     "at": "app/parent/layout.tsx:49",
+     "from": "layout",
+     "targets": [
+      "/sign-in"
+     ]
+    },
+    {
+     "kind": "assign",
+     "computed": "${chats}?chat=${encodeURIComponent(chatId.current)}",
+     "at": "components/app/AskRahat.tsx:387",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "chatsHref",
+     "at": "components/app/AskRahat.tsx:184",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/Bell.tsx:109",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "home",
+     "at": "components/app/Bell.tsx:200",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "href",
+     "at": "components/app/DatedRecheckButtons.tsx:68",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/InformationCard.tsx:93",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/InformationCard.tsx:123",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "s.link",
+     "at": "components/app/MeetingSoonBar.tsx:118",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "home",
+     "at": "components/app/MenuFrame.tsx:176",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "href",
+     "at": "components/app/MenuFrame.tsx:240",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/WaitingCard.tsx:99",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/WaitingCard.tsx:111",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "item.href",
+     "at": "components/app/WaitingCard.tsx:141",
+     "from": "layout"
+    },
+    {
+     "kind": "link",
+     "computed": "link.href",
+     "at": "components/app/rahat-chat.tsx:238",
+     "from": "layout"
+    },
+    {
+     "kind": "assign",
+     "computed": "event.href",
+     "at": "components/app/rahat-chat.tsx:137",
+     "from": "layout"
+    }
+   ],
+   "gates": [
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/classes/attendance-rules-read.ts:55",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/classes/attendance-rules-read.ts:58",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/classes/attendance-rules-read.ts:237",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/classes/attendance-rules-read.ts:239",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/classes/attendance-rules-read.ts:377",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/cover/month-read.ts:40",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/cover/month-read.ts:79",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/leave-news.ts:145",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/leave/read.ts:494",
+     "from": "layout"
+    },
+    {
+     "gate": "roleSatisfies",
+     "at": "app/[school]/recheck-reads.ts:92",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "app/[school]/recheck-reads.ts:144",
+     "from": "layout"
+    },
+    {
+     "gate": "redirect",
+     "at": "app/actions/auth.ts:36",
+     "from": "layout"
+    },
+    {
+     "gate": "redirect",
+     "at": "app/actions/auth.ts:57",
+     "from": "layout"
+    },
+    {
+     "gate": "redirect",
+     "at": "app/parent/layout.tsx:49",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/school/admin-action.ts:53",
+     "from": "layout"
+    },
+    {
+     "gate": "isAdminRole",
+     "at": "lib/school/staff-actor.ts:153",
+     "from": "layout"
+    },
+    {
+     "gate": "schoolBySlug",
+     "at": "lib/school/staff-actor.ts:116",
+     "from": "layout"
+    }
+   ],
+   "actions": [
+    {
+     "action": "cleared-items.clearItems",
+     "at": "components/app/ClearAllButton.tsx:13",
+     "from": "layout"
+    },
+    {
+     "action": "cleared-items.clearItem",
+     "at": "components/app/ClearButton.tsx:11",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.answerDatedRecheck",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
+     "from": "layout"
+    },
+    {
+     "action": "recheck-dated.DatedChoice",
+     "at": "components/app/DatedRecheckButtons.tsx:20",
+     "from": "layout"
+    },
+    {
+     "action": "memory.markCommitmentDone",
+     "at": "components/app/PromiseDoneButton.tsx:16",
+     "from": "layout"
+    },
+    {
+     "action": "memory.markNotAPromise",
+     "at": "components/app/PromiseDoneButton.tsx:16",
+     "from": "layout"
+    },
+    {
+     "action": "recheck.answerRecheck",
+     "at": "components/app/RecheckButtons.tsx:16",
+     "from": "layout"
+    },
+    {
+     "action": "auth.signOut",
+     "at": "components/app/SignOutButton.tsx:25",
+     "from": "layout"
+    },
+    {
+     "action": "auth.signOutOtherDevices",
+     "at": "components/app/SignOutButton.tsx:25",
+     "from": "layout"
+    }
+   ],
+   "api": [
+    {
+     "route": "/api/parent/consent",
+     "at": "app/parent/parent-api.ts:127",
+     "from": "screen"
+    },
+    {
+     "route": "/api/parent/children/*/details",
+     "at": "app/parent/parent-api.ts:670",
+     "from": "screen"
+    },
+    {
+     "route": "/api/parent/children/*/details/email",
+     "at": "app/parent/parent-api.ts:698",
+     "from": "screen"
+    },
+    {
+     "route": "/api/parent/children/*/early-collection",
+     "at": "app/parent/parent-api.ts:748",
      "from": "screen"
     },
     {
@@ -153556,18 +154030,23 @@
    ],
    "api": [
     {
-     "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:642",
+     "route": "/api/parent/consent",
+     "at": "app/parent/parent-api.ts:127",
      "from": "screen"
     },
     {
-     "route": "/api/parent/children/*/details/email",
+     "route": "/api/parent/children/*/details",
      "at": "app/parent/parent-api.ts:670",
      "from": "screen"
     },
     {
+     "route": "/api/parent/children/*/details/email",
+     "at": "app/parent/parent-api.ts:698",
+     "from": "screen"
+    },
+    {
      "route": "/api/parent/children/*/early-collection",
-     "at": "app/parent/parent-api.ts:720",
+     "at": "app/parent/parent-api.ts:748",
      "from": "screen"
     },
     {
@@ -153606,16 +154085,22 @@
      ]
     },
     {
+     "kind": "link",
+     "computed": "p.href",
+     "at": "app/parent/ConsentLine.tsx:9",
+     "from": "screen"
+    },
+    {
      "kind": "push",
      "computed": "childPath(onlyChildId)",
-     "at": "app/parent/FamilyHome.tsx:37",
+     "at": "app/parent/FamilyHome.tsx:44",
      "from": "screen"
     },
     {
      "kind": "push",
      "written": "/app",
      "pattern": "/app",
-     "at": "app/parent/ParentHome.tsx:51",
+     "at": "app/parent/ParentHome.tsx:61",
      "from": "screen",
      "targets": [
       "/app"
@@ -153624,7 +154109,7 @@
     {
      "kind": "push",
      "computed": "GUIDE_PATH",
-     "at": "app/parent/ParentHome.tsx:63",
+     "at": "app/parent/ParentHome.tsx:73",
      "from": "screen"
     },
     {
@@ -153954,18 +154439,23 @@
    ],
    "api": [
     {
-     "route": "/api/parent/children/*/details",
-     "at": "app/parent/parent-api.ts:642",
+     "route": "/api/parent/consent",
+     "at": "app/parent/parent-api.ts:127",
      "from": "screen"
     },
     {
-     "route": "/api/parent/children/*/details/email",
+     "route": "/api/parent/children/*/details",
      "at": "app/parent/parent-api.ts:670",
      "from": "screen"
     },
     {
+     "route": "/api/parent/children/*/details/email",
+     "at": "app/parent/parent-api.ts:698",
+     "from": "screen"
+    },
+    {
      "route": "/api/parent/children/*/early-collection",
-     "at": "app/parent/parent-api.ts:720",
+     "at": "app/parent/parent-api.ts:748",
      "from": "screen"
     },
     {
