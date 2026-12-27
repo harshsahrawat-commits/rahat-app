@@ -29,8 +29,10 @@
 --      answer on Rahat replaces that parent's earlier form. The day counts,
 --      not when the office got to it: a form signed on 14 May and uploaded on
 --      20 May is older than an answer given on Rahat on 16 May. On the same
---      day the answer given on Rahat counts. The functions that say so are in
---      plpgsql from here on, so a whole school's answers are read quickly.
+--      day the answer given on Rahat counts, but a form that says "Don't
+--      agree" counts over an Agree pressed before the office recorded it. The
+--      functions that say so are in plpgsql from here on, so a whole school's
+--      answers are read quickly.
 --   §4 The office's side: consent_paper_form() for what the printed form
 --      says, record_consent_paper() and mark_consent_paper_mistake().
 --   §5 The readers of 20261225030000 that show it: child_consents() and
