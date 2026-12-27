@@ -426,6 +426,17 @@ export const HEALTH_COPY = {
   },
 } as const;
 
+/** The words of the child's visits to the medical room, under his health (ChildVisits.tsx; Harsh, 22 December 2026). */
+export const VISITS_COPY = {
+  heading: "Medical room",
+  /** Also said to a parent on the staff, who does not read a visit kept from the family. */
+  none: "No visits to show.",
+  earlier: "Earlier visits",
+  given: (what: string) => `Given: ${what}`,
+  /** "Ms Joseph, 22 Dec, 10:40 am": who wrote it, and when the child came. */
+  byLine: (name: string, when: string) => `${name}, ${when}`,
+} as const;
+
 /**
  * The words of the family's details on a child's page, for the staff the
  * access rule reaches (the families-own-details plan, P2b): what the family

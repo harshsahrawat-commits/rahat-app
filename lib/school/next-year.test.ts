@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { averages, balance, bandsOf, classComingUp, inOrder, yearBefore, yearsToArrange, namedOnHome, waitingClasses, type NextYearChild, type YearRow } from "./next-year";
+import { averages, balance, bandsOf, classComingUp, inOrder, tickedOf, yearBefore, yearsToArrange, namedOnHome, waitingClasses, type NextYearChild, type YearRow } from "./next-year";
 
 /**
  * What the Next year's Sections page works out for itself (the plan's checks 2, 7 and 8 of 22 December 2026). The
@@ -154,6 +154,13 @@ describe("how each new Section is balanced", () => {
       [child(1, { band: "top" }), child(2, { outcome: "leaves", toSectionId: null }), child(3, { outcome: null, toSectionId: null }), child(4, { repeating: true, band: "closed" })],
     );
     expect(a).toMatchObject({ children: 2, repeating: 1, overSeats: false, bands: { top: 1, middle: 0, bottom: 0, none: 0, closed: 0 } });
+  });
+});
+
+describe("the children ticked on the list", () => {
+  it("Vikram ticks Kabir and Aarav, and Anita marks Kabir as repeating meanwhile: only Aarav, still in the table, is counted and moved", () => {
+    expect(tickedOf(new Set(["kabir", "aarav"]), [{ studentId: "aarav" }, { studentId: "meera" }])).toEqual(["aarav"]);
+    expect(tickedOf(new Set(["kabir"]), [{ studentId: "aarav" }])).toEqual([]);
   });
 });
 

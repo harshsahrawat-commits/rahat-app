@@ -8,7 +8,7 @@
  * (components/app/Bell.tsx). The person's
  * places: Home, Students, Messages, the Calendar, Workspace, Leave, and, for
  * those who use them, Your Class, Classes, Marks, Remarks, Notices, Cover,
- * Admissions, Salaries, Fees, Transport and School set-up. At the
+ * Admissions, Salaries, Fees, Transport, Library, Medical room and School set-up. At the
  * foot: Your chats (their chats with Rahat; the Rahat bar, pull request 7),
  * My memory (everything the person noted; the memory plan, pull
  * request 5), My pay (their own salary; docs/pay.md), My details, the parent
@@ -32,6 +32,7 @@ import {
   CircleUserRound,
   ClipboardList,
   Contact,
+  Stethoscope,
   Banknote,
   ReceiptIndianRupee,
   FolderOpen,
@@ -106,6 +107,8 @@ type SideMenuProps = {
   keepsTransport: boolean;
   /** Someone who keeps the library, or the admin, at a school using Rahat's library (schools_i_keep_library()): Library appears, the school's books and who has them (docs/library.md). */
   keepsLibrary: boolean;
+  /** Someone who works in the medical room (schools_i_record_health()), or the admin, who only reads it: Medical room appears, each child's visit (Harsh, 22 December 2026). */
+  opensMedicalRoom: boolean;
   /** Someone who arranges cover for a Section of this school (sections_i_arrange()): Cover appears, who is away and who covers (docs/timetable.md). */
   arrangesCover: boolean;
   /**
@@ -141,6 +144,7 @@ export default function SideMenu({
   keepsFees,
   keepsTransport,
   keepsLibrary,
+  opensMedicalRoom,
   arrangesCover,
   entersTimetable,
   isParent,
@@ -256,6 +260,11 @@ export default function SideMenu({
           {keepsLibrary ? (
             <li>
               <MenuLink href={`/${school}/library`} icon={LibraryBig} move="lift" label={MENU_COPY.library} current={place === "library"} />
+            </li>
+          ) : null}
+          {opensMedicalRoom ? (
+            <li>
+              <MenuLink href={`/${school}/medical-room`} icon={Stethoscope} move="beat" label={MENU_COPY.medicalRoom} current={place === "medicalRoom"} />
             </li>
           ) : null}
           {isAdmin ? (

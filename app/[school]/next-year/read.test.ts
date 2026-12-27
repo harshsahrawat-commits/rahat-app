@@ -148,6 +148,95 @@ describe("the marks beside a Class's list for next year", () => {
   });
 });
 
+/**
+ * Rows of a table, answered as the API answers them: only those that pass the
+ * read's own filters, on the row or on a row it brings with it, a page at a time.
+ */
+const rowsOf = (rows: Record<string, unknown>[]) => (calls: { method: string; args: unknown[] }[]) => {
+  const at = (row: unknown, path: unknown) => String(path).split(".").reduce<unknown>((v, key) => (v as Record<string, unknown> | null)?.[key], row) ?? null;
+  const kept = rows.filter((row) =>
+    calls.every(({ method, args: [path, a, b] }) => {
+      if (method === "eq") return at(row, path) === a;
+      if (method === "is") return at(row, path) === a;
+      if (method === "in") return (a as unknown[]).includes(at(row, path));
+      if (method === "not") return at(row, path) !== b;
+      if (method === "gte") return String(at(row, path)) >= String(a);
+      return true;
+    }),
+  );
+  const range = calls.find((c) => c.method === "range")?.args as [number, number] | undefined;
+  return { data: range ? kept.slice(range[0], range[1] + 1) : kept };
+};
+
+describe("this year's average, for someone who reads the marks as a teacher, the principal or the admin", () => {
+  const mark = (id: string, obtained: number, test: object = {}, more: object = {}) => ({
+    id, school_id: SCHOOL, student_id: MEERA, status: "submitted", obtained_marks: obtained, created_at: "2026-07-10T06:00:00+05:30",
+    assessments: { max_marks: 50, session_id: NOW.id, published_at: "2026-07-12T00:00:00Z", archived_at: null, ...test }, ...more,
+  });
+  const reading = (marks: object[], ids = [MEERA], lines = ids.map(line)) =>
+    rao({ "rpc.children_in_scope": { data: ids }, "rpc.next_year_list_lines": { data: lines }, "marks.select": rowsOf(marks as Record<string, unknown>[]) }).actor;
+
+  it("Meera's 40 out of 50 gives 80%: an unpublished test, one of last year, one set aside and one she missed do not count", async () => {
+    const actor = reading([
+      mark("m1", 40),
+      mark("m2", 10, { published_at: null }),
+      mark("m3", 10, { session_id: "last-year" }),
+      mark("m4", 10, { archived_at: "2026-08-01T00:00:00Z" }),
+      mark("m5", 0, {}, { status: "absent" }),
+    ]);
+    expect(await childOf(actor, MEERA)).toMatchObject({ average: 80, marksOpen: true, testsClosed: false, band: "top" });
+  });
+
+  it("Meera has a test of 3-B the reader can't open: the page says so, and she is in no third, while Diya is", async () => {
+    const actor = reading([mark("m1", 40), mark("m2", 45, {}, { assessments: null }), mark("m3", 30, {}, { student_id: DIYA })], [MEERA, DIYA]);
+    expect(await childOf(actor, MEERA)).toMatchObject({ average: 80, testsClosed: true, band: "closed" });
+    expect(await childOf(actor, DIYA)).toMatchObject({ average: 60, testsClosed: false, band: "top" });
+  });
+
+  it("Diya, who repeats Class IV, is in no third of the children coming up: Meera, the only one, is the top one", async () => {
+    const repeats = { ...line(DIYA), this_year_class_level_id: FOUR, filled_by: "by_hand" };
+    const actor = reading([mark("m1", 20), mark("m2", 45, {}, { student_id: DIYA })], [MEERA, DIYA], [line(MEERA), repeats]);
+    expect(await childOf(actor, MEERA)).toMatchObject({ band: "top" });
+    expect((await childOf(actor, DIYA)).band).not.toMatch(/top|middle|bottom/);
+  });
+});
+
+describe("who can be taken back under Not coming up, and the seats", () => {
+  const child = (n: number) => `eeeeeeee-0000-4000-8000-0000000000${n}`;
+  const [KABIR, LEFT, ARCHIVED, PLACED] = [child(11), child(12), child(13), child(14)];
+  const place = (id: string, more: object = {}) => ({
+    id: `place-${id}`, school_id: SCHOOL, student_id: id, section_id: S3A, session_id: NOW.id, valid_to: null, student_admissions: { left_on: null }, ...more,
+  });
+  const labels = [
+    { id: S3A, school_id: SCHOOL, session_id: NOW.id, class_level_id: THREE, name: "A", archived_at: null, class_levels: { name: "Class III", short_name: "3", sort_order: 3 } },
+    { id: S4A, school_id: SCHOOL, session_id: NEXT.id, class_level_id: FOUR, name: "A", archived_at: null, class_levels: { name: "Class IV", short_name: "4", sort_order: 4 } },
+  ];
+
+  it("only Kabir is offered: not Meera, who is on the list, nor a child who has left, one whose record is archived, or one with a place next year already", async () => {
+    const { actor } = rao({
+      "sections.select": rowsOf(labels),
+      "rpc.next_year_list_lines": { data: [line(MEERA)] },
+      "enrollments.select": rowsOf([
+        place(MEERA), place(KABIR), place(ARCHIVED), place(PLACED),
+        place(LEFT, { student_admissions: { left_on: "2027-02-01" } }),
+        place(PLACED, { id: "next", session_id: NEXT.id, section_id: S4A }),
+      ]),
+      "students.select": {
+        data: [[MEERA, "Meera Nair"], [KABIR, "Kabir Rao"], [LEFT, "Left Child"], [PLACED, "Placed Child"]].map(([id, full_name]) => ({ id, full_name, archived_at: null })).concat([{ id: ARCHIVED, full_name: "Archived Child", archived_at: "2026-12-01T00:00:00Z" as never }]),
+      },
+    });
+    expect((await readClassList(actor, NEXT, NOW, FOUR))!.repeating.map((c) => c.name)).toEqual(["Kabir Rao"]);
+  });
+
+  it("4-A has 2 seats, a child already placed there and two on the list: it is over its seats by one", async () => {
+    const { actor } = rao({
+      "sections.select": rowsOf(labels),
+      "rpc.next_year_seats": { data: [{ class_level_id: FOUR, section_id: S4A, capacity: 2, already_placed: 1 }] },
+    });
+    expect((await readClassList(actor, NEXT, NOW, FOUR))!.sections).toMatchObject([{ id: S4A, children: 3, alreadyPlaced: 1, capacity: 2, overSeats: true }]);
+  });
+});
+
 describe("who repeats, on the list of the school's last Class", () => {
   const own = (id: string, more: object) => ({ ...line(id), this_year_class_level_id: FOUR, this_year_section_id: S3A, outcome: null, to_section_id: null, filled_by: "kept_together", ...more });
 

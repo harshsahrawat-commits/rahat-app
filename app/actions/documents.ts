@@ -1432,8 +1432,8 @@ export async function makeDeckFromUpload(slug: string, input: { documentId: stri
     } catch (e) {
       console.error("[documents] couldn't keep a presentation's picture:", e);
       made.set(part, null);
-      // Bytes kept with no files row would stay in the store for good, since the
-      // documents clock erases only recorded uploads; so they are taken back out.
+      // Bytes kept with no files row would stay in the store until the documents
+      // clock finds them 30 days later, so they are taken back out at once.
       if (stored) await forgetStoredPicture(admin, stored);
     }
   };

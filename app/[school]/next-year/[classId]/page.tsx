@@ -16,7 +16,6 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PAGE_GUTTER, PROSE } from "@/lib/page-frame";
 import { dayInWords } from "@/lib/school/dates";
-import type { SectionBalance } from "@/lib/school/next-year";
 import { isUuid } from "@/lib/school/sessions";
 import { staffForPage } from "@/lib/school/staff-actor";
 import { readData } from "@/lib/supabase/read-guard";
@@ -25,6 +24,7 @@ import Crumbs from "../../classes/Crumbs";
 import { nextYearCopy } from "../copy";
 import { opensNextYear, readClassList, readIncomingMarks, readYears, type IncomingMarks } from "../read";
 import ArrangeList from "./ArrangeList";
+import Balance from "./Balance";
 import StartList from "./StartList";
 
 export async function generateMetadata({ params }: { params: Promise<{ school: string; classId: string }> }): Promise<Metadata> {
@@ -40,75 +40,6 @@ export async function generateMetadata({ params }: { params: Promise<{ school: s
 const H1 = "font-heading font-semibold text-text text-[32px] leading-[1.15] tracking-tight";
 const H2 = "font-heading font-semibold text-text text-[22px] leading-[1.3]";
 const TEXT = `mt-4 text-text text-[18px] leading-[1.55] ${PROSE}`;
-
-/** The new Sections side by side: seats, thirds, and those with no marks. */
-function Balance({ sections, copy }: { sections: SectionBalance[]; copy: ReturnType<typeof nextYearCopy> }) {
-  const shown = (["top", "middle", "bottom", "none", "closed"] as const).filter(
-    // The three thirds always; the other two only when some child is in them.
-    (b) => (b !== "none" && b !== "closed") || sections.some((s) => s.bands[b] > 0),
-  );
-  return (
-    <section aria-labelledby="new-sections" className="min-w-0">
-      <h2 id="new-sections" className={H2}>
-        {copy.balance}
-      </h2>
-      <p className="mt-1 text-[15px] leading-[1.5] text-muted">{copy.bandsHint}</p>
-      <div className="mt-4 overflow-x-auto rounded-md border border-border">
-        <table className="w-full border-collapse text-left text-[15px]">
-          <thead>
-            <tr className="border-b border-border bg-surface text-muted">
-              <td className="px-3 py-2" />
-              {sections.map((s) => (
-                <th key={s.id} scope="col" className="px-3 py-2 text-[18px] font-semibold text-text">
-                  {s.label}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody className="tabular-nums">
-            <tr className="border-b border-border">
-              <th scope="row" className="px-3 py-2 font-medium text-text">
-                {copy.list}
-              </th>
-              {sections.map((s) => (
-                <td key={s.id} className={`px-3 py-2 ${s.overSeats ? "font-medium text-primary-hover" : "text-text"}`}>
-                  <span className="block text-[18px] font-semibold">{s.children}</span>
-                  {s.capacity === null ? null : <span className="block text-[14px]">{copy.seatsFor(s.capacity)}</span>}
-                  {s.repeating > 0 ? <span className="block text-[14px] text-muted">{copy.repeating(s.repeating)}</span> : null}
-                  {s.alreadyPlaced > 0 ? <span className="block text-[14px] text-muted">{copy.already(s.alreadyPlaced)}</span> : null}
-                </td>
-              ))}
-            </tr>
-            {shown.map((b) => (
-              <tr key={b} className="border-b border-border last:border-b-0">
-                <th scope="row" className="px-3 py-2 font-medium text-text">
-                  {copy.bands[b]}
-                </th>
-                {sections.map((s) => (
-                  <td key={s.id} className="px-3 py-2 text-[16px] text-text">
-                    {s.bands[b]}
-                  </td>
-                ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      {sections.some((s) => s.overSeats) ? (
-        <div className="mt-3 rounded-md border border-primary px-4 py-3 text-[15px] leading-[1.5] text-text">
-          {sections
-            .filter((s) => s.overSeats)
-            .map((s) => (
-              <p key={s.id} className="font-medium">
-                {copy.over(s.label, s.children, s.capacity!)}
-              </p>
-            ))}
-          <p className="mt-1 text-muted">{copy.overHint}</p>
-        </div>
-      ) : null}
-    </section>
-  );
-}
 
 /** The published marks of one child coming up, beside the list, for its holder, who can't open them on the child's page. */
 function ChildMarks({ name, year, marks, closeHref, copy }: { name: string; year: string; marks: IncomingMarks; closeHref: string; copy: ReturnType<typeof nextYearCopy> }) {
@@ -207,9 +138,8 @@ export default async function NextYearClassPage({
           {list.status === "saved" && unplaced > 0 ? <p className="mt-2 max-w-[90ch] text-[16px] font-medium leading-[1.55] text-primary-hover">{COPY.savedUnplaced(unplaced)}</p> : null}
           <div className="mt-8 grid gap-8 xl:grid-cols-[minmax(0,1fr)_20rem] 2xl:grid-cols-[minmax(0,1fr)_30rem] 2xl:gap-10">
             <div className="order-2 min-w-0 xl:order-1">
-              {list.children.length === 0 && list.repeating.length === 0 ? (
-                list.status === "done" ? null : <p className="text-[18px] text-text">{COPY.empty}</p>
-              ) : (
+              {/* The places are made: no child is on the list any more. */}
+              {list.status === "done" ? null : (
                 <ArrangeList
                   school={school}
                   classId={list.classId}
@@ -228,7 +158,7 @@ export default async function NextYearClassPage({
               <div aria-live="polite" className={childMarks ? "" : "hidden"}>
                 {childMarks && asked && from ? <ChildMarks name={asked.name} year={from.name} marks={childMarks} closeHref={`/${school}/next-year/${list.classId}?session=${shown.id}`} copy={COPY} /> : null}
               </div>
-              <Balance sections={list.sections} copy={COPY} />
+              <Balance sections={list.sections} done={list.status === "done"} copy={COPY} />
             </div>
           </div>
         </>

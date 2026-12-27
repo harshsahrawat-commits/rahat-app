@@ -148,6 +148,11 @@ export function bandsOf(children: readonly { studentId: string; average: number 
   return out;
 }
 
+/** Of the ticked children, those still on the list: someone else may have taken one off since the tick. */
+export function tickedOf(chosen: ReadonlySet<string>, items: readonly { studentId: string }[]): string[] {
+  return items.filter((c) => chosen.has(c.studentId)).map((c) => c.studentId);
+}
+
 /** A child on a Class's list, as the page shows them. */
 export type NextYearChild = {
   studentId: string;
