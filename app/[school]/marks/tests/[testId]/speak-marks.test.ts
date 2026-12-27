@@ -95,6 +95,8 @@ async function type(name: string, value: string) {
   await act(async () => boxOf(name).blur());
 }
 const press = (words: string, nth = 0) => act(async () => [...page.querySelectorAll("button")].filter((b) => b.textContent === words)[nth]!.click());
+/** The row marked "Next", which roll order fills with the next mark said. */
+const nextRow = () => page.querySelector('li[aria-current="step"]');
 /** What Rahat wrote beside the sheet, newest first. */
 const lines = () => [...page.querySelectorAll('ul[aria-live="polite"] li p')].map((p) => p.textContent);
 
@@ -231,6 +233,32 @@ describe("Speak marks on the page", () => {
       expect([boxOf("Aadhya Menon").value, boxOf("Harsh Verma").value]).toEqual(["18", "19"]);
       await say("roll order");
       expect(lines()[0]).toBe("Every child in roll order has a mark.");
+    });
+
+    it("in roll order gives Harsh Verma's mark to nobody else once his marks are taken away from her while she speaks", async () => {
+      // Aadhya has no paper: typing her mark and clearing it again leaves the place at Harsh.
+      await say("roll order");
+      await type("Aadhya Menon", "30");
+      await type("Aadhya Menon", "");
+      expect(nextRow()).toBe(boxOf("Harsh Verma").closest("li"));
+      await draw([AADHYA!], [HARSH!, NAIR, MEERA]);
+      expect(nextRow()).toBeNull();
+      saveMark.mockClear();
+      await say("eighteen");
+      expect(lines()[0]).toBe(`Didn't catch whose mark "eighteen" is. Say the name and the mark.`);
+      expect(boxOf("Aadhya Menon").value).toBe("");
+      expect(saveMark).not.toHaveBeenCalled();
+      // "Roll order" again starts from the top of the sheet as it is now.
+      await say("roll order");
+      expect(nextRow()).toBe(boxOf("Aadhya Menon").closest("li"));
+    });
+
+    it("says \"Vijay\" matches no child when only Vinay Rao, who isn't listed, has a name like it, and asks who was meant", async () => {
+      await draw([AADHYA!, HARSH!], [NAIR, { studentId: "vinay", name: "Vinay Rao", rollNo: "11" }]);
+      await say("Vijay eighteen");
+      expect(lines()).toEqual([`No child on this sheet matches "vijay eighteen". Say the name again.`]);
+      expect(askMeant).toHaveBeenCalled();
+      expect(saveMark).not.toHaveBeenCalled();
     });
 
     it("sends their names with what she says too, so they are heard as they are written", () => {

@@ -972,6 +972,25 @@ describe("a child of the class whose marks someone else enters (#1672)", () => {
     expect(read("Meera eighteen").dictation.saved).toEqual([]);
   });
 
+  it("doesn't take \"Vijay\" for Vinay Rao, who isn't on the sheet: it is a name that fits no child here, except beside his roll number", () => {
+    const vijay: SheetChild = { studentId: "vijayalakshmi", name: "Vijayalakshmi Iyer", rollNo: "5" };
+    const vinay: SheetChild = { studentId: "vinay-r", name: "Vinay Rao", rollNo: "6", elsewhere: true };
+    const said = (words: string, more: SheetChild[]) => {
+      const [e] = readSpokenMarks(words, [vijay, vinay, ...more], 50).entries;
+      return e?.kind === "mark" ? { match: e.match, problem: e.problem } : null;
+    };
+    const vinaySen: SheetChild = { studentId: "vinay-s", name: "Vinay Sen", rollNo: "7", elsewhere: true };
+    expect(said("Vijay eighteen", [])).toEqual({ match: { kind: "none" }, problem: null });
+    expect(said("Vijay eighteen", [vinaySen])).toEqual({ match: { kind: "none" }, problem: null });
+    expect(said("Vinay eighteen", [])).toEqual({ match: { kind: "one", studentId: "vinay-r" }, problem: "elsewhere" });
+    expect(said("Vinay eighteen", [vinaySen])).toEqual({ match: { kind: "several", studentIds: ["vinay-r", "vinay-s"] }, problem: "elsewhere" });
+    expect(said("roll six Vijay eighteen", [])).toEqual({ match: { kind: "several", studentIds: ["vinay-r"] }, problem: "elsewhere" });
+    // With a Vinay on the sheet too it stays the question it was: the speech service may have misheard "Vinay".
+    expect(said("Vijay eighteen", [{ studentId: "vinay-k", name: "Vinay Kumar", rollNo: "8" }])).toEqual({ match: { kind: "several", studentIds: ["vinay-r", "vinay-k"] }, problem: null });
+    // Of two who aren't on the sheet, only the one whose name it is.
+    expect(said("Vijay eighteen", [{ studentId: "vijai", name: "Vijai Das", rollNo: "9", elsewhere: true }])).toEqual({ match: { kind: "one", studentId: "vijai" }, problem: "elsewhere" });
+  });
+
   it("puts the mark said again after Meera's against nobody else, and \"undo\" clears hers without touching a saved one", () => {
     expect(heard("Zubin thirty, Meera eighteen, no, forty")).toEqual(["zubin: 30", "meera: 40 (elsewhere)"]);
     const after = read("Zubin thirty, Meera eighteen").dictation;

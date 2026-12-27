@@ -24,9 +24,19 @@
 import { MAX_KEYTERMS } from "./door";
 import { NEW_DICTATION, markSaved, matchChild, nextWithoutMark, readSpokenMarks, type Dictation, type SheetChild, type SpokenEntry } from "./spoken-marks";
 
-export type SheetVoice = { dictation: Dictation; leftover: string };
+export type SheetVoice = {
+  dictation: Dictation;
+  leftover: string;
+  /** The children listed on the sheet when it was last looked at, so that roll order ends once one of them has left it. */
+  listed: string[];
+};
 
-export const NEW_SHEET_VOICE: SheetVoice = { dictation: NEW_DICTATION, leftover: "" };
+export const NEW_SHEET_VOICE: SheetVoice = { dictation: NEW_DICTATION, leftover: "", listed: [] };
+
+/** The children the sheet lists: all but those whose marks someone else enters. */
+function listedOn(children: SheetChild[]): string[] {
+  return children.filter((c) => !c.elsewhere).map((c) => c.studentId);
+}
 
 /**
  * The names the speech service is told to expect on a mark sheet: the listed children's, then those of the children
@@ -59,21 +69,29 @@ export function hearOnSheet(voice: SheetVoice, words: string, children: SheetChi
     if (first?.kind === "mark" && first.match.kind !== "none" && !first.byRollOrder) reading = alone;
   }
   const used = reading.entries.some((e) => e.kind === "undo" || e.kind === "roll order" || (e.kind === "mark" && e.match.kind !== "none"));
-  return { voice: { dictation: reading.dictation, leftover: reading.leftover }, entries: reading.entries, used };
+  return { voice: { dictation: reading.dictation, leftover: reading.leftover, listed: listedOn(children) }, entries: reading.entries, used };
 }
 
 /**
  * The dictation with roll order's place moved on past a child who has a mark
  * by now, typed by hand since the place was set: roll order never changes a
- * mark already entered. Past a child whose marks someone else enters since
- * then too, from the top of the sheet. The same voice when nothing changed.
+ * mark already entered. Roll order ends once a child has left the sheet since
+ * (left the class, or someone else enters the marks now): that paper may still
+ * be in the teacher's pile, so a bare mark may be that child's and is asked
+ * about, until she says "roll order" again and reads who is next. The same
+ * voice when nothing changed.
  */
 export function freshNext(voice: SheetVoice, children: SheetChild[]): SheetVoice {
   const d = voice.dictation;
-  if (!d.rollOrder || d.next === null) return voice;
-  const at = children.findIndex((c) => c.studentId === d.next && !c.elsewhere);
-  if (at >= 0 && !children[at].hasMark) return voice;
-  return { ...voice, dictation: { ...d, next: nextWithoutMark(children, Math.max(at, 0), d) } };
+  if (!d.rollOrder) return voice;
+  const listed = listedOn(children);
+  const left = (id: string | null) => id !== null && !listed.includes(id);
+  if (voice.listed.some(left) || left(d.next)) return { ...voice, dictation: { ...d, rollOrder: false, next: null } };
+  // Nobody left, so as many children means the same children.
+  const now = listed.length === voice.listed.length ? voice : { ...voice, listed };
+  const at = children.findIndex((c) => c.studentId === d.next);
+  if (!children[at]?.hasMark) return now;
+  return { ...now, dictation: { ...d, next: nextWithoutMark(children, at, d) } };
 }
 
 /**
@@ -99,7 +117,7 @@ export function notSavedOnSheet(voice: SheetVoice, studentId: string, since = 0)
  * nor the last whole number is joined to what she says now.
  */
 export function pressedAgain(voice: SheetVoice): SheetVoice {
-  return { leftover: "", dictation: { ...voice.dictation, lastWhole: null } };
+  return { ...voice, leftover: "", dictation: { ...voice.dictation, lastWhole: null } };
 }
 
 /** A mark whose name fits no child on the sheet. */

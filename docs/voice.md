@@ -256,7 +256,12 @@ of the group) isn't on the sheet, and is still one of the children a name may me
 beside its rows (`leftOut` in `app/[school]/marks/read.ts`, `elsewhere` on `SheetChild`). "Aarav eighteen" with Aarav
 Mehta on the sheet and Aarav Nair left off it asks which child, says "You don't enter Aarav Nair's marks." and gives a
 button for Aarav Mehta alone; "Meera Nair fifteen" says "Nothing was saved. You don't enter Meera Nair's marks."
+Only a child's own name says so: "Vijay eighteen" with only Vinay Rao, left off the sheet, near it is a name that fits
+no child on the sheet.
 Roll order steps past them, and after such a mark waits for a name, as after any mark whose child was not settled.
+When a listed child leaves the sheet while it is on (someone else enters the marks now, or the child left the class),
+roll order ends (`freshNext`): that paper may still be in the teacher's pile, so each bare mark is asked about until
+she says "roll order" again and reads who is next.
 Sarvam is told their names after the listed ones, as many as fit in its 50 terms (`namesToHear`), so a big group's
 listed names are never cut into words for them. Where section 6 is on, "Did you mean Souvik Das?" goes on "You don't
 enter Sauvik Dey's marks." when the model answered with both.

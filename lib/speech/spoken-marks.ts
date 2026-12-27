@@ -874,6 +874,19 @@ function onlyElsewhere(match: ChildMatch, children: SheetChild[]): boolean {
   return ids.length > 0 && ids.every((id) => children.find((c) => c.studentId === id)?.elsewhere === true);
 }
 
+/**
+ * Who a name points to when every child it fits is one whose marks someone else enters: only those whose name it is.
+ * "Vijay" with a Vinay Rao who isn't on the sheet names somebody else, so she isn't told about Vinay's marks: it fits
+ * no child here. A roll number said with it means that child, whatever the name, and with a child of the sheet among
+ * them it stays the question it is.
+ */
+function byTheirOwnName(match: ChildMatch, said: { words: string[]; rollNo: number | null }, children: SheetChild[]): ChildMatch {
+  if (match.kind !== "several" || said.rollNo !== null || !onlyElsewhere(match, children)) return match;
+  // On his own, a child whom the name fits as another name is asked about, never matched (`matchChild`).
+  const own = match.studentIds.filter((id) => matchChild(said, children.filter((c) => c.studentId === id)).kind !== "several");
+  return own.length > 1 ? { kind: "several", studentIds: own } : own.length === 1 ? { kind: "one", studentId: own[0]! } : { kind: "none" };
+}
+
 /** A mark the sheet would save: one child, and nothing the sheet would refuse. */
 function wouldSave(e: SpokenEntry | undefined): e is Extract<SpokenEntry, { kind: "mark" }> & { match: { kind: "one"; studentId: string } } {
   return e?.kind === "mark" && e.match.kind === "one" && e.problem === null;
@@ -1189,7 +1202,8 @@ export function readSpokenMarks(transcript: string, children: SheetChild[], maxM
         unclear(said);
       } else {
         const parsed = m.mark === "absent" || !m.whole ? null : parseMark(m.mark, maxMarks);
-        const match: ChildMatch = pending ? askIfSplit(matchChild({ words: name, rollNo }, children), rollSplit) : { kind: "one", studentId: target! };
+        const named = { words: name, rollNo };
+        const match: ChildMatch = pending ? askIfSplit(byTheirOwnName(matchChild(named, children), named, children), rollSplit) : { kind: "one", studentId: target! };
         const notHers = onlyElsewhere(match, children);
         const entry: SpokenEntry = {
           kind: "mark",

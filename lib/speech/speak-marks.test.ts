@@ -263,14 +263,57 @@ describe("spoken pieces on the mark sheet", () => {
 describe("roll order's place, with a child of the class whose marks someone else enters (#1672)", () => {
   const children: SheetChild[] = [...sheet, { studentId: "meera", name: "Meera Nair", rollNo: "5", elsewhere: true }];
 
-  it("goes back to the first child without a mark when the child at the place leaves the sheet, never to one who isn't on it", () => {
+  it("ends when the child at the place leaves the sheet, so a mark said for him goes to nobody else", () => {
     const start = hearOnSheet(NEW_SHEET_VOICE, "roll order", children, 50);
     expect(start.voice.dictation.next).toBe("aarav-s");
     // Aarav Sharma's marks were taken away from her while she spoke, so he now comes after the sheet's own children.
     const left = [...children.slice(1), { ...children[0]!, elsewhere: true as const }];
-    expect(freshNext(start.voice, left).dictation.next).toBe("aarav-g");
-    const marked = left.map((c) => (c.elsewhere ? c : { ...c, hasMark: true }));
-    expect(freshNext(start.voice, marked).dictation.next).toBeNull();
+    const ended = freshNext(start.voice, left);
+    expect(ended.dictation).toMatchObject({ rollOrder: false, next: null });
+    expect(freshNext(ended, left)).toBe(ended);
+    // "Eighteen", said for him whether or not the sheet had refreshed on the screen, is asked about.
+    for (const voice of [start.voice, ended]) {
+      const bare = hearOnSheet(voice, "eighteen", left, 50);
+      expect(bare.entries).toEqual([{ kind: "unclear", heard: "eighteen" }]);
+      expect(bare.voice.dictation.saved).toEqual([]);
+    }
+  });
+
+  it("ends the same way when that child leaves the class, or when a child further down does", () => {
+    const start = hearOnSheet(NEW_SHEET_VOICE, "roll order", sheet, 50);
+    expect(hearOnSheet(start.voice, "eighteen", sheet.slice(1), 50).entries).toEqual([{ kind: "unclear", heard: "eighteen" }]);
+    // Aarav Gupta, second on the sheet, is gone: the mark said after Aarav Sharma's may be his, so Diya, third, doesn't get it.
+    const without = sheet.filter((c) => c.studentId !== "aarav-g");
+    const after = hearOnSheet(start.voice, "Aarav Sharma eighteen, fifteen", without, 50);
+    expect(after.entries).toMatchObject([{ kind: "mark", match: { kind: "one", studentId: "aarav-s" }, mark: "18" }, { kind: "unclear", heard: "fifteen" }]);
+    expect(after.voice.dictation.saved.map((s) => s.studentId)).toEqual(["aarav-s"]);
+  });
+
+  it("ends when a child who came onto the sheet since it was started leaves it again", () => {
+    const start = hearOnSheet(NEW_SHEET_VOICE, "roll order", sheet.slice(1), 50);
+    const joined = freshNext(start.voice, sheet);
+    expect(joined.dictation).toMatchObject({ rollOrder: true, next: "aarav-g" });
+    expect(freshNext(pressedAgain(joined), sheet.slice(1)).dictation).toMatchObject({ rollOrder: false, next: null });
+  });
+
+  it("starts anew at the first child without a mark when she says \"roll order\" again, and \"undo\" before that doesn't start it", () => {
+    const first = hearOnSheet(NEW_SHEET_VOICE, "roll order, twenty", children, 50);
+    expect(first.voice.dictation.next).toBe("aarav-g");
+    const left = children.map((c) => (c.studentId === "aarav-g" ? { ...c, elsewhere: true as const } : c));
+    const undone = hearOnSheet(first.voice, "undo", left, 50);
+    expect(undone.entries).toEqual([{ kind: "undo", heard: "undo", studentId: "aarav-s" }]);
+    expect(undone.voice.dictation).toMatchObject({ rollOrder: false, next: null, saved: [] });
+    const again = hearOnSheet(first.voice, "roll order, thirty", left, 50);
+    expect(again.entries).toMatchObject([{ kind: "roll order" }, { kind: "mark", match: { kind: "one", studentId: "diya" }, mark: "30", byRollOrder: true }]);
+  });
+
+  it("ends when \"undo\" takes the place back to a child who left the sheet before \"roll order\" was said again", () => {
+    const before = hearOnSheet(NEW_SHEET_VOICE, "Aarav Sharma twenty, roll order, thirty", children, 50);
+    expect(before.voice.dictation.saved.map((s) => s.studentId)).toEqual(["aarav-s", "aarav-g"]);
+    const left = children.map((c) => (c.studentId === "aarav-g" ? { ...c, elsewhere: true as const } : c));
+    const undone = hearOnSheet(before.voice, "roll order, undo", left, 50);
+    expect(undone.voice.dictation.next).toBe("aarav-g");
+    expect(freshNext(undone.voice, left).dictation).toMatchObject({ rollOrder: false, next: null });
   });
 
   it("counts a mark for Meera as words for the sheet, so the microphone keeps listening, and saves nothing", () => {
