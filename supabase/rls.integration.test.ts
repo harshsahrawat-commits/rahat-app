@@ -34601,6 +34601,129 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           });
         });
 
+        type LastDayStep = "start" | "reopen" | "stays" | { leaves: number } | { corrected: number };
+        /**
+         * Mrs Sharma's job for 3-A, begun on `from` (days from today; undefined: long ago), through the steps in order,
+         * each with the last day the job then has. `ended` is 2026-27's own last day, `own` a last day of the job's own.
+         */
+        const walkJob = (at: { ended: number; from?: number; own?: number }, steps: [LastDayStep, (number | null)[]][]) =>
+          inTx(async (as) => {
+            const fx = await sunriseStarting(-2, false);
+            await yearEnds(at.ended);
+            await makeClassTeacher(TPRI, s.secPriA);
+            await client.query(
+              `update responsibility_assignments set valid_from = coalesce(${TODAY} + $2::int, valid_from), valid_to = ${TODAY} + $3::int where section_id = $1 and code = 'class_teacher'`,
+              [s.secPriA, at.from ?? null, at.own ?? null],
+            );
+            const seen: unknown[] = [];
+            for (const [step] of steps) {
+              if (step === "start") await press(as, fx.next);
+              else if (step === "reopen") await press(as, s.sess1);
+              else if (typeof step === "object" && "corrected" in step) await correctYearEnd(as, step.corrected);
+              else
+                await client.query(`update staff set left_on = ${TODAY} + $3::int where user_id = $1 and school_id = $2`, [
+                  TPRI,
+                  S1,
+                  step === "stays" ? null : step.leaves,
+                ]);
+              seen.push([step, (await jobsOf(TPRI, s.secPriA)).map(([, to]) => to)]);
+            }
+            expect(seen).toEqual(steps);
+          });
+
+        it("a last day at the school that took Mrs Sharma's coming job off, moved after the start and then taken back, never costs her 3-A when 2026-27 is reopened", async () => {
+          // Her job begins in 15 days, or began yesterday: both after 2026-27's last day.
+          for (const [from, first] of [[15, 5], [-1, -10]] as const) {
+            await walkJob({ ended: -3, from }, [[{ leaves: first }, []], ["start", []], [{ leaves: 20 }, []], ["stays", []], ["reopen", [null]]]);
+            await walkJob({ ended: -3, from }, [[{ leaves: first }, []], ["start", []], [{ leaves: 20 }, []], ["reopen", [20]], ["stays", [null]]]);
+          }
+        });
+
+        it("Mrs Sharma's coming job, waiting since a last day at the school was moved and taken back, begins when Anita corrects 2026-27's last day and is hers in full when 2026-27 is reopened", async () => {
+          await walkJob({ ended: -9, from: -7 }, [
+            [{ leaves: -8 }, []], ["start", []], [{ leaves: 9 }, []], ["stays", []], [{ corrected: -3 }, [-3]], ["reopen", [null]],
+          ]);
+          // The same with a last day of its own: it keeps that one.
+          await walkJob({ ended: -9, from: -7, own: -5 }, [
+            [{ leaves: -8 }, []], ["start", []], [{ leaves: 9 }, []], ["stays", []], [{ corrected: -3 }, [-5]], ["reopen", [-5]],
+          ]);
+        });
+
+        it("a coming job that a corrected 2026-27 lets begin never runs past Mrs Sharma's last day at the school, and taking that back gives her the days", async () => {
+          const waits: [LastDayStep, (number | null)[]][] = [[{ leaves: -8 }, []], ["start", []], [{ leaves: 9 }, []]];
+          await walkJob({ ended: -9, from: -7 }, [...waits, [{ leaves: -5 }, []], [{ corrected: -3 }, [-5]], ["stays", [-3]], ["reopen", [null]]]);
+          // Gone before it begins: her last day keeps it off, and it comes back with her.
+          await walkJob({ ended: -9, from: -7 }, [...waits, [{ leaves: -8 }, []], [{ corrected: -3 }, []], ["stays", [-3]], ["reopen", [null]]]);
+          await walkJob({ ended: -9, from: -7, own: -4 }, [...waits, [{ leaves: -5 }, []], [{ corrected: -3 }, [-5]], ["stays", [-4]], ["reopen", [-4]]]);
+        });
+
+        it("a last day at the school recorded after the start that takes Mrs Sharma's job off altogether gives it back to 2026-27's last day, corrected or not, and in full when 2026-27 is reopened", async () => {
+          const off: [LastDayStep, (number | null)[]][] = [["start", [-3]], [{ leaves: -12 }, []]];
+          const at = { ended: -3, from: -10 };
+          await walkJob(at, [...off, ["stays", [-3]], ["reopen", [null]]]);
+          await walkJob(at, [...off, ["reopen", []], ["stays", [null]]]);
+          await walkJob(at, [...off, [{ corrected: -5 }, []], ["stays", [-5]], ["reopen", [null]]]);
+          await walkJob({ ended: -5, from: -10 }, [["start", [-5]], [{ leaves: -12 }, []], [{ corrected: -3 }, []], ["stays", [-3]], ["reopen", [null]]]);
+          // 2026-27 corrected to end before the job began: it waits, and is hers in full all the same.
+          await walkJob(at, [...off, [{ corrected: -11 }, []], ["stays", []], ["reopen", [null]]]);
+        });
+
+        it("Anita can correct 2026-27's last day when somebody else has 3-A on the days Mrs Sharma's waiting job would run: theirs stands", async () => {
+          await inTx(async (as) => {
+            const fx = await sunriseStarting(-2, false);
+            await yearEnds(-9);
+            await makeClassTeacher(TPRI, s.secPriA);
+            await client.query(`update responsibility_assignments set valid_from = ${TODAY} - 7 where section_id = $1 and code = 'class_teacher'`, [s.secPriA]);
+            const leaving = (days: string) => client.query(`update staff set left_on = ${days} where user_id = $1 and school_id = $2`, [TPRI, S1]);
+            await leaving(`${TODAY} - 8`);
+            await press(as, fx.next);
+            await leaving("null");
+            expect(await jobsOf(TPRI, s.secPriA)).toEqual([]);
+            await client.query(
+              `insert into responsibility_assignments (school_id, staff_id, code, section_id, valid_from) select $1, id, 'class_teacher', $3, ${TODAY} - 20 from staff where user_id = $2 and school_id = $1`,
+              [S1, TSEC, s.secPriA],
+            );
+            await correctYearEnd(as, -3);
+            expect(await jobsOf(TPRI, s.secPriA)).toEqual([]);
+            expect(await jobsOf(TSEC, s.secPriA)).toEqual([["class_teacher", -3]]);
+          });
+        });
+
+        it("Mrs Sharma's coming job, shortened by her last day at the school and then taken off by the start, is hers in full when she stays and 2026-27 is reopened", async () => {
+          await walkJob({ ended: -3, from: 15 }, [[{ leaves: 20 }, [20]], ["start", []], ["stays", []], ["reopen", [null]]]);
+        });
+
+        it("a day on which Anita herself ends Mrs Sharma's job stands through a start and a reopening, although a last day at the school had once given it that day", async () => {
+          await inTx(async (as) => {
+            const leaving = (days: string) => client.query(`update staff set left_on = ${days} where user_id = $1 and school_id = $2`, [TPRI, S1]);
+            const fx = await sunriseStarting(-2, false);
+            await makeClassTeacher(TPRI, s.secPriA);
+            await leaving(`${TODAY} + 20`);
+            await leaving("null");
+            await as(ADM);
+            await client.query(`update responsibility_assignments set valid_to = ${TODAY} + 20 where section_id = $1 and code = 'class_teacher'`, [s.secPriA]);
+            await as(null);
+            await press(as, fx.next);
+            await press(as, s.sess1);
+            expect(await jobsOf(TPRI, s.secPriA)).toEqual([["class_teacher", 20]]);
+          });
+        });
+
+        it("a day Anita set after Mrs Sharma's last day at the school had cut the ended job stands when she corrects 2026-27's last day", async () => {
+          await inTx(async (as) => {
+            const fx = await sunriseStarting(-2, false);
+            await yearEnds(-12);
+            await makeClassTeacher(TPRI, s.secPriA);
+            await press(as, fx.next);
+            await client.query(`update staff set left_on = ${TODAY} - 14 where user_id = $1 and school_id = $2`, [TPRI, S1]);
+            await as(ADM);
+            await client.query(`update responsibility_assignments set valid_to = ${TODAY} - 30 where section_id = $1 and code = 'class_teacher'`, [s.secPriA]);
+            await as(null);
+            await correctYearEnd(as, -3);
+            expect(await jobsOf(TPRI, s.secPriA)).toEqual([["class_teacher", -30]]);
+          });
+        });
+
         it("Mrs Sharma's coming return to 3-A, taken off by a last day at the school that is taken back after the start, stands again when 2026-27 is reopened", async () => {
           await inTx(async (as) => {
             const fx = await sunriseStarting(0, false);
