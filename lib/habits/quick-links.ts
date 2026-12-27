@@ -28,7 +28,7 @@ export const MAX_QUICK_LINKS = 4;
  * Rahat never suggests one of these as a Quick link, since the menu already
  * holds it (Harsh's choice (a), 1 November 2026). The nightly summary keeps
  * the same list (habits_suggest_links(), last set by migration
- * 20261223120000_transport_in_the_menu.sql), and the test holds the three
+ * 20261226180000_library_in_the_menu_and_its_department.sql), and the test holds the three
  * together. A person may still pin any of them.
  */
 export const MENU_PLACES: readonly string[] = [
@@ -52,6 +52,7 @@ export const MENU_PLACES: readonly string[] = [
   "/salaries",
   "/fees",
   "/transport",
+  "/library",
   "/admin",
   "/fit",
   "/chats",
@@ -181,6 +182,8 @@ export function becauseLine(hour: number | null, weekday: number | null): string
 export type QuickLinkReach = {
   isAdmin: boolean;
   runsAdmissions: boolean;
+  /** Whoever admits children at a CBSE school: Board registration, reached from Students (app/[school]/students/board-registration). */
+  registersBoard: boolean;
   isClassTeacher: boolean;
   /** The principal and the admin: Classes, every Class's live view (Harsh, 3 November 2026). */
   seesClasses: boolean;
@@ -195,6 +198,8 @@ export type QuickLinkReach = {
   keepsFees: boolean;
   /** Whoever keeps transport, and the admin, at a school using Rahat's transport (schools_i_keep_transport()): Transport, the school's buses (docs/transport.md). */
   keepsTransport: boolean;
+  /** Whoever keeps the library, and the admin, at a school using Rahat's library (schools_i_keep_library()): Library, giving and taking back books (docs/library.md). */
+  keepsLibrary: boolean;
   /** Whoever arranges cover at this school (sections_i_arrange()): Cover, who is away and who covers (the owner's 3a, 15 November 2026). */
   arrangesCover: boolean;
   /** The Timetable in Charge of some Section, not the admin (sections_i_timetable(); audit F-250): Timetable, the weeks of their Classes. */
@@ -210,6 +215,7 @@ export function screenNeeds(screen: string): keyof QuickLinkReach | null {
   // Fit my school is the admin's alone (decision card D-0010).
   if (under("/fit")) return "isAdmin";
   if (under("/admissions") || screen === "/students/admit") return "runsAdmissions";
+  if (screen === "/students/board-registration") return "registersBoard";
   if (under("/your-class")) return "isClassTeacher";
   if (under("/classes")) return "seesClasses";
   if (under("/marks")) return "usesMarks";
@@ -222,6 +228,7 @@ export function screenNeeds(screen: string): keyof QuickLinkReach | null {
   if (under("/salaries")) return "looksAfterSalaries";
   if (under("/fees")) return "keepsFees";
   if (under("/transport")) return "keepsTransport";
+  if (under("/library")) return "keepsLibrary";
   if (under("/cover")) return "arrangesCover";
   if (under("/timetable")) return "entersTimetable";
   if (under("/circulars")) return "followsBoard";
@@ -256,6 +263,7 @@ export const SCREEN_TITLES: Readonly<Record<string, string>> = {
   "/classes/attendance-rules": "Attendance rules",
   "/students": "Students",
   "/students/admit": "Admit a child",
+  "/students/board-registration": "Board registration",
   "/staff": "People",
   "/marks": "Marks",
   "/homework": "Homework",
@@ -277,6 +285,8 @@ export const SCREEN_TITLES: Readonly<Record<string, string>> = {
   "/feedback": "Feedback and ideas",
   "/salaries": "Salaries",
   "/fees": "Fees",
+  "/library": "Library",
+  "/library/rules": "Loan rules",
   "/fees/plan": "Fee plan",
   "/fees/not-paid": "Fees not paid",
   "/fees/to-confirm": "Payments to confirm",
@@ -303,6 +313,9 @@ export const SCREEN_TITLES: Readonly<Record<string, string>> = {
   "/admin/classes": "Classes",
   "/admin/clubs": "Clubs, houses and teams",
   "/admin/clubs/houses": "Give houses",
+  "/admin/clubs/points": "House points",
+  "/admin/clubs/choices": "Club choices",
+  "/admin/clubs/choices/places": "Club places",
   "/admin/departments": "Departments",
   "/admin/documents": "Document look",
   "/admin/guide": "Welcome guide",

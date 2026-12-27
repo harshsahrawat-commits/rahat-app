@@ -2,7 +2,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { IDS_PER_READ } from "@/lib/requests/read";
 import { recipientRow, requestRow } from "@/lib/test-utils/staff-parent-school";
 import { createMockSupabase } from "@/lib/test-utils/supabase-mock";
+import { anthropicAdapter } from "./adapters/anthropic";
 import { realPrepareDeps } from "./prepare-deps";
+import { memoryRecords } from "./records-in-memory";
+import { standInModel } from "./stand-in";
 
 /**
  * The reads behind preparing replies name every waiting conversation, which
@@ -17,6 +20,24 @@ const named = (db: ReturnType<typeof createMockSupabase>, table: string) =>
   db.callsFor(table).filter((c) => c.method === "in").map((c) => c.args[1] as string[]);
 
 describe("realPrepareDeps", () => {
+  it("keeps the conversation's id with the question, so a later question in the chat finds it", async () => {
+    const mem = memoryRecords();
+    const deps = realPrepareDeps({
+      db: createMockSupabase({ responses: {} }) as never,
+      asker: { ...asker, side: "staff" } as never,
+      deps: {
+        records: mem.records,
+        briefing: async () => ({ cached: "RULES", person: "You are answering Tarun Rao." }),
+        adapterFor: () => ({ ...anthropicAdapter, model: () => standInModel([{ text: "Done." }]) }),
+        router: null,
+      } as never,
+      tools: [],
+    });
+    const conversation = { id: "eeeeeeee-0000-4000-8000-000000000001", title: "Friday's test", askerName: "Pooja Mehta", lastMessageAt: "2026-11-09T01:00:00.000Z" };
+    await deps.run({ conversation, requestKey: "key-1", words: "Prepare my reply to this message.", title: "Reply to Pooja Mehta: Friday's test", note: "A note." });
+    expect((await mem.records.history(mem.chats[0].id)).map((m) => m.about)).toEqual([conversation.id, undefined]);
+  });
+
   it("looks for waiting reply cards in batches, and keeps each conversation's newest (#960)", async () => {
     const requestIds = ids(230, "r");
     const db = createMockSupabase({
@@ -106,7 +127,7 @@ describe("the replies Rahat prepares for a Class teacher whose own child is in h
     const db = createMockSupabase({
       user: { id: "u-rao" },
       responses: {
-        "rpc.parent_children_display": { data: children.map((student_id) => ({ student_id, class_label: "3-A" })) },
+        "rpc.my_own_children": { data: children.map((student_id) => ({ student_id, on_parent_side: true })) },
         "requests.select": (chain) => ({ data: chain.some((c) => c.method === "eq" && c.args[0] === "state" && c.args[1] === "open") ? questions : [] }),
         "request_recipients.select": { data: questions.map((q) => recipientRow(q.id, toRao)) },
       },

@@ -72,6 +72,8 @@ export const TRIGGER_HINTS = [
   "ability_class_unknown",
   "ability_moves",
   "ability_is_dated",
+  // 20261226190000: an ability for a Section of a year the school has moved on from (#1741).
+  "ability_session_over",
   "staff_email_not_sign_in",
   // 20261003230000: one Class teacher per Section at a time, and a post title
   // held only by someone on its kind (#64).
@@ -128,8 +130,33 @@ export const TRIGGER_HINTS = [
   // Giving a Section its houses, when a house or a child has gone meanwhile.
   "student_group_gone",
   "student_group_child_gone",
+  // 20261223150000: a school's last admin account is never given a last day
+  // on the Staff page; it is handed on to the next person instead (audit F-039).
+  "admin_account_stays",
+  // The same migration's handed_on_sign_in_guard(): the sign-in a save looked
+  // up by the person's address was handed on to someone else a moment before.
+  "admin_hand_on_moved",
   // Naming a captain, by someone no longer in charge (app/actions/clubs.ts).
   "student_group_not_yours",
+  // 20261224020000: house points, when the page was open while something changed.
+  "house_points_amount",
+  "house_points_day",
+  "house_points_reason",
+  "house_points_saved",
+  "house_points_gone",
+  // 20261223230000: what a club is, and asking the families to choose.
+  "club_details_bad",
+  "club_about_missing",
+  "club_round_running",
+  "club_round_clubs",
+  "club_round_day",
+  "club_round_over",
+  // Giving the places, while families may still choose, or with a club that isn't on offer.
+  "club_round_early",
+  "club_places_bad",
+  // The draw: made once, before the places, and no last day moves after it.
+  "club_round_undrawn",
+  "club_round_drawn",
 ] as const;
 
 export type TriggerHint = (typeof TRIGGER_HINTS)[number];
