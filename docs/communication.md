@@ -2,7 +2,7 @@
 purpose: What requests are in Rahat as built (capability 3), people reaching each other through Rahat, with the records and who reads them, Messages for staff and families, conversations on a record's page, absence notes, cover, the office and the admin, instructions through notices and families' deadline items, Rahat's part (looking first, the message cards, replies prepared ahead, standing answers and their two checks, telling the parent about a note), the clock, the gate, the owner's decisions and the research behind them
 read_when: Changing anything under app/[school]/messages, app/parent/messages, app/api/parent/requests, lib/requests, the requests' tables and functions, a notice's private reply, its reminder or a family's deadline item, the absence note, cover, "Ask admin", the bar's message tools, replies prepared ahead, standing answers or telling the parent about a note; or building anything that sends words from one person to another
 kind: living
-verified: 2026-12-26 at fd3d3d75
+verified: 2026-12-27 at 6209647d
 ---
 # Requests: people reach each other through Rahat
 
@@ -335,7 +335,12 @@ started and the ones the school sent the family, open ones first, each marked
 "Your turn" by the rule of the family's "Waiting for you" (`/parent/messages`;
 words and rules in `lib/requests/family-messages.ts`). Any confirmed parent of
 the child reads and answers as the family, so "You" is this parent and the
-other parent's messages carry their name. Parents reply with buttons first: on
+other parent's messages carry their name. A parent who also works at the
+school finds only the family's own conversations on the parent side, in
+Messages, Waiting for you, the bell and Rahat there: Sanjay Shah's question to
+Ms Rao (teacher; Kabir's mother) about his daughter Riya stays on her staff
+side, and its address on the parent side opens nothing
+(`readFamilyRequests()` and `readFamilyConversation()`, #1942). Parents reply with buttons first: on
 the school's question, while it waits on the family, "Yes", "No" and "Thank
 you", each written as the parent's words with the button's code beside them,
 and "Reply" for anything else; once the school has answered the

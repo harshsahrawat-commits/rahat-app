@@ -25,10 +25,10 @@
 
 import { z } from "zod";
 import { REQUEST_LIMITS } from "@/lib/requests/compose";
-import { familyMe, readFamily } from "@/lib/requests/family";
+import { familyMe, readFamily, readFamilyConversation, readFamilyRequests } from "@/lib/requests/family";
 import { conversationHref, familyActions, familyWithWhom, isFamilyTurn, requestChild } from "@/lib/requests/family-messages";
 import { MESSAGES_WORDS } from "@/lib/requests/messages";
-import { readConversation, readRequestPeople, readRequests, type Conversation, type Me, type RequestPerson, type RequestSummary } from "@/lib/requests/read";
+import { readRequestPeople, type Conversation, type Me, type RequestPerson, type RequestSummary } from "@/lib/requests/read";
 import { CARD_WAITING } from "../cards";
 import { ParentMessage, parentMessageTitle, ParentReply, PARENT_MESSAGE_TOOL, PARENT_REPLY_TOOL } from "../changes/parent-messages";
 import { findChild } from "./parent-child";
@@ -46,7 +46,7 @@ const PEOPLE_SHOWN = 20;
 export type FamilyRequestReads = {
   /** Who the parent is to a conversation: every child of theirs, one taken off the school's record too (#1593). */
   me(ctx: ParentToolContext): Promise<Me>;
-  /** The family's conversations at this school, open ones first, then the newest (the parent's Messages list). */
+  /** The family's conversations at this school, open ones first, then the newest (the parent's Messages list); never one the parent holds as staff (#1942). */
   list(ctx: ParentToolContext, me: Me): Promise<RequestSummary[]>;
   /** One conversation with its messages, or null when the parent may not read it. */
   conversation(ctx: ParentToolContext, requestId: string, me: Me): Promise<Conversation | null>;
@@ -60,8 +60,8 @@ export const REAL_FAMILY_REQUEST_READS: FamilyRequestReads = {
     if (!own.ok) throw own.error;
     return familyMe(own.children);
   },
-  list: (ctx, me) => readRequests(ctx.db, [ctx.schoolId], me),
-  conversation: (ctx, requestId, me) => readConversation(ctx.db, requestId, me),
+  list: (ctx, me) => readFamilyRequests(ctx.db, [ctx.schoolId], me),
+  conversation: (ctx, requestId, me) => readFamilyConversation(ctx.db, requestId, me),
   people: (ctx, childId) => readRequestPeople(ctx.db, ctx.schoolId, "parent", childId),
 };
 

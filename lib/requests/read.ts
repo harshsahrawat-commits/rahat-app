@@ -368,11 +368,12 @@ async function withRecipients(db: Db, rows: RequestRow[], me: Me): Promise<Reque
  * neither skipped nor read twice, as it could be in an order that a new
  * message changes. A read that fails throws (readData), never a short list.
  */
-async function readEveryOpen(db: Db, schoolIds: readonly string[]): Promise<RequestRow[]> {
+async function readEveryOpen(db: Db, schoolIds: readonly string[], aboutStudentIds?: readonly string[]): Promise<RequestRow[]> {
   const rows: RequestRow[] = [];
   let after: string | null = null;
   for (;;) {
     let query = db.from("requests").select(REQUEST_COLUMNS).in("school_id", [...schoolIds]).eq("state", "open");
+    if (aboutStudentIds) query = query.in("about_student_id", [...aboutStudentIds]);
     if (after !== null) query = query.gt("id", after);
     const page: RequestRow[] = readData(await query.order("id").limit(REQUEST_LIST_LIMIT)) ?? [];
     rows.push(...page);
@@ -395,18 +396,18 @@ async function readEveryOpen(db: Db, schoolIds: readonly string[]): Promise<Requ
  * messages nobody is handling (#949). Every open one is read, however many
  * (readEveryOpen, #960), since they decide what waits and what is counted;
  * of the rest, the newest REQUEST_LIST_LIMIT feed "For your information".
+ *
+ * `aboutStudentIds` keeps both reads to the conversations about these
+ * children (readFamilyRequests, lib/requests/family.ts).
  */
-export async function readRequests(db: Db, schoolIds: readonly string[], me: Me, opts: { openOnly?: boolean } = {}): Promise<RequestSummary[]> {
+export async function readRequests(db: Db, schoolIds: readonly string[], me: Me, opts: { openOnly?: boolean; aboutStudentIds?: readonly string[] } = {}): Promise<RequestSummary[]> {
   if (schoolIds.length === 0) return [];
-  const newestClosed = () =>
-    db
-      .from("requests")
-      .select(REQUEST_COLUMNS)
-      .in("school_id", [...schoolIds])
-      .neq("state", "open")
-      .order("last_message_at", { ascending: false })
-      .limit(REQUEST_LIST_LIMIT);
-  const [openRows, rest] = await Promise.all([readEveryOpen(db, schoolIds), opts.openOnly ? null : newestClosed()]);
+  const { aboutStudentIds } = opts;
+  const newestClosed = () => {
+    const closedOnes = db.from("requests").select(REQUEST_COLUMNS).in("school_id", [...schoolIds]).neq("state", "open");
+    return (aboutStudentIds ? closedOnes.in("about_student_id", [...aboutStudentIds]) : closedOnes).order("last_message_at", { ascending: false }).limit(REQUEST_LIST_LIMIT);
+  };
+  const [openRows, rest] = await Promise.all([readEveryOpen(db, schoolIds, aboutStudentIds), opts.openOnly ? null : newestClosed()]);
   const closedRows = rest ? (readData(rest) ?? []) : [];
   // One that closed between the two reads comes back from both; its closed copy is the newer, as nothing reopens.
   const closed = new Set(closedRows.map((r) => r.id));

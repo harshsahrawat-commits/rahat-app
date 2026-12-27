@@ -1,7 +1,6 @@
 import { createRateLimiter } from "@/lib/rate-limit";
 import { checkBody, checkDecline, isChoice, isId, refusalFor, REQUEST_WORDS } from "@/lib/requests/compose";
-import { familyMe, familyQuietLine, parentJson as json, readBody, readFamily } from "@/lib/requests/family";
-import { readConversation } from "@/lib/requests/read";
+import { familyMe, familyQuietLine, parentJson as json, readBody, readFamily, readFamilyConversation } from "@/lib/requests/family";
 import { resolveApiSession } from "@/lib/supabase/api-session";
 
 export const runtime = "nodejs";
@@ -57,7 +56,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ requestI
   const family = await readFamily(session.supabase);
   if (!family.ok) return failed(reads, session.user.id, family.error, "read");
   try {
-    const conversation = await readConversation(session.supabase, requestId, familyMe(family.children));
+    const conversation = await readFamilyConversation(session.supabase, requestId, familyMe(family.children));
     if (!conversation) return json({ ok: false, error: NOT_YOURS }, 404);
     const r = conversation.request;
     const justSent = new URL(req.url).searchParams.get("sent") === "1" && r.side === "asker" && r.state === "open" && conversation.messages.length === 1;

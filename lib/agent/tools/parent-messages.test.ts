@@ -129,6 +129,20 @@ describe("family_messages", () => {
     await expect(REAL_FAMILY_REQUEST_READS.me({ ...context(), db: down as never })).rejects.toBeTruthy();
   });
 
+  it("Ms Rao (teacher; Aarav's mother) asks on the parent side: only her family's conversations are listed or opened, never one she holds as a teacher (#1942)", async () => {
+    const own = { staffId: null, childIds: new Set([AARAV.id]) };
+    const row = (id: string, over: Record<string, unknown>) => ({ id, school_id: SCHOOL, kind: "question", title: "Homework", state: "open", asker_kind: "family", asker_name: "Ms Rao", asker_staff_id: null, asker_student_id: AARAV.id, about_student_id: AARAV.id, about_section_id: null, about_on: null, needed_by: null, sent_at: "2026-11-10T03:00:00Z", sent_on: TODAY, last_message_at: "2026-11-10T03:00:00Z", last_message_side: "asker", expires_on: "2026-11-17", closed_at: null, closed_side: null, decline_reason: null, decline_words: null, ...over });
+    const recipientRow = (id: string) => ({ request_id: id, kind: "staff", staff_id: MEERA, student_id: null, name: "Meera Iyer", label: null, department_id: null, claimed_by: null, handed_at: null, accepted_at: null, accepted_by: null, first_reply_at: null, reached_at: "2026-11-10T03:00:00Z" });
+    const hers = row(REQ, {});
+    // Sanjay Shah wrote to her, as a teacher, about his daughter.
+    const sanjays = row(uid(41), { asker_name: "Sanjay Shah", asker_student_id: uid(42), about_student_id: uid(42) });
+    const list = createMockSupabase({ responses: { "requests.select": (chain) => ({ data: chain.some((c) => c.method === "eq" && c.args[0] === "state") ? [sanjays, hers] : [] }), "request_recipients.select": { data: [recipientRow(REQ), recipientRow(uid(41))] } } });
+    expect((await REAL_FAMILY_REQUEST_READS.list({ ...context(), db: list as never }, own)).map((r) => r.id)).toEqual([REQ]);
+    const open = (r: typeof hers) => createMockSupabase({ responses: { "requests.select": { data: r }, "request_recipients.select": { data: recipientRow(r.id) }, "request_messages.select": { data: [] } } });
+    expect(await REAL_FAMILY_REQUEST_READS.conversation({ ...context(), db: open(sanjays) as never }, uid(41), own)).toBeNull();
+    expect((await REAL_FAMILY_REQUEST_READS.conversation({ ...context(), db: open(hers) as never }, REQ, own))?.request.id).toBe(REQ);
+  });
+
   it("tells the sides by the children Messages counts, not by the ones the parent's pages list (#1593)", async () => {
     // Riya's record was taken back: her parent's pages list Aarav alone.
     const own = { staffId: null, childIds: new Set([AARAV.id, RIYA.id]) };

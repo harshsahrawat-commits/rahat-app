@@ -39,8 +39,8 @@ import { notDoneOpen } from "../lib/homework/rules";
 import { NAMED_ROLES, canTakeNameAway, colleaguesToName, nameStillCounts, namesToList, namingDays, offeredDays, type Naming } from "../lib/attendance/naming";
 import { colleaguesToAsk, opensRegister } from "../lib/requests/cover";
 import { holderOf } from "../lib/pay/salaries";
-import { handOverCouldClose, sideOf, staffMeFrom } from "../lib/requests/read";
-import { familyMe } from "../lib/requests/family";
+import { handOverCouldClose, sideOf, staffMeFrom, toSummary } from "../lib/requests/read";
+import { familyMe, isTheFamilys } from "../lib/requests/family";
 import { readsSectionAttendance } from "../app/[school]/classes/read";
 import { countTest } from "../app/[school]/marks/read";
 import { readPlacedChildren } from "../app/[school]/admin/teaching/read";
@@ -36447,6 +36447,50 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         expect(database).toBe("asker");
         expect(sideOf(row, staffMeFrom(staffId, children))).toBe(database);
         expect(sideOf(row, familyMe(children.map((c) => ({ id: c.student_id, schoolId: S1, onParentSide: c.on_parent_side }))))).toBe(database);
+      });
+    });
+
+    it("Ms Rao (teacher; Aarav's mother) finds on the parent side exactly the conversations Aarav's father, who does not work at the school, may read, and none of those she holds as a teacher (#1942)", async () => {
+      await inTx(async (as) => {
+        await people();
+        // GPAR5, Aarav's other parent, stands for his father. TSEC is Ms Rao. GPAR is also a parent of another child, in 3-B.
+        const parentOf = async (uid: string, guardian: string, child: string) => {
+          await client.query(
+            `insert into student_guardians (school_id, student_id, guardian_id, relation, confirmed_at, confirmed_by)
+             values ($1, $2, $3, 'mother', now(), $4)`,
+            [S1, child, guardian, uid],
+          );
+        };
+        await parentOf(TSEC, await insId("insert into guardians (school_id, full_name, user_id) values ($1, 'Ms Rao', $2) returning id", [S1, TSEC]), s.stuPriA);
+        await parentOf(GPAR, await insId("select id from guardians where school_id = $1 and user_id = $2", [S1, GPAR]), s.stuPriB);
+        const rao = await staffOf(TSEC);
+        const ask = async (uid: string, side: string, toKind: string, toStaff: string | null, o: Options = {}) => {
+          await as(uid);
+          return (await send(side, toKind, toStaff, o)).request_id;
+        };
+        const familys = [
+          await ask(GPAR5, "parent", "office", null, { student: s.stuPriA }),
+          await ask(TSEC, "parent", "office", null, { student: s.stuPriA }),
+          await ask(GPAR5, "parent", "staff", rao, { student: s.stuPriA }),
+          await ask(RCT, "staff", "family", null, { student: s.stuPriA }),
+        ].sort();
+        const work = [
+          await ask(GPAR, "parent", "staff", rao, { student: s.stuPriB }),
+          await ask(RCT, "staff", "staff", rao, { student: s.stuPriA }),
+          await ask(TSEC, "staff", "office", null),
+        ].sort();
+
+        await as(GPAR5);
+        expect((await seen()).requests).toEqual(familys);
+        await as(TSEC);
+        expect((await seen()).requests).toEqual([...familys, ...work].sort());
+        // What the parent side does with her read (lib/requests/family.ts, readFamilyRequests).
+        const children = (await client.query<{ student_id: string; school_id: string; on_parent_side: boolean }>("select * from my_own_children()")).rows;
+        const me = familyMe(children.map((c) => ({ id: c.student_id, schoolId: c.school_id, onParentSide: c.on_parent_side })));
+        const rows = (await client.query("select * from requests where about_student_id = any($1::uuid[])", [[...me.childIds]])).rows;
+        const recipients = new Map((await client.query("select * from request_recipients where current")).rows.map((x) => [x.request_id, x]));
+        const shown = rows.map((r) => toSummary(r as Parameters<typeof toSummary>[0], recipients.get(r.id) ?? null, me)).filter((r) => isTheFamilys(r, me));
+        expect(shown.map((r) => r.id).sort()).toEqual(familys);
       });
     });
 
