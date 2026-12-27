@@ -136,7 +136,7 @@ describe("test_marks", () => {
     const averaged = await marksTool("test_marks", marksReads({ page: vi.fn(async () => page({ average: { entered: 6, value: 17.3333 } })) })).run({ testId: TEST }, undefined);
     expect((averaged.output as { classAverage: string }).classAverage).toBe("17.33");
     // Five or more marks in and still no average: it is closed to this person (#1713).
-    const closed = await marksTool("test_marks", marksReads({ page: vi.fn(async () => page({ average: { entered: 6, value: null } })) })).run({ testId: TEST }, undefined);
+    const closed = await marksTool("test_marks", marksReads({ page: vi.fn(async () => page({ average: { entered: 5, value: null } })) })).run({ testId: TEST }, undefined);
     expect((closed.output as { classAverage: string }).classAverage).toBe("You can't see the class average for this test");
   });
 

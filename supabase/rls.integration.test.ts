@@ -21887,6 +21887,90 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
         });
       });
 
+      for (const how of ["leaves the school", "moves to 3-B"]) it(`Mrs Iyer, Class teacher of 3-A, keeps the class average of a test only 3-A sat after one child ${how}`, async () => {
+        await inTx(async (as) => {
+          const { group, test } = await remedialEnglish();
+          await addStaff(COORD, S1, "teacher", "class teacher of 3-A");
+          await client.query("delete from responsibility_assignments where code = 'class_teacher' and section_id = $1", [s.secPriA]);
+          await client.query("insert into responsibility_assignments (school_id, staff_id, code, section_id, valid_from) values ($1, $2, 'class_teacher', $3, '2026-04-01')", [S1, await staffOf(COORD), s.secPriA]);
+          const kids = await join(group, s.secPriA, 8);
+          await marked(test, kids, 10);
+          await client.query("update assessments set published_at = now() where id = $1", [test]);
+          expect(await average(as, COORD, test)).toBe("10.0");
+          await as(null);
+          const status = how === "leaves the school" ? "completed" : "section_changed";
+          await client.query(`update enrollments set valid_to = ${TODAY} - 1, status = $2 where student_id = $1 and valid_to is null`, [kids[0], status]);
+          if (status === "section_changed") {
+            await client.query(`insert into enrollments (school_id, student_id, admission_id, section_id, session_id, valid_from) select school_id, student_id, admission_id, $2, session_id, ${TODAY} from enrollments where student_id = $1 order by valid_from desc limit 1`, [kids[0], s.secPriB]);
+          }
+          // Not average(): that compares with today's marks table, where the gone child's mark is closed.
+          await as(COORD);
+          expect(one(await client.query<{ class_average: string | null }>("select class_average::text from test_average($1)", [test])).class_average).toBe("10.0");
+        });
+      });
+      it("Mrs Iyer, in-charge of Class III, keeps the class average of a test after one of its children leaves the school", async () => {
+        await inTx(async (as) => {
+          const { group, test } = await remedialEnglish();
+          await addStaff(COORD, S1, "counselor", "in-charge of Class III");
+          await client.query(
+            "insert into responsibility_assignments (school_id, staff_id, code, class_level_ids, valid_from) select $1, $2, 'in_charge', array[class_level_id], '2026-04-01' from sections where id = $3",
+            [S1, await staffOf(COORD), s.secPriA],
+          );
+          const kids = await join(group, s.secPriA, 8);
+          await marked(test, kids, 10);
+          await client.query("update assessments set published_at = now() where id = $1", [test]);
+          expect(await average(as, COORD, test)).toBe("10.0");
+          await as(null);
+          await client.query(`update enrollments set valid_to = ${TODAY} - 1, status = 'completed' where student_id = $1 and valid_to is null`, [kids[0]]);
+          // Not average(): that compares with today's marks table, where the gone child's mark is closed.
+          await as(COORD);
+          expect(one(await client.query<{ class_average: string | null }>("select class_average::text from test_average($1)", [test])).class_average).toBe("10.0");
+        });
+      });
+      it("Mrs Iyer, in-charge of Class III with published marks taken away for 3-A, gets no class average while the one mark of a child since moved to 7-A is closed to her", async () => {
+        await inTx(async (as) => {
+          const { group, test } = await remedialEnglish();
+          await addStaff(COORD, S1, "counselor", "in-charge of Class III");
+          await client.query(
+            "insert into responsibility_assignments (school_id, staff_id, code, class_level_ids, valid_from) values ($1, $2, 'in_charge', array[$3::uuid], '2026-04-01')",
+            [S1, await staffOf(COORD), s.lvl3],
+          );
+          const [mover] = await join(group, s.secPriA, 1);
+          await marked(test, [s.stuPriB, ...(await join(group, s.secPriB, 4))], 10);
+          await marked(test, [mover], 16);
+          await client.query("update assessments set published_at = now() where id = $1", [test]);
+          await takeAway(COORD, "marks.see_published", { section: s.secPriA });
+          await client.query(`update enrollments set valid_to = ${TODAY} - 1, status = 'section_changed' where student_id = $1 and valid_to is null`, [mover]);
+          await client.query(`insert into enrollments (school_id, student_id, admission_id, section_id, session_id, valid_from) select school_id, student_id, admission_id, $2, session_id, ${TODAY} from enrollments where student_id = $1 order by valid_from desc limit 1`, [mover, s.secSec]);
+          expect(await average(as, COORD, test)).toBeNull();
+        });
+      });
+      it("Mrs Iyer, Class teacher of 3-A, gets no class average while the one mark of a child who moved to 3-B before the test is closed to her", async () => {
+        await inTx(async (as) => {
+          const { group, test } = await remedialEnglish();
+          await addStaff(COORD, S1, "teacher", "class teacher of 3-A");
+          await client.query("delete from responsibility_assignments where code = 'class_teacher' and section_id = $1", [s.secPriA]);
+          await client.query("insert into responsibility_assignments (school_id, staff_id, code, section_id, valid_from) values ($1, $2, 'class_teacher', $3, '2026-04-01')", [S1, await staffOf(COORD), s.secPriA]);
+          const [mover, ...stay] = await join(group, s.secPriA, 9);
+          await client.query(`update enrollments set valid_to = ${TODAY} - 8, status = 'section_changed' where student_id = $1 and valid_to is null`, [mover]);
+          await client.query(`insert into enrollments (school_id, student_id, admission_id, section_id, session_id, valid_from) select school_id, student_id, admission_id, $2, session_id, ${TODAY} - 7 from enrollments where student_id = $1 order by valid_from desc limit 1`, [mover, s.secPriB]);
+          await marked(test, stay, 10);
+          await marked(test, [mover], 16);
+          await client.query("update assessments set published_at = now() where id = $1", [test]);
+          expect(await average(as, COORD, test)).toBeNull();
+        });
+      });
+      it("Mrs Sharma, with entering marks taken away for 3-B and Class teacher of 3-B, gets no class average before the test is published", async () => {
+        await inTx(async (as) => {
+          const { group, test } = await remedialEnglish();
+          await client.query("delete from responsibility_assignments where code = 'class_teacher' and section_id = $1", [s.secPriB]);
+          await client.query("insert into responsibility_assignments (school_id, staff_id, code, section_id, valid_from) values ($1, $2, 'class_teacher', $3, '2026-04-01')", [S1, await staffOf(TPRI), s.secPriB]);
+          await takeAway(TPRI, "marks.enter", { section: s.secPriB });
+          await marked(test, [s.stuPriA, ...(await join(group, s.secPriA, 4))], 10);
+          await marked(test, [s.stuPriB], 16);
+          expect(await average(as, TPRI, test)).toBeNull();
+        });
+      });
       it("Mrs Iyer, Class teacher of 3-A, gets no class average of a published test of the group of 3-A and 3-B whose one mark of 3-B she does not read; the principal does, and so does she when that child was absent", async () => {
         await inTx(async (as) => {
           const { group, test } = await remedialEnglish();

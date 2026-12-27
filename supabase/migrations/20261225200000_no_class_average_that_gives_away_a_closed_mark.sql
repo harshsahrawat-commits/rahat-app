@@ -14,6 +14,12 @@
 -- again because this function reads past the table's rules. A change to that
 -- policy changes them too; the database tests compare the two.
 --
+-- ONE MARK MORE COUNTS AS OPEN. The table goes by the Section a child sits in
+-- today, so a leaver's old mark is closed to their Class teacher, and nearly
+-- every Section loses a child in a year. A Class teacher or in-charge of the
+-- Section the child sat in on the test's day had read that mark, so it takes
+-- no average from them. An ability taken away still closes it.
+--
 -- The count of marks entered is as before. The screens tell "not enough marks
 -- yet" from "not for you" by it.
 
@@ -33,7 +39,35 @@ language sql stable security definer set search_path = '' as $$
                      or (mk.student_id in (select public.children_in_scope('marks.see_published'))
                        and mk.student_id not in (select public.children_closed_to_me('marks.see_published'))
                        and p_test in (select public.tests_published()))
-                   ) is not true) not between 1 and 4
+                   ) is not true
+                     -- A Class teacher or in-charge read the mark of a child who
+                     -- sat in their Section on the day of the test: the child
+                     -- leaving or moving since closes nothing.
+                     and not (
+                       p_test in (select public.tests_published())
+                       and mk.student_id not in (select public.children_closed_to_me('marks.see_published'))
+                       and exists (
+                         select 1
+                           from public.assessments t
+                           join public.enrollments e
+                             on e.school_id = t.school_id and e.student_id = mk.student_id
+                            and e.status <> 'entered_in_error' and e.valid_from <= t.conducted_on
+                            and (e.valid_to is null or e.valid_to >= t.conducted_on)
+                           join public.sections sec on sec.id = e.section_id and sec.school_id = e.school_id
+                           join public.my_responsibilities() r on r.school_id = t.school_id
+                          where t.id = p_test
+                            and e.section_id not in (select public.sections_closed_to_me('marks.see_published'))
+                            and (
+                              (r.code = 'class_teacher' and r.section_id = e.section_id)
+                              or (r.code = 'in_charge'
+                                and (r.class_level_ids is null or sec.class_level_id = any(r.class_level_ids))
+                                and exists (
+                                  select 1 from public.my_staffing() m
+                                   where m.school_id = t.school_id and 'marks.see_published' = any(m.codes)
+                                ))
+                            )
+                       )
+                     )) not between 1 and 4
               then round(avg(mk.obtained_marks), 1) end
   from public.marks mk
   where mk.assessment_id = p_test

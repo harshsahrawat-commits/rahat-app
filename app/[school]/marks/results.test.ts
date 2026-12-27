@@ -166,6 +166,22 @@ describe("a Section's results", () => {
     expect(Math.max(...lists.map((c) => (c.args[1] as string[]).length))).toBeLessThanOrEqual(IDS_PER_READ);
   });
 
+  it("hands the Section's table which class average is closed to the person (#1713)", async () => {
+    const { actor } = actorWith({
+      "sections.select": { data: { id: "sec4a", name: "A", class_levels: { name: "Class 4", short_name: "4" } } },
+      "teaching_group_sections.select": { data: [{ teaching_group_id: "g1" }] },
+      "enrollments.select": { data: [{ student_id: "c1", roll_no: "1", valid_from: "2026-04-01", students: { full_name: "Aarav" } }] },
+      "assessments.select": { data: [{ ...test(1), teaching_group_id: "g1" }] },
+      "teaching_groups.select": { data: [{ id: "g1", subject_id: "sub1" }] },
+      "subjects.select": { data: [{ id: "sub1", name: "Mathematics" }] },
+      "rpc.test_average": { data: [{ marks_entered: 6, class_average: null }] },
+    });
+
+    const results = await readSectionResults(actor, "sec4a");
+
+    expect(results?.subjects[0]?.tests[0]?.averageClosed).toBe(true);
+  });
+
   it("lists a child placed twice in the Section today once, with the newer place's roll number (#1076)", async () => {
     const { actor } = actorWith({
       "sections.select": { data: { id: "sec4a", name: "A", class_levels: { name: "Class 4", short_name: "4" } } },
