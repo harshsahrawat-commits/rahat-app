@@ -33452,6 +33452,7 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
               expect(await subjects(fx.next, s.stuPriA)).toBe(result === "placed" ? 1 : 0);
               await as(OFF);
             };
+            const office = await staffOf(OFF);
             await as(OFF);
             await client.query(LEFT, [s.stuPriA, -7]);
             await says([[-11, "promoted"]], -7, "left");
@@ -33459,10 +33460,44 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
             await says([[-25, "withdrawn"]], -25, "left");
             await client.query(CORRECTED, [s.stuPriA, -25, -7]);
             await says([[-11, "promoted"]], -7, "left");
+            // The history names the office person for the leaving and for the correction.
+            await as(null);
+            const told = await client.query<{ action: string; actor_id: string | null }>(
+              `select action, actor_id from events where entity_id = $1 and action in ('student.withdrawn', 'student.last_day_corrected')`,
+              [s.stuPriA],
+            );
+            expect(new Set(told.rows.map((r) => r.action)).size).toBe(2);
+            expect(told.rows.map((r) => r.actor_id)).toEqual(told.rows.map(() => office));
+            await as(OFF);
             await client.query(CORRECTED, [s.stuPriA, -7, -2]);
             await says([[-11, "promoted"], [-2, "withdrawn"]], -2, "placed");
             await client.query(CORRECTED, [s.stuPriA, -2, -7]);
             await says([[-11, "promoted"]], -7, "left");
+          });
+        });
+
+        it("Aarav's leaving on 17 March was recorded in March, so 1 April gave him no place in 4-A: a correction to 9 April is refused and changes nothing, never leaving him in no Section, and one to 31 March is taken", async () => {
+          await inTx(async (as) => {
+            const fx = await sunriseStarting(-10);
+            const list = await savedFour(as, fx);
+            await as(OFF);
+            await client.query(LEFT, [s.stuPriA, -25]);
+            await as(null);
+            await savedOn(list, -20);
+            await run();
+            const stands = async (day: number) => {
+              await as(null);
+              expect((await placesOf(s.stuPriA)).map((p) => p.slice(2))).toEqual([[day, "withdrawn"]]);
+              expect(await lastDay(s.stuPriA)).toBe(day);
+              await as(OFF);
+            };
+            await stands(-25);
+            for (const day of [-2, -10]) {
+              expect(await hintFrom(CORRECTED, [s.stuPriA, -25, day])).toBe("membership_outside_session");
+              await stands(-25);
+            }
+            await client.query(CORRECTED, [s.stuPriA, -25, -11]);
+            await stands(-11);
           });
         });
 

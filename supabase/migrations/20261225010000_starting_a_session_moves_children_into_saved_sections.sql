@@ -705,6 +705,12 @@ begin
      and not (v_line.result = 'left' and p_on >= v_line.placed_from) then
     return false; -- last year's place already stands as this day needs it
   end if;
+  -- Known to be leaving before the step, so it gave no place in the new Section:
+  -- a day in the new year would leave them in no Section, and is refused in words
+  -- by the rule that holds every place to its own year (membership_outside_session).
+  if v_line.result = 'left' and v_line.placed_from is null and v_line.to_section_id is not null and p_on > v_line.last_day then
+    return false;
+  end if;
 
   -- A place in the new year this day comes before: taken back.
   if v_line.result = 'placed' then
