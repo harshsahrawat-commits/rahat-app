@@ -260,8 +260,9 @@ Only a child's own name says so: "Vijay eighteen" with only Vinay Rao, left off 
 no child on the sheet.
 Roll order steps past them, and after such a mark waits for a name, as after any mark whose child was not settled.
 When a listed child leaves the sheet while it is on (someone else enters the marks now, or the child left the class),
-roll order ends (`freshNext`): that paper may still be in the teacher's pile, so each bare mark is asked about until
-she says "roll order" again and reads who is next.
+roll order ends (`freshNext`) and the page says "Roll order has stopped, because a child is no longer on this sheet."
+That paper may still be in the teacher's pile, so each bare mark is asked about until she says "roll order" again and
+reads who is next.
 Sarvam is told their names after the listed ones, as many as fit in its 50 terms (`namesToHear`), so a big group's
 listed names are never cut into words for them. Where section 6 is on, "Did you mean Souvik Das?" goes on "You don't
 enter Sauvik Dey's marks." when the model answered with both.

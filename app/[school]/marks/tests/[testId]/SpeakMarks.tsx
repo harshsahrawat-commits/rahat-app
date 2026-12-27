@@ -246,13 +246,16 @@ export default function SpeakMarks({ schoolId, asksAbout, rows, leftOut, current
 
   const speak = useSpeak({ schoolId, side: "staff", names, onWords });
 
-  // A mark typed into the row roll order fills next moves the place on (roll order never changes a mark already entered).
+  // A mark typed into the row roll order fills next moves the place on (roll order never changes a mark already
+  // entered), and a child who leaves the sheet ends it, which she is told unless everyone had a mark.
   useEffect(() => {
-    const fresh = freshNext(voice.current, childrenOf(rows, leftOut));
-    if (fresh === voice.current) return;
+    const before = voice.current;
+    const fresh = freshNext(before, childrenOf(rows, leftOut));
+    if (fresh === before) return;
     voice.current = fresh;
+    if (!fresh.dictation.rollOrder && before.dictation.next !== null) add({ tone: "info", text: S.rollOrderStopped });
     showNext();
-  }, [rows, leftOut, showNext]);
+  }, [rows, leftOut, add, showNext]);
 
   // A name left hanging, or a mark's whole number, when she stopped is not joined to what she says after pressing again.
   useEffect(() => {

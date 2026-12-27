@@ -243,6 +243,10 @@ describe("Speak marks on the page", () => {
       expect(nextRow()).toBe(boxOf("Harsh Verma").closest("li"));
       await draw([AADHYA!], [HARSH!, NAIR, MEERA]);
       expect(nextRow()).toBeNull();
+      const stopped = `Roll order has stopped, because a child is no longer on this sheet. Say "roll order" to start it again.`;
+      expect(lines()[0]).toBe(stopped);
+      await draw([AADHYA!], [NAIR, MEERA]);
+      expect(lines().filter((l) => l === stopped)).toHaveLength(1);
       saveMark.mockClear();
       await say("eighteen");
       expect(lines()[0]).toBe(`Didn't catch whose mark "eighteen" is. Say the name and the mark.`);
@@ -251,6 +255,18 @@ describe("Speak marks on the page", () => {
       // "Roll order" again starts from the top of the sheet as it is now.
       await say("roll order");
       expect(nextRow()).toBe(boxOf("Aadhya Menon").closest("li"));
+    });
+
+    it("says nothing about roll order when a child leaves after every child has a mark, or when it was never started", async () => {
+      await draw([AADHYA!, HARSH!], [NAIR, MEERA]);
+      await say("Aadhya eighteen");
+      await draw([AADHYA!], [HARSH!, NAIR, MEERA]);
+      expect(lines()).toEqual(["Aadhya Menon: 18"]);
+      await draw([AADHYA!, HARSH!], [NAIR, MEERA]);
+      await say("Harsh Verma nineteen, roll order");
+      expect(lines()[0]).toBe("Every child in roll order has a mark.");
+      await draw([AADHYA!], [HARSH!, NAIR, MEERA]);
+      expect(lines()[0]).toBe("Every child in roll order has a mark.");
     });
 
     it("says \"Vijay\" matches no child when only Vinay Rao, who isn't listed, has a name like it, and asks who was meant", async () => {

@@ -235,6 +235,7 @@ export const MARKS_COPY = {
     next: "Next",
     nextIs: (name: string) => `Next in roll order: ${name}.`,
     allDone: "Every child in roll order has a mark.",
+    rollOrderStopped: 'Roll order has stopped, because a child is no longer on this sheet. Say "roll order" to start it again.',
     notSaved: (name: string, why: string) => `${name}'s mark wasn't saved. ${why}`,
   },
 
