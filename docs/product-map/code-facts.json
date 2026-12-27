@@ -22287,6 +22287,11 @@
      "from": "screen"
     },
     {
+     "action": "setup-settings.savePrivateVisitsFromAge",
+     "at": "app/[school]/admin/settings/SettingsManager.tsx:36",
+     "from": "screen"
+    },
+    {
      "action": "setup-settings.savePtmTimes",
      "at": "app/[school]/admin/settings/SettingsManager.tsx:36",
      "from": "screen"

@@ -2,7 +2,7 @@
 purpose: How Rahat models a school (sessions, Classes, Sections, subjects, teaching groups, staff accounts and the admin) and the steps of the rebuild
 read_when: Changing sessions, Classes, Sections, subjects, teaching groups, staff accounts or the admin, or planning a rebuild step
 kind: living
-verified: 2026-12-26 at 44288352
+verified: 2026-12-27 at 7aca33de
 ---
 
 # How Rahat understands a school
@@ -1501,7 +1501,9 @@ whose roll number is missing, not a whole number or past the last slot apart
 **Private visits to the medical room** (`private_visits_from_age`, migration
 `20261223200000`; Harsh, 22 December 2026): from which age, 10 to 18, a child
 may keep a visit between them and the medical room. None is chosen at first,
-and the family is then told of every visit. No screen sets it yet.
+and the family is then told of every visit. The admin sets it on Settings,
+"Private visits", and each school is asked in its onboarding week
+([question 34](school-onboarding-plan.md#the-onboarding-week-questions)).
 
 **Handing a small child over at the bus stop** (`bus_handover_class`, migration
 `20261224030000`; [transport.md](transport.md#the-boarding-record-20261224030000)):

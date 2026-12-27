@@ -176,7 +176,7 @@ test("11. A new teacher joins and signs in: Anita adds Ravi Kumar as a TGT who t
 });
 
 test("26. A child's visit to the medical room reaches his family: Ms Joseph, the new nurse, writes Aarav's headache and sends him home; Pooja, his mother, reads it each time it changes, and Tarun, his Class teacher, is told", async ({ cast }) => {
-  walks("/[school]/admin/staff/add", "/[school]/medical-room", "/parent", "/parent/children/[studentId]", "/[school]", "/[school]/students/[studentId]");
+  walks("/[school]/admin/staff/add", "/[school]/admin/settings", "/[school]/medical-room", "/parent", "/parent/children/[studentId]", "/[school]", "/[school]/students/[studentId]");
   const nurse = { name: "Ms Joseph", email: "ms.joseph@dev-school.test" };
   const child = "Aarav Test";
 
@@ -192,8 +192,20 @@ test("26. A child's visit to the medical room reaches his family: Ms Joseph, the
     await expect(add.getByText(new RegExp(`^Added ${nurse.name}\\. Their sign-in is ready`))).toBeVisible();
   });
 
+  await step("Step 2: Anita allows private visits to the medical room, from 13 years; Priya, the principal, is told that page is the admin's", async () => {
+    await anita.goto(`${SCHOOL}/admin/settings`);
+    const visits = anita.getByRole("region", { name: "Private visits" });
+    await expect(visits.getByText("Not allowed. Families are told of every visit.", { exact: true })).toBeVisible();
+    await visits.getByRole("textbox", { name: /^From age/ }).fill("13");
+    await visits.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(visits.getByText("Allowed from 13 years", { exact: true })).toBeVisible();
+    const priya = await cast.as("priya");
+    await priya.goto(`${SCHOOL}/admin/settings`);
+    await expect(priya.getByRole("heading", { level: 1, name: "This page is for the school's admin." })).toBeVisible();
+  });
+
   const joseph = await cast.asNewcomer(nurse.name, nurse.email);
-  await step("Step 2: Ms Joseph opens Medical room from her side menu, finds Aarav and reads his allergies, his conditions and his mother's phone before writing anything", async () => {
+  await step("Step 3: Ms Joseph opens Medical room from her side menu, finds Aarav and reads his allergies, his conditions and his mother's phone before writing anything", async () => {
     // The Medical room's plan (Harsh, 22 December 2026), check 2. The facts are the sample school's, as journey 16 reads them.
     await joseph.getByRole("navigation", { name: "Main menu" }).getByRole("link", { name: "Medical room", exact: true }).click();
     await expect(joseph.getByRole("heading", { level: 1, name: "Medical room" })).toBeVisible();
@@ -206,10 +218,10 @@ test("26. A child's visit to the medical room reaches his family: Ms Joseph, the
     }
   });
 
-  await step("Step 3: Ms Joseph writes his headache, water and rest; he is still in the medical room", async () => {
+  await step("Step 4: Ms Joseph writes his headache, water and rest; he is still in the medical room", async () => {
     await joseph.getByRole("radio", { name: "Headache", exact: true }).check();
     await joseph.getByRole("textbox", { name: "Given", exact: true }).fill("Water and rest");
-    // The school has not allowed private visits, so there is nothing to untick (Harsh, 22 December 2026).
+    // Aarav, born 14 March 2017, is younger than the 13 the school chose, so there is nothing to untick (Harsh, 22 December 2026).
     await expect(joseph.getByText("This child's family is told of every visit.", { exact: true })).toBeVisible();
     await expect(joseph.getByRole("checkbox", { name: "Tell family" })).toHaveCount(0);
     await joseph.getByRole("button", { name: "Save visit" }).click();
@@ -218,17 +230,17 @@ test("26. A child's visit to the medical room reaches his family: Ms Joseph, the
     await expect(here.getByText(/^Since \d{1,2}:\d{2} [ap]m$/)).toBeVisible();
   });
 
-  // Each visit is told to the family as it is written, and the sample school allows no private visits (the plan, checks 3 to 5).
+  // Each visit is told to the family as it is written, and Aarav is too young for a private one (the plan, checks 3 to 5).
   const pooja = await cast.as("pooja");
   const line = (words: string) => pooja.getByRole("region", { name: "For your information" }).getByRole("listitem").filter({ hasText: words });
-  await step("Step 4: Pooja reads on her home page that Aarav went to the medical room, why, what he was given, and that he is not yet marked as back in class or sent home", async () => {
+  await step("Step 5: Pooja reads on her home page that Aarav went to the medical room, why, what he was given, and that he is not yet marked as back in class or sent home", async () => {
     await pooja.goto("/parent");
     await expect(
       line(`${child} went to the medical room`).getByText(/^Headache · Given: Water and rest · Came \d{1,2}:\d{2} [ap]m · Not yet marked as back in class or sent home$/),
     ).toBeVisible();
   });
 
-  await step("Step 5: Ms Joseph finishes the visit, sent home, and nobody is left in the medical room", async () => {
+  await step("Step 6: Ms Joseph finishes the visit, sent home, and nobody is left in the medical room", async () => {
     await joseph.getByRole("button", { name: `Finish: ${child}` }).click();
     await joseph.getByRole("radio", { name: "Sent home", exact: true }).check();
     await joseph.getByRole("button", { name: "Save visit" }).click();
@@ -238,7 +250,7 @@ test("26. A child's visit to the medical room reaches his family: Ms Joseph, the
     await expect(row.getByText(nurse.name, { exact: true })).toBeVisible();
   });
 
-  await step("Step 6: Pooja's line now says Aarav was sent home, and Open visit brings her to the visit on his page, with Ms Joseph's name", async () => {
+  await step("Step 7: Pooja's line now says Aarav was sent home, and Open visit brings her to the visit on his page, with Ms Joseph's name", async () => {
     // As on a slow phone: she presses before any section of his page has come, and the attendance, above the visit,
     // comes last and pushes it down.
     await pooja.route(/\/api\/parent\/children\/[^/]+\/.+/, async (route) => {
