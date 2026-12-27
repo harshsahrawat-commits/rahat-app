@@ -25,7 +25,6 @@
  * app/[school]/students/[studentId]/TransferPackage.tsx.
  */
 
-import { looksLikeTransferCertificate } from "@/lib/admissions/leaving";
 import { dayWithWeekday } from "@/lib/school/dates";
 import { addDays } from "@/lib/calendar/days";
 import type { PackageRow, TransferClockState } from "./transfer-package";
@@ -95,8 +94,8 @@ export const SEND_WORDS = {
 export type SendIssue = { id: string; kind: string; number: string; title: string; issued_at: string; family_visible_from?: string | null };
 
 /** Where a listed document goes in the email: the TC, other certificates, report cards, the progress record. */
-function rank(i: SendIssue): number {
-  if (i.kind === "certificate") return looksLikeTransferCertificate(i.title) ? 0 : 1;
+function rank(i: SendIssue, tc: string | null): number {
+  if (i.kind === "certificate") return i.id === tc ? 0 : 1;
   return i.kind === "report_card" ? 2 : i.kind === "progress_record" ? 3 : 4;
 }
 
@@ -108,9 +107,11 @@ function rank(i: SendIssue): number {
 export function packageToSend(rows: readonly PackageRow[], issues: readonly SendIssue[], listed: readonly string[]): string[] {
   const cover = rows.find((r) => r.part === "cover_page" && r.applies && r.ready && r.issue_id)?.issue_id ?? null;
   const numbers = new Set(listed);
+  // The database says which one is the TC: a title ends with the child's name, which may hold "T.C." (#1970).
+  const tc = rows.find((r) => r.part === "transfer_certificate")?.issue_id ?? null;
   const inside = issues
     .filter((i) => numbers.has(i.number) && i.id !== cover)
-    .sort((a, b) => rank(a) - rank(b) || a.issued_at.localeCompare(b.issued_at) || a.number.localeCompare(b.number))
+    .sort((a, b) => rank(a, tc) - rank(b, tc) || a.issued_at.localeCompare(b.issued_at) || a.number.localeCompare(b.number))
     .map((i) => i.id);
   return [...new Set([...(cover ? [cover] : []), ...inside])];
 }

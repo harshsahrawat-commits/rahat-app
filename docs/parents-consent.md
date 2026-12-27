@@ -2,7 +2,7 @@
 purpose: How a parent is asked, at first sign-in, whether the school may keep their child's record in Rahat. What the law asks of that page, the owner's decisions, how each answer is recorded, and what is not built yet
 read_when: Changing family_consent_words, family_consent_contacts or family_consent_answers, consent_words(), parent_consents(), answer_consent(), child_consents(), families_consent(), set_family_consent_contact(), family_consent_papers, consent_paper_form(), record_consent_paper() or mark_consent_paper_mistake(), the consent page's words or its screens, or adding anything new Rahat keeps about a child or a family
 kind: living
-verified: 2026-12-27 at 58d871c1
+verified: 2026-12-27 at 7aca33de
 ---
 # Parents' consent
 
