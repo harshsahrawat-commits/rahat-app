@@ -160,7 +160,14 @@ function toWhom(day: BusDay, rider: Rider, tap: KeptTap): string | null {
   return id ? (safetyOf(day, rider)?.mayCollect.find((c) => c.id === id)?.name ?? null) : null;
 }
 
+/**
+ * What keeps this child safe, while the child's journey is on. The last list
+ * the phone read still holds it after a Bus empty made with no signal, but
+ * bus_safety() answers nothing for a journey that is over, so neither does this.
+ */
 export function safetyOf(day: BusDay, rider: Rider): Safety | null {
+  const journey = day.journeys.find((j) => j.route === rider.route && j.trip === rider.trip);
+  if (!journey || journey.finishedAt !== null) return null;
   return day.safety.find((s) => s.route === rider.route && s.trip === rider.trip && s.student === rider.student) ?? null;
 }
 

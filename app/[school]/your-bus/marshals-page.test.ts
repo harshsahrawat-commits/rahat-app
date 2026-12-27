@@ -13,7 +13,7 @@ import type { OnTheBus } from "./use-bus-day";
 const { mockBus } = vi.hoisted(() => ({ mockBus: vi.fn() }));
 vi.mock("./use-bus-day", () => ({ useBusDay: mockBus }));
 
-import BusToday, { EarlierTaps } from "./BusToday";
+import BusToday, { EarlierTaps, marshalsHand } from "./BusToday";
 
 const at = (clock: string) => Date.parse(`2027-01-04T${clock}:00+05:30`);
 const child = (id: string, name: string, over: Partial<Rider> = {}): Rider => ({
@@ -101,6 +101,20 @@ describe("Your bus in Kavita's (marshal) hand", () => {
     for (const seen of [phone("marshal", { journeys: [{ ...ON, leftAt: at("14:10"), finishedAt: at("15:00") }], riders }), phone("marshal", { journeys: [ON], riders }, { over: true })]) {
       for (const button of ["[On board]", "[Undo]", "[Set off]", "[Bus empty]", "[Start]", "[Not listed]"]) expect(seen).not.toContain(button);
     }
+  });
+});
+
+describe("what Diya's (1-A) name opens for Kavita (marshal): blood group, allergies, phones", () => {
+  const opens = (day: Partial<BusDay>, over: Partial<OnTheBus> = {}) => {
+    answer({ day: { ...DAY, ...day }, ...over });
+    return marshalsHand(mockBus()).safetyOf(DIYA)?.allergies ?? null;
+  };
+
+  it("while the bus is on its way they are there; once the bus is empty, and on the list of a day gone by, they are shut", () => {
+    expect(opens({ journeys: [ON] })).toBe("Peanuts");
+    expect(opens({ journeys: [ON] }, { signal: "none", waiting: 1 })).toBe("Peanuts");
+    expect(opens({ journeys: [{ ...ON, finishedAt: at("15:00") }] })).toBeNull();
+    expect(opens({ journeys: [ON] }, { over: true, signal: "none" })).toBeNull();
   });
 });
 

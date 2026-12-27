@@ -29,7 +29,7 @@ export default function BusToday({ first, school, user, job }: { first: BusDay; 
   const [tapped, setTapped] = useState<{ trip: Trip; while: Trip } | null>(null);
   const shown = tapped?.while === opensOn ? tapped.trip : opensOn;
   const routes = routesOf(bus.day, shown);
-  const hand: Hand | undefined = job === "marshal" ? { tap: bus.over ? undefined : bus.tap, signal: bus.signal === "ok", safetyOf: (rider) => safetyOf(bus.day, rider) } : undefined;
+  const hand = job === "marshal" ? marshalsHand(bus) : undefined;
   return (
     <>
       <Signal bus={bus} signInAddress={signInFor(school.slug)} />
@@ -47,6 +47,13 @@ export default function BusToday({ first, school, user, job }: { first: BusDay; 
     </>
   );
 }
+
+/** What the marshal can tap, and read under a child's name; neither on the list of a day gone by. */
+export const marshalsHand = (bus: OnTheBus): Hand => ({
+  tap: bus.over ? undefined : bus.tap,
+  signal: bus.signal === "ok",
+  safetyOf: (rider) => (bus.over ? null : safetyOf(bus.day, rider)),
+});
 
 /**
  * For somebody on no bus today whose last taps are still on the phone: a

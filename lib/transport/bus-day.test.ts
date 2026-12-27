@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { asksStop, hasNoTap, holdsUp, isOnBoard, needsForm, needsWhy, phaseOf, routesOf, tapsFor, tapsInPlace, tripAt, usualStop, withSaved, withTaps, type BusDay, type KeptTap, type Rider } from "./bus-day";
+import { asksStop, hasNoTap, holdsUp, isOnBoard, needsForm, needsWhy, phaseOf, routesOf, safetyOf, tapsFor, tapsInPlace, tripAt, usualStop, withSaved, withTaps, type BusDay, type KeptTap, type Rider, type Safety } from "./bus-day";
 
 // What Kavita (marshal of Bus 4) sees and can tap on one day (docs/transport.md,
 // "The marshal's page"; checks 9 to 14 of the plan). Whether Rahat takes each
@@ -69,6 +69,41 @@ describe("a tap shows on the marshal's page before it has been sent", () => {
   it("once Rahat has them saved, nothing is marked as not sent", () => {
     const after = withSaved(day({ journeys: [journey()], riders: [rider("aarav")] }), [tap("on", { who: "aarav" })]);
     expect(one(after, "aarav")).toMatchObject({ state: "on", notSent: false });
+  });
+});
+
+describe("what a child's name opens for Kavita (marshal of Bus 4): blood group, allergies, phones and who may collect", () => {
+  const HOME = "to_home" as const;
+  const SCHOOL = "to_school" as const;
+  const safe = (student: string, trip: "to_school" | "to_home", allergies: string, collector: string, route = "r1"): Safety => ({
+    route, trip, student, bloodGroup: "B+", allergies, phones: [{ name: `${student}'s mother`, relation: "mother", phone: "9800000001" }], mayCollect: [{ kind: "person", id: `may-${student}`, name: collector, relation: null }],
+  });
+  const all = [safe("diya", HOME, "Peanuts", "Meena Verma"), safe("aarav", HOME, "Dust", "Ravi Verma"), safe("diya", SCHOOL, "Peanuts, morning", "Nobody"), safe("aarav", SCHOOL, "Dust, morning", "Nobody"), safe("diya", HOME, "Peanuts, second route", "Asha Sharma", "r2")];
+  const both = ["diya", "aarav", "kabir"].flatMap((id) => [rider(id), rider(id, { trip: SCHOOL })]);
+  const list = day({ journeys: [journey(), journey({ trip: SCHOOL }), journey({ route: "r2" })], riders: [...both, rider("diya", { route: "r2" })], safety: all });
+  const opened = (d: BusDay) => d.riders.map((r) => [r.student, r.route, r.trip, safetyOf(d, r)?.allergies ?? null]);
+
+  it("each child's own, on each journey and route, and nothing for Kabir, for whom Rahat gave nothing", () => {
+    expect(opened(list)).toEqual([
+      ["diya", "r1", HOME, "Peanuts"], ["diya", "r1", SCHOOL, "Peanuts, morning"],
+      ["aarav", "r1", HOME, "Dust"], ["aarav", "r1", SCHOOL, "Dust, morning"],
+      ["kabir", "r1", HOME, null], ["kabir", "r1", SCHOOL, null],
+      ["diya", "r2", HOME, "Peanuts, second route"],
+    ]);
+    expect(safetyOf(list, rider("aarav"))).toEqual(all[1]);
+    expect(safetyOf(list, rider("someone", { student: null, notListed: true }))).toBeNull();
+  });
+
+  it("nothing any more once she taps Bus empty with no signal, nor when Rahat saved it and the list could not be read again; the other journeys keep theirs", () => {
+    const handed = tap("handed", { who: "diya", person: "may-diya", madeAt: at("14:30") });
+    const empty = tap("empty", { madeAt: at("15:00") });
+    for (const after of [withTaps(list, [handed, empty]), withSaved(list, [handed, empty]), withTaps(withSaved(list, [handed]), [empty])]) {
+      expect(phaseOf(after.journeys[0], HOME)).toBe("finished");
+      expect(opened(after).filter(([, route, trip]) => route === "r1" && trip === HOME)).toEqual([["diya", "r1", HOME, null], ["aarav", "r1", HOME, null], ["kabir", "r1", HOME, null]]);
+      expect(opened(after).flatMap(([, , , allergies]) => allergies ?? [])).toEqual(["Peanuts, morning", "Dust, morning", "Peanuts, second route"]);
+      // Who took Diya still stands beside her name.
+      expect(one(after, "diya")).toMatchObject({ state: "handed", to: "Meena Verma" });
+    }
   });
 });
 

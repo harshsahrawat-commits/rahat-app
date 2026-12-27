@@ -404,7 +404,8 @@ signal: every step is one or two taps, and every tap works without a signal.
 - **The name of a child opens** the blood group, the allergies, the phones with
   "Call", and the rarer taps: "Other stop" (with the reason), "Back at school"
   (with whom), "Hand over" for a bigger child. The page has them from Start to
-  "Bus empty" and lets go of them after it, as `bus_safety()` does.
+  "Bus empty" and shows them no more after it, as `bus_safety()` does: also when
+  she taps "Bus empty" with no signal, and on the list of a day gone by.
 - **Not listed** is for a child who gets on and is on no list: she writes the
   name and the Class as the child says them, and cannot search the school's
   children. Mr Khan (Transport in-charge) says who it is.

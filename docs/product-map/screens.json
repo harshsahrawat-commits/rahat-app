@@ -5517,7 +5517,7 @@
      "label": "OK",
      "does": "Puts away the taps Rahat did not save, once she has read why",
      "calls": null,
-     "at": "app/[school]/your-bus/BusToday.tsx:95"
+     "at": "app/[school]/your-bus/BusToday.tsx:102"
     }
    ],
    "leadsTo": [
@@ -5525,7 +5525,7 @@
      "to": "/sign-in",
      "label": "Sign in",
      "when": "Only once the sign-in has ended while the page stood open; signing in brings the person back to this page, and the taps that wait on the phone are sent then",
-     "at": "app/[school]/your-bus/BusToday.tsx:80"
+     "at": "app/[school]/your-bus/BusToday.tsx:87"
     }
    ],
    "access": [

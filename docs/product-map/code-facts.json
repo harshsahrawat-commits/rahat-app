@@ -141898,7 +141898,7 @@
     {
      "kind": "link",
      "computed": "signInAddress",
-     "at": "app/[school]/your-bus/BusToday.tsx:80",
+     "at": "app/[school]/your-bus/BusToday.tsx:87",
      "from": "screen"
     },
     {
