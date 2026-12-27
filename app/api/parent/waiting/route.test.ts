@@ -916,7 +916,7 @@ describe("GET /api/parent/waiting", () => {
     const body = await (await GET(req())).json();
     expect(body.information).toEqual([
       expect.objectContaining({
-        key: "library:l1:given:2026-11-12",
+        key: `library:l1:given:${TODAY}`,
         what: "Riya Sharma borrowed The Blue Umbrella from the school library",
         detail: "Return it by 12 Nov 2026. After that the late fee is ₹1 a day.",
         studentId: RIYA,
@@ -925,7 +925,7 @@ describe("GET /api/parent/waiting", () => {
     ]);
     expect(supabase.callsFor("rpc.library_child_books").map((c) => c.args[0])).toEqual([{ p_school: SCHOOL_A, p_student: RIYA }]);
 
-    signedIn({ ...reads, "cleared_items.select": { data: [{ item_key: "library:l1:given:2026-11-12" }] } });
+    signedIn({ ...reads, "cleared_items.select": { data: [{ item_key: `library:l1:given:${TODAY}` }] } });
     expect((await (await GET(req())).json()).information).toEqual([]);
 
     signedIn({ ...reads, "rpc.library_child_books": { error: { message: "boom" } } });
