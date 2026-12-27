@@ -34668,6 +34668,24 @@ rlsDescribe("RLS — school-as-tenant isolation, roles and the access rule", () 
           await walkJob(at, [...off, [{ corrected: -11 }, []], ["stays", []], ["reopen", [null]]]);
         });
 
+        it("a waiting job that began on its own last day once 2026-27 was corrected, and that Anita then removes, stays removed when 2026-27 is reopened", async () => {
+          await inTx(async (as) => {
+            const leaving = (days: string) => client.query(`update staff set left_on = ${days} where user_id = $1 and school_id = $2`, [TPRI, S1]);
+            const fx = await sunriseStarting(-2, false);
+            await yearEnds(-9);
+            await makeClassTeacher(TPRI, s.secPriA);
+            await client.query(`update responsibility_assignments set valid_from = ${TODAY} - 7, valid_to = ${TODAY} - 5 where section_id = $1 and code = 'class_teacher'`, [s.secPriA]);
+            await leaving(`${TODAY} - 8`);
+            await press(as, fx.next);
+            await leaving("null");
+            await correctYearEnd(as, -3);
+            expect(await jobsOf(TPRI, s.secPriA)).toEqual([["class_teacher", -5]]);
+            await client.query("delete from responsibility_assignments where section_id = $1 and code = 'class_teacher'", [s.secPriA]);
+            await press(as, s.sess1);
+            expect(await jobsOf(TPRI, s.secPriA)).toEqual([]);
+          });
+        });
+
         it("Anita can correct 2026-27's last day when somebody else has 3-A on the days Mrs Sharma's waiting job would run: theirs stands", async () => {
           await inTx(async (as) => {
             const fx = await sunriseStarting(-2, false);
