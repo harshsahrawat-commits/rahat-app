@@ -13,8 +13,9 @@
  * refusal arrives in plain words.
  *
  * A worksheet or photo goes on a piece in two steps, as other uploads do: a
- * one-time link takes it from the browser to the person's own upload folder,
- * then the stored bytes are checked and recorded (lib/documents/staff-files.ts).
+ * one-time link takes it from the browser to the folder where files come up,
+ * then the stored bytes are checked, kept in the person's own upload folder
+ * and recorded (lib/documents/staff-files.ts).
  * It reaches families only when the piece is saved with it.
  *
  * The school comes from the address (#34). A read that fails while checking
@@ -217,7 +218,7 @@ async function uploader(slug: string): Promise<{ ok: true; actor: StaffActor; us
   return { ok: true, actor: g.actor, userId: user.id };
 }
 
-/** A one-time link that takes one worksheet or photo from the browser to the person's own upload folder. */
+/** A one-time link that takes one worksheet or photo from the browser to the folder where files come up. */
 export async function homeworkFileLink(
   slug: string,
   input: { type: string; size: number },

@@ -2,7 +2,7 @@
 purpose: How Rahat models a school (sessions, Classes, Sections, subjects, teaching groups, staff accounts and the admin) and the steps of the rebuild
 read_when: Changing sessions, Classes, Sections, subjects, teaching groups, staff accounts or the admin, or planning a rebuild step
 kind: living
-verified: 2026-12-26 at b1b2baf4
+verified: 2026-12-27 at 7aca33de
 ---
 
 # How Rahat understands a school
@@ -448,11 +448,12 @@ the next class. The Rahat bar does the same by a card (`change_teaching_group`,
 `set_group_children`).
 
 A child who leaves the school leaves these groups on their last day (#981).
-When the office records the leaving, each open `chosen` membership of a group
-in that day's session ends on that day, as the child's place does, or is
-removed when it began after that day, so it never held
+When the office records the leaving, every membership of a subject group of
+that day's session that runs past the day ends on it, as the child's place
+does: a ticked one, a whole Section's (#1838), and one that was to end by
+itself later. One that began after that day is removed, so it never held
 (`left_child_leaves_groups()`, called by a trigger on the admission's last
-day, migration `20261124003000`). So the group's classes and notices stop
+day, migrations `20261124003000` and `20261226210000`). So the group's classes and notices stop
 reaching the family from the next day, and the admin can save the group's list
 without first unticking the child. A mark in the group on a test held after
 that day refuses the leaving, as it does for a whole Section's subject, and
@@ -525,9 +526,12 @@ get "not allowed" whatever the day, never a refusal that tells them the
 child has left. And the admin can still take such a
 child out of a group sooner: the end of a ticked membership that is today or
 still to come may be brought earlier, never later and never taken away, an
-exception to "ended once" for a ticked membership (`subject_enrollments_guard()`); an end already
-past stays as it is, and so does the end of an exemption or of a choice with
-no group, whatever its day. A group that closes before the child's last day
+exception to "ended once" for a ticked membership (`subject_enrollments_guard()`).
+Only a corrected last day moves an end later: what the old day ended runs to
+the new one, or to its own end where that is sooner (`correct_last_day()`,
+migration `20261226210000`), also one already past. The admin's own changes
+leave an end already past as it is, and the end of an exemption or of a choice
+with no group, whatever its day. A group that closes before the child's last day
 takes them out on its closing day, as it does everyone else
 (`teaching_groups_closed_ends_memberships()`), and so does a whole Section's
 own subject group (migration `20261124200000`, #1006): the end Rahat gave
@@ -692,6 +696,17 @@ owner chose on 5 December 2026 (audit F-105).
   what else stands on them after it, with who takes each (the re-check's "A
   person's last day", `docs/recheck.md`). School set-up offers only staff
   with no last day for a Section or a group.
+- **A joining day opens the school's children** (#1580). Someone the admin
+  adds ahead of their joining day can sign in and see their own details, the
+  school calendar, the timetable and the staff list, but no child, until that
+  day; what their kind and posts give them starts then too. Until then nobody
+  can ask them to sign, and a colleague's leave or a Class's substitutions go
+  to whoever would have them if they held nothing, most often the principal.
+  The admin account
+  reads every child from the day it is added (a child's fees, bus place and
+  library loans only from its joining day, #1925). The rule is in the database
+  (`my_staffing()`, `staff_has_joined()`), described in
+  [staff-kinds.md](staff-kinds.md), "The joining day opens the children".
 
 ### Other responsibilities
 
@@ -712,7 +727,9 @@ charge of a part of the school", Substitution in Charge, Leave approver,
 Timetable in Charge and Section allotment record the Classes they cover, or none for the whole school. The access rule reads them (#64): an
 in-charge sees what the principal sees for those Classes; the examination
 in-charge, and a head of department or subject coordinator for their subject,
-see published marks; Section allotment brings putting children into Sections;
+see published marks; Section allotment brings putting children into Sections,
+and the published marks of the children coming up to a list of next year for
+one of its Classes (migration `20261227170000`);
 Substitution in Charge brings arranging cover for those Classes, which the
 principal does for any Class nobody holds; Leave approver brings approving the
 leave of the staff who work in those Classes, or are in the departments it
@@ -963,6 +980,29 @@ every list; next year's Class teachers, the office and families read none.
   repeating onto it, or their Section removed from next year), the list goes
   back to open, and the school's record says why (`next_year_list.reopened`).
 - **A Section over its seats is counted, never refused** (`next_year_seats()`).
+- **Whoever holds Section allotment for the Class sees the published marks of
+  the children coming up to its list** (migration `20261227170000`): Mrs Rao,
+  holding Section allotment for Class IV, sees this year's Class III
+  children's published marks, and those tests, once Class IV's list is open,
+  saved or not, and stops when the first day has carried it out, her
+  responsibility ends, putting children into Class IV's Sections is taken
+  away from her, or seeing published marks is taken away from her for the
+  child's Section, Class or the whole school, and for a child who leaves her
+  list (marked as repeating, or whose leaving is recorded). Someone who
+  arranges the list only by an ability, or as an in-charge or a Class
+  teacher, sees none. Never a test not yet published, never remarks, never
+  another Class's children, and not a child marked as repeating into her own
+  Class, whose marks the page says she cannot open. She reads them through
+  one function of her own, `incoming_published_marks_i_see()`: each mark's
+  test, subject, date, full marks, status and marks, and each blank as "No
+  mark yet". No table's rule opens to her, so the marking teacher's private
+  note beside a mark, Rahat's own lines about a child's marks, who published
+  or took back a test, the Marks part of the child's page, the progress
+  cards (a Class I list's UKG cards too), homework, the other subjects'
+  marks beside a remark, Rahat's published-results tool and the child's
+  record stay as they were. That she may look is Harsh's (22 December 2026,
+  14:54Z); these limits are the coordinator's (22 December 2026, 14:54Z, and
+  26 December 2026, 20:22Z and 21:29Z).
 
 Nothing about a child's place changes until the new year's first day: only a
 saved list makes places, then (Harsh, 22 December 2026). Not built yet: the
@@ -1465,6 +1505,12 @@ and the family is then told of every visit. The admin sets it on Settings,
 "Private visits", and each school is asked in its onboarding week
 ([question 34](school-onboarding-plan.md#the-onboarding-week-questions)).
 
+**Handing a small child over at the bus stop** (`bus_handover_class`, migration
+`20261224030000`; [transport.md](transport.md#the-boarding-record-20261224030000)):
+up to which Class, 0 (the classes before Class 1) to 12, a child gets off the
+bus home only by being handed to a named person. Class 5 while the school has
+not chosen. No screen sets it yet.
+
 More settings are added as they are needed.
 
 **The school's details** sit at the top of Settings: its name, its board and
@@ -1637,6 +1683,11 @@ Section in its seats and next roll number.
   account of the school is in use with none (hint `admin_account_stays`,
   migration `20261223150000`): the Staff page says to hand it on instead,
   and, while Hand on is not shown, to make the next person an admin first.
+  An admin account with a last day does not count as the one that keeps the
+  school's admin: while Anita's account has a last day, the school's only
+  other admin account cannot be made a teacher's, lose its sign-in or be
+  removed, so the school is never left with none from her last day on
+  (#1968, migration `20261227110000`).
 - **Handing the account on** (migration `20261223150000`; Harsh, 16 December
   2026; `app/actions/admin-hand-on.ts`). Built, and not shown to schools until
   the next pull request switches it on with user journey 34 (`HAND_ON_OPEN`
@@ -1867,7 +1918,9 @@ Children and their records:
   `family_leaver_access_days`, 20261223140000), and no longer after that
   (20261202200000; `docs/leaving.md`). The screens are
   5b; withdrawing is "Record leaving" on the child's record (documents'
-  signing, S3).
+  signing, S3), and a wrong last day is put right there with "Correct"
+  (`correct_last_day`, #1871; `docs/leaving.md`, "Correcting a child's last
+  day").
 - **A child is never deleted.** Adding a child becomes one database step, so
   Rahat never has to delete a child it added only half way. Then nobody signed
   in may delete a child: a child leaves the school by the dated withdrawal
@@ -2272,7 +2325,36 @@ The owner's decisions:
   admit (`board_registration()`). From 1 November the page says when Rahat asks
   next, for whoever is in those Classes then, and sets nobody apart as leaving:
   this session's children are registered (`forThisSession()`). CBSE also asks
-  for gender and category, which Rahat does not keep, and the page says so.
+  for gender and category; the page says Rahat does not keep them yet, until
+  the screens for the two details below are in.
+  Any other certificate about a child asks at the moment it is wanted, with no
+  clock (migration `20261225060000`): as his family asks for one, as somebody
+  who admits children or issues certificates starts one for him, or as anyone
+  else sends one to be issued (`ask_family_before_certificate()`). A
+  confirmation in the last 30 days is enough, a certificate asks once while it
+  is still to come, a teacher trying one in the Workspace tells the family
+  nothing, and after his last day nobody is asked. The ask falls away when the
+  certificate is issued, declined, given on paper or deleted, or its request
+  is taken back with nothing on its way, and what the family confirmed before
+  stands again (`certificate_ask_counts()`); a confirmation given meanwhile
+  answers it for good, should the certificate come back
+  (`family_confirmations.asks_set_aside`). The child's teachers read what an
+  ask is for, so it names one of the school's own certificates or only
+  "Certificate", never the family's or a colleague's own words. It never sets
+  aside what the family confirmed for CBSE on Board registration
+  (`family_confirm_state()`).
+  Since migration `20261225070000` a child's record also holds his gender
+  (`students.gender`: girl, boy or transgender, the admission form's words)
+  and his category (`students.social_category`: General, SC, ST, OBC or EWS, the list in
+  CBSE's notice of 7 December 2026; UDISE+ asks about EWS apart), which both
+  forms need. Both are empty until his family gives them, and
+  only his family changes them, through `family_change_detail()`. The family,
+  the admin and whoever holds `pupils.admit` for him read them, his Class
+  teacher and other staff do not, though they may read his date of birth: a
+  category is a person's caste, and only whoever fills the forms needs it.
+  `child_record()`, `child_detail_changes()` and `child_detail_checks()` keep
+  to that, and `board_registration()` gives both to the office. The screens
+  come with the app's next change.
   The Students page counts who has not confirmed in each Section that person
   admits children for, names them with "Names", and has one "Ask families" for
   all families, a Class or a Section (`app/[school]/students/confirmation.ts`).
@@ -2343,8 +2425,11 @@ How each piece is enforced is in [staff-kinds.md](staff-kinds.md#6-enforcement).
   teacher sees every subject's published marks for their own Section (and
   enters only the subjects they teach), and the principal (for their part of
   the school), the examination in-charge (every test), a head of department or
-  subject coordinator (their subject), and the office and the counsellor (by
-  their tick, which the admin can take off) see published marks. None of them
+  subject coordinator (their subject), whoever holds Section allotment for a
+  Class (the children coming up to its list of next year, until the first
+  day carries the list out), and the office
+  and the counsellor (by their tick, which the admin can take off) see
+  published marks. None of them
   can change marks. To correct a published mark, the teacher unpublishes
   (everyone else, parents included, stops seeing it), corrects it and
   publishes again. Parents see marks only when the teacher also presses
@@ -2413,7 +2498,10 @@ How each piece is enforced is in [staff-kinds.md](staff-kinds.md#6-enforcement).
   help; the health notes stay with the readers above. Built as
   `child_emergency_card()` (migration `20261214020000_emergency_box.sql`),
   which since `20261222110000` also gives the child's regular medicines and
-  the family's emergency contacts for the box to show.
+  the family's emergency contacts for the box to show. A bus's marshal is not
+  among them: on the road the marshal reads the blood group, the allergies and
+  the phones of the children on that bus, and no condition, medicine or note
+  (`bus_safety()`, [transport.md](transport.md#the-boarding-record-20261224030000)).
 - **Personal details** (date of birth, address) and **family contact details**
   (parents' names, phone numbers and emails) are two abilities. The Class
   teacher (their own Section), subject teachers (the children they teach), the
@@ -2851,8 +2939,9 @@ clear and the ledger keeps. The rules are BEFORE triggers with stable HINTs
 who holds none of the five original kinds in the row's school, so the policy
 refuses them. Places, admissions and memberships are dated, never overwritten:
 once made, they can only be ended (and a roll number, the Class admitted into
-or a leaving reason corrected); the last day is inclusive (`valid_to`,
-`left_on`). Three helpers make the rules readable: `has_original_kind(s)` (the
+or a leaving reason corrected), but for a child's wrong last day, which only
+`correct_last_day` takes back and records again (20261226210000); the last day
+is inclusive (`valid_to`, `left_on`). Three helpers make the rules readable: `has_original_kind(s)` (the
 admin, principal, teacher, office or counsellor, the floor for every record
 until #64), `sees_every_child(s)` (the admin, principal, office and counsellor)
 and `may_change_child(s, stu)`. The access rule (`20261003180000`, #64) made
@@ -2864,14 +2953,14 @@ another trigger), and dropped the three helpers.
 
 | Word in this document | Name in the code (built, or planned for its step) | Step |
 |---|---|---|
-| Admin | `staff.role = 'admin'`; `is_admin(s)` and `is_school_staff(s)`; `has_role()` re-poured so an admin passes every role check, with health information (`student_health_rw` re-created with `and not is_admin(school_id)`) kept out of the admin's reach until #64; `staff_admin_write` replaced by `staff_insert_admin`, `staff_update_privileged` and `staff_delete_admin`; the `staff_role_write_guard` trigger (only an admin of that school, or a connection with no JWT, adds or removes staff, changes a role, `user_id` or `school_id`, or edits an admin's row; the last admin with a login cannot be removed; it sorts after `staff_role_vocab_check`). In the app, `lib/roles.ts` (`roleSatisfies`) mirrors `has_role()`. Migration `20260922120000_admin_account.sql` | 2 |
+| Admin | `staff.role = 'admin'`; `is_admin(s)` and `is_school_staff(s)`; `has_role()` re-poured so an admin passes every role check, with health information (`student_health_rw` re-created with `and not is_admin(school_id)`) kept out of the admin's reach until #64; `staff_admin_write` replaced by `staff_insert_admin`, `staff_update_privileged` and `staff_delete_admin`; the `staff_role_write_guard` trigger (only an admin of that school, or a connection with no JWT, adds or removes staff, changes a role, `user_id` or `school_id`, or edits an admin's row; the last admin with a login and no last day cannot be removed, `20261227110000`; it sorts after `staff_role_vocab_check`). In the app, `lib/roles.ts` (`roleSatisfies`) mirrors `has_role()`. Migration `20260922120000_admin_account.sql` | 2 |
 | Academic session | `academic_sessions` (name, `starts_on`, `ends_on`, `archived_at`), and `schools.current_session_id` as a composite foreign key (no action on delete, so the current session cannot be deleted). Each session's dates replace `schools.academic_year_start_month`, which nothing reads | 3 |
 | Term | `session_terms` (name, `starts_on`, `ends_on`), inside its session | 3 |
 | Class | `class_levels` (`name`, `short_name`, `sort_order`, `standard_level smallint null` from −3 to 12: zero and below is pre-primary, null counts as primary), until 4 October 2026 with a `division` set by trigger from `derive_division(standard_level)` (retired, part 14) | 3 |
 | Section | `sections` (`name` null for the unnamed one, `capacity`), unique by `(session_id, class_level_id, lower(coalesce(name, '')))`; the label comes from `lib/school/labels.ts` and `section_label()`, which share one rule and are tested against each other | 3 |
 | Subject | `subjects` (`name`, `short_name`, `archived_at`) | 3 |
 | Subject taught in a Class | `class_subjects`, with `taught_to` (`whole_section` or `by_choice`) and `choice_block` (the choice's name, required for `by_choice`), unique by session, Class and subject | 3 |
-| Setting, and the words for Class and Section | `school_settings` (one row per chosen setting: `term_for_class`, `term_for_section`, `pass_mark_percent`, `quiet_hours`, `parents_may_message`, `standing_answer_hours`, the cover settings `cover_max_a_day`, `cover_principal` and `cover_order` of `docs/timetable.md`, `late_work_step_days` of `docs/communication.md`, "Late work moves up the line", and the notice period's `staff_notice_days`, `family_notice_days`, `leaver_access_days` and `family_leaver_access_days` of `docs/leaving.md`; a long leave's `long_leave_plan_days` of `docs/leave.md`; the medical room's `private_visits_from_age`; `homework_hand_in` of `docs/homework.md`; no row means the default), checked by `school_setting_is_valid()`; the registry in `lib/settings/registry.ts`; the words in `lib/terms.ts`, used by all new Class and Section copy | 3 |
+| Setting, and the words for Class and Section | `school_settings` (one row per chosen setting: `term_for_class`, `term_for_section`, `pass_mark_percent`, `quiet_hours`, `parents_may_message`, `standing_answer_hours`, the cover settings `cover_max_a_day`, `cover_principal` and `cover_order` of `docs/timetable.md`, `late_work_step_days` of `docs/communication.md`, "Late work moves up the line", and the notice period's `staff_notice_days`, `family_notice_days`, `leaver_access_days` and `family_leaver_access_days` of `docs/leaving.md`; a long leave's `long_leave_plan_days` of `docs/leave.md`; the medical room's `private_visits_from_age`; `homework_hand_in` of `docs/homework.md`; the school bus's `bus_handover_class` and `bus_phone` of `docs/transport.md`; no row means the default), checked by `school_setting_is_valid()`; the registry in `lib/settings/registry.ts`; the words in `lib/terms.ts`, used by all new Class and Section copy | 3 |
 | Designation (post title) | `staff_designations` (name, `sort_order`, `archived_at`; a designation in use cannot be deleted, it is archived; since `20261003120000` also `kind_id`, the kind it belongs to, `built_in_key`, the Rahat preset it came from, fixed once set, and `usual_level_from`/`usual_level_to`, the Class levels it usually teaches), `staff.designation_id` (composite key into the same school). Every school is seeded with the 43 presets of `lib/school/presets.ts` by `seed_default_staff_designations` from the schools trigger. Migrations `20260929120000_staff_kinds_and_designations.sql` and `20261003120000_staff_presets_and_abilities.sql` | 4a, #225 |
 | Kind of account | `staff_kinds` (name, description, `codes` from the permission catalogue, `built_in_key` for Rahat's twelve defaults, `base_role`, `no_sign_in`, status draft/active/retired, `version`), `staff_kind_proposals` (what Rahat proposed and what the admin decided), `staff.kind_id`; `staff.role` is DERIVED from the kind by `staff_a_kind_derives_role` (a signed-in caller gives a kind, never a role word; the five built-in kinds keep their words, every other kind derives `custom`); `seed_default_staff_kinds()` runs from a trigger on `schools`; `staff.joined_on`, `staff.left_on`; `auth_account_id()` and `auth_end_sessions()`, service role only. `is_school_staff()` and `students_select_school_staff` admit `custom`; `staff_role_write_guard` re-poured so the kind, the designation and the joined and left dates are the admin's too; `vocab_admin_write` narrowed from the principal to the admin. The catalogue is `lib/permissions/catalogue.ts`; the check `can()` in `lib/permissions/check.ts`, used since the access rule (#64, #186), for example by the attendance register; `students_select_school_staff` became `students_select_staff` in the tidy-up ([staff-kinds.md](staff-kinds.md)) | 4a |
 | Responsibility, including Class teacher | `responsibility_assignments` (`staff_id`, `code`, optional `section_id`, `class_level_id` and `subject_id`, `valid_from`, `valid_to`, `note`); the codes are the vocab domain `responsibility`: the global row `class_teacher`, which requires a Section (`class_teacher_needs_section`), and the school's own rows, added from the Staff screen. The global `co_class_teacher` row went in the access rule's tidy-up (#198), which also holds a Section to one Class teacher at a time (`class_teacher_taken`, the Section locked while it checks). One open row per person, code and Section; a row keeps its person, code and Section (`responsibility_moves`) and is ended, never deleted (no delete policy or grant). A person's last day, set or moved earlier, ends their rows and their teaching assignments that run past it (`staff_left_ends_assignments`, a trigger on `staff`, #323). Migrations `20260930120000_teaching_groups_and_responsibilities.sql`, `20261110120000_leavers_assignments_end.sql` | 4b |
@@ -2884,7 +2973,7 @@ another trigger), and dropped the three helpers.
 | Subject membership | `subject_enrollments` (student, session, subject, optional teaching group, `source` `section_default` or `chosen`, `status` `active` or `exempt`, `valid_from`, `valid_to`); the end date says a subject was dropped. An exemption, or a choice not yet in a group, stands alone for its subject; grouped memberships (theory and a practical batch) may sit side by side. Since the access rule's tidy-up, read by the admin, `pupils.admit`, the group's teachers and those the details rule reaches; written with `pupils.admit` and by the child's Class teacher (`children_i_class_teach()`). The admin ticks the children of a group they made through `set_group_children(group, children)` (security definer, signed-in only, admin of the group's school only; it repeats the place, exemption and marks checks of `subject_enrollments_guard()`, which steps aside for a caller with neither `pupils.admit` nor the child's Class; hints `group_fills_itself`, `group_session_over`, `group_children_too_many`, `group_child_not_placed`, `group_child_exempt`, `group_child_has_marks`). Migration `20261109120000`, reverse `supabase/reverse/20261109120000_group_children.sql` | 5a, #64, My calendar 7 |
 | Attendance mark | `attendance`, rebuilt: `section_id`, `session_id`, `day`, `slot` (only `'day'` for now), `teaching_group_id` (empty, kept for period-wise attendance), `status`, `notes`; unique by child, day and slot. A mark requires the child's place in that Section on that day (`attendance_needs_place`, #87). `validate_status_vocab` accepts only Rahat's own rows, so attendance takes only the four global marks (#88). Since step 5b: `marked_by` and `marked_at`, filled by `attendance_guard` from the signed-in person who set the status (never from the request; a note alone keeps them); the same guard refuses a signed-in change to a day older than the six before today (`attendance_locked`) or still to come (`attendance_future`), and lets Rahat's own housekeeping through on any day. Read and recorded by the access rule since #64 (`attendance.see`, `attendance.mark`; [staff-kinds.md](staff-kinds.md#6-enforcement)); before it, read by the five original kinds and recorded only by the Teacher kind. Migration `20261001150000` | 5a and 5b |
 | Test | `assessments`, rebuilt: `teaching_group_id`, `session_id` (the group's), `term_id` (a term of that session), `name`, `component` (the vocab domain `assessment_component`: theory, practical, internal assessment, project and oral, and a school's own rows), `grading` (only `marks` until grade scales), `max_marks`, `conducted_on` (inside the session, never empty since migration `20261222190000`, audit F-164), `archived_at`. Read and written by the access rule since #64 (before it, read by the five original kinds and added and changed by a teacher of the group or staff who saw every child); no delete grant; `marks` references it `on delete restrict` (#73). A mark requires the child's active membership of the test's group on the day it was held (`mark_needs_membership`, #87), and is never above the maximum | 5a |
-| Placing and moving children | `admit_and_place_student` (a new child, their admission and, given a Section, their place, in one transaction), `admit_student` (a child already on the list, coming back), `place_student`, `move_student` (the old place ends the day before, `section_changed`), `end_enrollment` (`promoted`, `repeated`, `completed`, or `withdrawn` from the Section while the admission stays open) and `withdraw_student` (the place and the admission end with the last day and the reason). Security invoker, so the table rules decide; each writes a ledger line. `move_preview` (security definer, for whoever holds `pupils.place` for both Sections) makes a move and puts it back, answering the groups that end, those that begin with the day each begins, and the subjects left with no group, counting places from the first day on, those that start later included (migration `20261222215000`). `enter_admission_in_error` (security definer, for whoever holds `pupils.admit`) takes a fresh admission back as a mistake: the place never stood, the record is archived and gives its admission number back (#575) | 5a |
+| Placing and moving children | `admit_and_place_student` (a new child, their admission and, given a Section, their place, in one transaction), `admit_student` (a child already on the list, coming back), `place_student`, `move_student` (the old place ends the day before, `section_changed`), `end_enrollment` (`promoted`, `repeated`, `completed`, or `withdrawn` from the Section while the admission stays open) and `withdraw_student` (the place and the admission end with the last day and the reason); `correct_last_day` (security definer, for whoever admits that child) moves a recorded last day, and `preview_last_day` answers what it would change and saves nothing (migration `20261226210000`). The others are security invoker, so the table rules decide; each writes a ledger line. `move_preview` (security definer, for whoever holds `pupils.place` for both Sections) makes a move and puts it back, answering the groups that end, those that begin with the day each begins, and the subjects left with no group, counting places from the first day on, those that start later included (migration `20261222215000`). `enter_admission_in_error` (security definer, for whoever holds `pupils.admit`) takes a fresh admission back as a mistake: the place never stood, the record is archived and gives its admission number back (#575) | 5a |
 | Re-poured with the same signatures | `in_division()` (from today's teaching assignments on open groups and Class-teacher and co-class-teacher responsibilities, for the five original kinds only; dropped in the access rule's tidy-up), `teaches_group()` (date-aware), and the parent functions `parent_children_display()`, `parent_pending_confirmations()` (both label a child by the open place in the school's current session, so each child appears once, #66) and `parent_child_attendance(stu)` (one row per day: `class_label` is the Section's label, `section` its name, `subject` empty, `grade` the Class's level, `academic_year` the session's name) | 5a |
 | A Section's roster | the `class_roster` view, rebuilt: the open places of each Section (`section_id`, `session_id`, `enrollment_id`, `roll_no`, `valid_from`) with the child's name, admission number and record details; security invoker. Since the access rule's tidy-up it carries no date of birth or parents' names, which `child_record` gives by the rule | 5a, #64 |
 | The child's identifiers | `identity_claims`, with `claim_type` checked against `admission_no`, `pen`, `apaar`, `board_registration` (#86). A claim stands until `valid_to` closes it: one number of a kind belongs to one child of a school among the standing claims (`identity_claims_standing_value_key`), and a child has at most one standing APAAR ID and one PEN (`identity_claims_one_standing_id_key`). After admission the office (`pupils.admit`) and the admin type a child's APAAR ID and PEN on the child's record, correct a wrong one and take one typed on the wrong child off (`set_child_id()`: a correction or an empty box closes the old claim and keeps it; a record taken back as entered in error gives its number back); the admin, `pupils.admit` and the child's confirmed family read them (`child_ids()`), teachers do not, and the family's page shows them with no way to change them. The transfer cover page prints the standing ones, and is printed again when one changes after it (`transfer_cover_wanted()`). Migration `20261222170000` | 5a, families P6 |

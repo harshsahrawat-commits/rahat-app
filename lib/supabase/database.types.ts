@@ -1356,6 +1356,74 @@ export type Database = {
         }
         Relationships: []
       }
+      bus_answers: {
+        Row: {
+          about: string | null
+          answer: string | null
+          at: string
+          by_name: string
+          by_staff_id: string | null
+          id: string
+          mark_id: string
+          not_known: boolean
+          school_id: string
+          student_id: string | null
+        }
+        Insert: {
+          about?: string | null
+          answer?: string | null
+          at?: string
+          by_name: string
+          by_staff_id?: string | null
+          id?: string
+          mark_id: string
+          not_known?: boolean
+          school_id: string
+          student_id?: string | null
+        }
+        Update: {
+          about?: string | null
+          answer?: string | null
+          at?: string
+          by_name?: string
+          by_staff_id?: string | null
+          id?: string
+          mark_id?: string
+          not_known?: boolean
+          school_id?: string
+          student_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bus_answers_by_staff_id_school_id_fkey"
+            columns: ["by_staff_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "bus_answers_mark_id_school_id_fkey"
+            columns: ["mark_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "bus_marks"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "bus_answers_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bus_answers_student_id_school_id_fkey"
+            columns: ["student_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id", "school_id"]
+          },
+        ]
+      }
       bus_changes: {
         Row: {
           becomes: Json
@@ -1502,6 +1570,542 @@ export type Database = {
           {
             foreignKeyName: "bus_crew_staff_id_school_id_fkey"
             columns: ["staff_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id", "school_id"]
+          },
+        ]
+      }
+      bus_journeys: {
+        Row: {
+          answered: Json
+          bus: string
+          bus_id: string
+          finished_at: string | null
+          finished_by_name: string | null
+          finished_by_staff_id: string | null
+          id: string
+          left_at: string | null
+          on_day: string
+          route: string
+          route_id: string
+          school_id: string
+          started_at: string
+          started_by_name: string
+          started_by_staff_id: string | null
+          trip: string
+        }
+        Insert: {
+          answered?: Json
+          bus: string
+          bus_id: string
+          finished_at?: string | null
+          finished_by_name?: string | null
+          finished_by_staff_id?: string | null
+          id?: string
+          left_at?: string | null
+          on_day: string
+          route: string
+          route_id: string
+          school_id: string
+          started_at: string
+          started_by_name: string
+          started_by_staff_id?: string | null
+          trip: string
+        }
+        Update: {
+          answered?: Json
+          bus?: string
+          bus_id?: string
+          finished_at?: string | null
+          finished_by_name?: string | null
+          finished_by_staff_id?: string | null
+          id?: string
+          left_at?: string | null
+          on_day?: string
+          route?: string
+          route_id?: string
+          school_id?: string
+          started_at?: string
+          started_by_name?: string
+          started_by_staff_id?: string | null
+          trip?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bus_journeys_bus_id_school_id_fkey"
+            columns: ["bus_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "buses"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "bus_journeys_finished_by_staff_id_school_id_fkey"
+            columns: ["finished_by_staff_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "bus_journeys_route_id_school_id_fkey"
+            columns: ["route_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "bus_routes"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "bus_journeys_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bus_journeys_started_by_staff_id_school_id_fkey"
+            columns: ["started_by_staff_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id", "school_id"]
+          },
+        ]
+      }
+      bus_marks: {
+        Row: {
+          at: string
+          at_other_stop: boolean
+          by_name: string
+          by_staff_id: string | null
+          id: string
+          journey_id: string
+          note: string | null
+          passenger_id: string
+          saved_at: string
+          school_id: string
+          seq: number
+          stop: string | null
+          stop_id: string | null
+          student_id: string | null
+          to_check: string | null
+          to_guardian_id: string | null
+          to_name: string | null
+          to_person_id: string | null
+          to_relation: string | null
+          undone_at: string | null
+          undone_by_name: string | null
+          undone_by_staff_id: string | null
+          what: string
+        }
+        Insert: {
+          at: string
+          at_other_stop?: boolean
+          by_name: string
+          by_staff_id?: string | null
+          id: string
+          journey_id: string
+          note?: string | null
+          passenger_id: string
+          saved_at?: string
+          school_id: string
+          seq?: never
+          stop?: string | null
+          stop_id?: string | null
+          student_id?: string | null
+          to_check?: string | null
+          to_guardian_id?: string | null
+          to_name?: string | null
+          to_person_id?: string | null
+          to_relation?: string | null
+          undone_at?: string | null
+          undone_by_name?: string | null
+          undone_by_staff_id?: string | null
+          what: string
+        }
+        Update: {
+          at?: string
+          at_other_stop?: boolean
+          by_name?: string
+          by_staff_id?: string | null
+          id?: string
+          journey_id?: string
+          note?: string | null
+          passenger_id?: string
+          saved_at?: string
+          school_id?: string
+          seq?: never
+          stop?: string | null
+          stop_id?: string | null
+          student_id?: string | null
+          to_check?: string | null
+          to_guardian_id?: string | null
+          to_name?: string | null
+          to_person_id?: string | null
+          to_relation?: string | null
+          undone_at?: string | null
+          undone_by_name?: string | null
+          undone_by_staff_id?: string | null
+          what?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bus_marks_by_staff_id_school_id_fkey"
+            columns: ["by_staff_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "bus_marks_journey_id_school_id_fkey"
+            columns: ["journey_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "bus_journeys"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "bus_marks_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bus_marks_stop_id_school_id_fkey"
+            columns: ["stop_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "bus_stops"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "bus_marks_student_id_school_id_fkey"
+            columns: ["student_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "bus_marks_to_guardian_id_school_id_fkey"
+            columns: ["to_guardian_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "guardians"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "bus_marks_to_person_id_fkey"
+            columns: ["to_person_id"]
+            isOneToOne: false
+            referencedRelation: "early_collection_people"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bus_marks_undone_by_staff_id_school_id_fkey"
+            columns: ["undone_by_staff_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id", "school_id"]
+          },
+        ]
+      }
+      bus_message_children: {
+        Row: {
+          message_id: string
+          school_id: string
+          stop: string | null
+          stop_at: string | null
+          student_id: string
+        }
+        Insert: {
+          message_id: string
+          school_id: string
+          stop?: string | null
+          stop_at?: string | null
+          student_id: string
+        }
+        Update: {
+          message_id?: string
+          school_id?: string
+          stop?: string | null
+          stop_at?: string | null
+          student_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bus_message_children_message_id_school_id_fkey"
+            columns: ["message_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "bus_messages"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "bus_message_children_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bus_message_children_student_id_school_id_fkey"
+            columns: ["student_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id", "school_id"]
+          },
+        ]
+      }
+      bus_messages: {
+        Row: {
+          answers_id: string | null
+          at: string
+          bus: string
+          bus_id: string
+          by_job: string
+          by_name: string
+          by_staff_id: string | null
+          child_name: string | null
+          driver_staff_id: string | null
+          id: string
+          marshal_staff_id: string | null
+          minutes: number | null
+          note: string | null
+          on_day: string
+          route_id: string
+          saved_at: string
+          school_id: string
+          seq: number
+          student_id: string | null
+          trip: string
+          what: string
+        }
+        Insert: {
+          answers_id?: string | null
+          at: string
+          bus: string
+          bus_id: string
+          by_job: string
+          by_name: string
+          by_staff_id?: string | null
+          child_name?: string | null
+          driver_staff_id?: string | null
+          id: string
+          marshal_staff_id?: string | null
+          minutes?: number | null
+          note?: string | null
+          on_day: string
+          route_id: string
+          saved_at?: string
+          school_id: string
+          seq?: never
+          student_id?: string | null
+          trip: string
+          what: string
+        }
+        Update: {
+          answers_id?: string | null
+          at?: string
+          bus?: string
+          bus_id?: string
+          by_job?: string
+          by_name?: string
+          by_staff_id?: string | null
+          child_name?: string | null
+          driver_staff_id?: string | null
+          id?: string
+          marshal_staff_id?: string | null
+          minutes?: number | null
+          note?: string | null
+          on_day?: string
+          route_id?: string
+          saved_at?: string
+          school_id?: string
+          seq?: never
+          student_id?: string | null
+          trip?: string
+          what?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bus_messages_answers_id_school_id_fkey"
+            columns: ["answers_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "bus_messages"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "bus_messages_bus_id_school_id_fkey"
+            columns: ["bus_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "buses"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "bus_messages_by_staff_id_school_id_fkey"
+            columns: ["by_staff_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "bus_messages_driver_staff_id_school_id_fkey"
+            columns: ["driver_staff_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "bus_messages_marshal_staff_id_school_id_fkey"
+            columns: ["marshal_staff_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "bus_messages_route_id_school_id_fkey"
+            columns: ["route_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "bus_routes"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "bus_messages_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bus_messages_student_id_school_id_fkey"
+            columns: ["student_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id", "school_id"]
+          },
+        ]
+      }
+      bus_messages_not_saved: {
+        Row: {
+          answer: string
+          answered_at: string
+          id: string
+          route_id: string
+          school_id: string
+        }
+        Insert: {
+          answer: string
+          answered_at?: string
+          id: string
+          route_id: string
+          school_id: string
+        }
+        Update: {
+          answer?: string
+          answered_at?: string
+          id?: string
+          route_id?: string
+          school_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bus_messages_not_saved_route_id_school_id_fkey"
+            columns: ["route_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "bus_routes"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "bus_messages_not_saved_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      bus_not_riding: {
+        Row: {
+          id: string
+          on_day: string
+          school_id: string
+          student_id: string
+          taken_back_at: string | null
+          taken_back_by_guardian_id: string | null
+          taken_back_by_name: string | null
+          taken_back_by_staff_id: string | null
+          told_at: string
+          told_by_guardian_id: string | null
+          told_by_name: string
+          told_by_side: string
+          told_by_staff_id: string | null
+          trip: string
+        }
+        Insert: {
+          id?: string
+          on_day: string
+          school_id: string
+          student_id: string
+          taken_back_at?: string | null
+          taken_back_by_guardian_id?: string | null
+          taken_back_by_name?: string | null
+          taken_back_by_staff_id?: string | null
+          told_at?: string
+          told_by_guardian_id?: string | null
+          told_by_name: string
+          told_by_side: string
+          told_by_staff_id?: string | null
+          trip: string
+        }
+        Update: {
+          id?: string
+          on_day?: string
+          school_id?: string
+          student_id?: string
+          taken_back_at?: string | null
+          taken_back_by_guardian_id?: string | null
+          taken_back_by_name?: string | null
+          taken_back_by_staff_id?: string | null
+          told_at?: string
+          told_by_guardian_id?: string | null
+          told_by_name?: string
+          told_by_side?: string
+          told_by_staff_id?: string | null
+          trip?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bus_not_riding_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bus_not_riding_student_id_school_id_fkey"
+            columns: ["student_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "bus_not_riding_taken_back_by_guardian_id_school_id_fkey"
+            columns: ["taken_back_by_guardian_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "guardians"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "bus_not_riding_taken_back_by_staff_id_school_id_fkey"
+            columns: ["taken_back_by_staff_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "bus_not_riding_told_by_guardian_id_school_id_fkey"
+            columns: ["told_by_guardian_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "guardians"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "bus_not_riding_told_by_staff_id_school_id_fkey"
+            columns: ["told_by_staff_id", "school_id"]
             isOneToOne: false
             referencedRelation: "staff"
             referencedColumns: ["id", "school_id"]
@@ -2227,6 +2831,7 @@ export type Database = {
           id: string
           position: number
           put_back: string | null
+          put_back_why: string | null
           row_key: NonNullable<Json>
           school_id: string
           summary: string
@@ -2242,6 +2847,7 @@ export type Database = {
           id?: string
           position: number
           put_back?: string | null
+          put_back_why?: string | null
           row_key: NonNullable<Json>
           school_id: string
           summary: string
@@ -2257,6 +2863,7 @@ export type Database = {
           id?: string
           position?: number
           put_back?: string | null
+          put_back_why?: string | null
           row_key?: NonNullable<Json>
           school_id?: string
           summary?: string
@@ -7154,9 +7761,11 @@ export type Database = {
           asked_at: string
           asked_by: string | null
           asked_by_name: string
+          document_id: string | null
           form: string | null
           id: string
           reason: string | null
+          request_id: string | null
           school_id: string
           student_id: string
         }
@@ -7164,9 +7773,11 @@ export type Database = {
           asked_at?: string
           asked_by?: string | null
           asked_by_name: string
+          document_id?: string | null
           form?: string | null
           id?: string
           reason?: string | null
+          request_id?: string | null
           school_id: string
           student_id: string
         }
@@ -7174,13 +7785,29 @@ export type Database = {
           asked_at?: string
           asked_by?: string | null
           asked_by_name?: string
+          document_id?: string | null
           form?: string | null
           id?: string
           reason?: string | null
+          request_id?: string | null
           school_id?: string
           student_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "family_confirm_asks_document_fkey"
+            columns: ["document_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "workspace_documents"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "family_confirm_asks_request_fkey"
+            columns: ["request_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "certificate_requests"
+            referencedColumns: ["id", "school_id"]
+          },
           {
             foreignKeyName: "family_confirm_asks_school_id_fkey"
             columns: ["school_id"]
@@ -7200,6 +7827,7 @@ export type Database = {
       family_confirmations: {
         Row: {
           asks_seen_until: string | null
+          asks_set_aside: string[]
           confirmed_at: string
           confirmed_by_guardian_id: string | null
           confirmed_by_name: string
@@ -7211,6 +7839,7 @@ export type Database = {
         }
         Insert: {
           asks_seen_until?: string | null
+          asks_set_aside?: string[]
           confirmed_at?: string
           confirmed_by_guardian_id?: string | null
           confirmed_by_name: string
@@ -7222,6 +7851,7 @@ export type Database = {
         }
         Update: {
           asks_seen_until?: string | null
+          asks_set_aside?: string[]
           confirmed_at?: string
           confirmed_by_guardian_id?: string | null
           confirmed_by_name?: string
@@ -7693,6 +8323,53 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "feedback_reviews"
             referencedColumns: ["id"]
+          },
+        ]
+      }
+      feedback_pictures: {
+        Row: {
+          created_at: string
+          erase_tries: number
+          erased_at: string | null
+          erasing_since: string | null
+          feedback_id: string
+          last_day: string
+          school_id: string
+          sha256: string
+          size_bytes: number
+          storage_path: string
+        }
+        Insert: {
+          created_at?: string
+          erase_tries?: number
+          erased_at?: string | null
+          erasing_since?: string | null
+          feedback_id: string
+          last_day: string
+          school_id: string
+          sha256: string
+          size_bytes: number
+          storage_path: string
+        }
+        Update: {
+          created_at?: string
+          erase_tries?: number
+          erased_at?: string | null
+          erasing_since?: string | null
+          feedback_id?: string
+          last_day?: string
+          school_id?: string
+          sha256?: string
+          size_bytes?: number
+          storage_path?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "feedback_pictures_feedback_id_school_id_fkey"
+            columns: ["feedback_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "feedback_to_rahat"
+            referencedColumns: ["id", "school_id"]
           },
         ]
       }
@@ -9981,6 +10658,7 @@ export type Database = {
       }
       library_loans: {
         Row: {
+          allowed_by: string | null
           copy_id: string
           created_at: string
           days_kept_late: number
@@ -10007,6 +10685,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          allowed_by?: string | null
           copy_id: string
           created_at?: string
           days_kept_late?: number
@@ -10032,6 +10711,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          allowed_by?: string | null
           copy_id?: string
           created_at?: string
           days_kept_late?: number
@@ -10868,6 +11548,51 @@ export type Database = {
             columns: ["student_id", "school_id"]
             isOneToOne: false
             referencedRelation: "students"
+            referencedColumns: ["id", "school_id"]
+          },
+        ]
+      }
+      notice_added_files: {
+        Row: {
+          content_type: string
+          file_id: string
+          id: string
+          name: string
+          notice_id: string
+          position: number
+          school_id: string
+        }
+        Insert: {
+          content_type: string
+          file_id: string
+          id?: string
+          name: string
+          notice_id: string
+          position: number
+          school_id: string
+        }
+        Update: {
+          content_type?: string
+          file_id?: string
+          id?: string
+          name?: string
+          notice_id?: string
+          position?: number
+          school_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notice_added_files_file_id_school_id_fkey"
+            columns: ["file_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "files"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "notice_added_files_notice_id_school_id_fkey"
+            columns: ["notice_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "notices"
             referencedColumns: ["id", "school_id"]
           },
         ]
@@ -16107,6 +16832,74 @@ export type Database = {
           },
         ]
       }
+      student_last_days: {
+        Row: {
+          admission_id: string
+          ended: Json | null
+          id: string
+          last_day: string
+          recorded_at: string
+          recorded_by: string | null
+          school_id: string
+          student_id: string
+          was_last_day: string | null
+          why: string | null
+        }
+        Insert: {
+          admission_id: string
+          ended?: Json | null
+          id?: string
+          last_day: string
+          recorded_at?: string
+          recorded_by?: string | null
+          school_id: string
+          student_id: string
+          was_last_day?: string | null
+          why?: string | null
+        }
+        Update: {
+          admission_id?: string
+          ended?: Json | null
+          id?: string
+          last_day?: string
+          recorded_at?: string
+          recorded_by?: string | null
+          school_id?: string
+          student_id?: string
+          was_last_day?: string | null
+          why?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "student_last_days_admission_id_student_id_school_id_fkey"
+            columns: ["admission_id", "student_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "student_admissions"
+            referencedColumns: ["id", "student_id", "school_id"]
+          },
+          {
+            foreignKeyName: "student_last_days_recorded_by_school_id_fkey"
+            columns: ["recorded_by", "school_id"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "student_last_days_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "student_last_days_student_id_school_id_fkey"
+            columns: ["student_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id", "school_id"]
+          },
+        ]
+      }
       student_leaves: {
         Row: {
           ends_on: string
@@ -16231,9 +17024,11 @@ export type Database = {
           entered_via: string | null
           father_name: string | null
           full_name: string
+          gender: string | null
           id: string
           mother_name: string | null
           school_id: string
+          social_category: string | null
           source: string | null
           updated_at: string
           verified_at: string | null
@@ -16249,9 +17044,11 @@ export type Database = {
           entered_via?: string | null
           father_name?: string | null
           full_name: string
+          gender?: string | null
           id?: string
           mother_name?: string | null
           school_id: string
+          social_category?: string | null
           source?: string | null
           updated_at?: string
           verified_at?: string | null
@@ -16267,9 +17064,11 @@ export type Database = {
           entered_via?: string | null
           father_name?: string | null
           full_name?: string
+          gender?: string | null
           id?: string
           mother_name?: string | null
           school_id?: string
+          social_category?: string | null
           source?: string | null
           updated_at?: string
           verified_at?: string | null
@@ -17400,6 +18199,14 @@ export type Database = {
         Returns: string
       }
       answer_fit_question: { Args: { p_request: string; p_words: string }; Returns: undefined }
+      answer_bus_mark: {
+        Args: { p_about?: string; p_answer: string | null; p_mark: string; p_not_known?: boolean; p_student?: string }
+        Returns: undefined
+      }
+      answer_bus_message: {
+        Args: { p_answer: string; p_message: string }
+        Returns: undefined
+      }
       answer_meeting: {
         Args: { p_cant_come?: boolean; p_meeting_id: string; p_on: string; p_student?: string }
         Returns: undefined
@@ -17468,6 +18275,17 @@ export type Database = {
         Args: { p_reason?: string; p_students: string[] }
         Returns: number
       }
+      // Called only by the triggers of 20261225060000; nobody may call it directly.
+      ask_family_before_certificate: {
+        Args: {
+          p_certificate: string
+          p_document: string
+          p_request: string
+          p_school: string
+          p_student: string
+        }
+        Returns: undefined
+      }
       ask_family_to_check: {
         Args: { p_field: string; p_note?: string; p_student: string }
           Returns: string
@@ -17529,6 +18347,11 @@ export type Database = {
         Returns: string
       }
       // Called only inside the transport functions (no grant to anyone).
+      bus_answers_to: {
+        Args: { p_mark: string }
+        Returns: Json
+      }
+      // Called only inside the transport functions (no grant to anyone).
       bus_change_logged: {
         Args: {
           p_becomes: Json
@@ -17580,6 +18403,99 @@ export type Database = {
           valid_to: string | null
         }[]
       }
+      // Called only inside the transport functions (no grant to anyone). p_at asks who had the bus on that day as it stood at that minute.
+      bus_crew_on: {
+        Args: { p_at?: string | null; p_day: string; p_school: string }
+        Returns: {
+          bus_id: string
+          job: string
+          staff_id: string
+        }[]
+      }
+      // first_at and last_at are null when no stop has a time any more, driver and marshal when nobody is on the bus that day.
+      bus_day: {
+        Args: { p_day: string; p_school: string }
+        Returns: {
+          bus: string
+          bus_id: string
+          driver: string | null
+          expected: number
+          finished_at: string | null
+          first_at: string | null
+          last_at: string | null
+          left_at: string | null
+          marshal: string | null
+          not_here: number
+          on_board: number
+          route: string
+          route_id: string
+          started_at: string | null
+          trip: string
+          unmarked: number
+        }[]
+      }
+      // As my_bus_day.
+      bus_day_children: {
+        Args: { p_day: string; p_route: string; p_school: string; p_trip: string }
+        Returns: {
+          at_other_stop: boolean
+          child: string
+          is_new: boolean
+          mark_id: string | null
+          marked_by: string | null
+          needs_person: boolean
+          not_listed: boolean
+          note: string | null
+          passenger_id: string
+          section: string | null
+          state: string | null
+          state_at: string | null
+          state_stop: string | null
+          stop_id: string | null
+          student_id: string | null
+          to_check: string | null
+          to_name: string | null
+          to_relation: string | null
+          why_not: string | null
+        }[]
+      }
+      // Called only inside the transport functions (no grant to anyone).
+      bus_day_list: {
+        Args: { p_day: string; p_route: string; p_school: string; p_student?: string; p_trip: string }
+        Returns: {
+          route_id: string
+          stop_id: string
+          student_id: string
+          trip: string
+          why_not: string | null
+        }[]
+      }
+      // Called only inside the transport functions (no grant to anyone).
+      bus_day_rows: {
+        Args: { p_day: string; p_route: string; p_school: string; p_trip: string }
+        Returns: {
+          at_other_stop: boolean
+          child: string
+          is_new: boolean
+          mark_id: string | null
+          marked_by: string | null
+          needs_person: boolean
+          not_listed: boolean
+          note: string | null
+          passenger_id: string
+          section: string | null
+          state: string | null
+          state_at: string | null
+          state_stop: string | null
+          stop_id: string | null
+          student_id: string | null
+          to_check: string | null
+          to_name: string | null
+          to_relation: string | null
+          trip: string
+          why_not: string | null
+        }[]
+      }
       // valid_to is null while nobody was to have the bus after them, and then_staff_id is null when nobody has it on the day after valid_to.
       bus_jobs_left_by: {
         Args: { p_day?: string | null; p_school: string; p_staff: string }
@@ -17613,6 +18529,141 @@ export type Database = {
       }
       // Called only inside the transport functions (no grant to anyone).
       bus_keeper_check: { Args: { p_school: string }; Returns: undefined }
+      // Called only inside the transport functions (no grant to anyone).
+      bus_may_collect: {
+        Args: { p_at?: string | null; p_school: string; p_student: string }
+        Returns: {
+          guardian_id: string | null
+          name: string
+          person_id: string | null
+          phone: string | null
+          relation: string | null
+        }[]
+      }
+      // Called only inside the transport functions (no grant to anyone).
+      bus_me: {
+        Args: { p_school: string }
+        Returns: {
+          name: string
+          staff_id: string
+        }[]
+      }
+      // Called only inside the transport functions (no grant to anyone).
+      bus_message_answers: {
+        Args: { p_message: string }
+        Returns: Json
+      }
+      // minutes is null but for late and early, and where nobody said for how long the bus stopped; stop and stop_at for a child with no place on that bus; answers is a list of {answer, by, at}.
+      bus_messages_to_family: {
+        Args: { p_school: string }
+        Returns: {
+          answers: Json
+          at: string
+          bus: string
+          child: string
+          is_over: boolean
+          message_id: string
+          minutes: number | null
+          note: string | null
+          stop: string | null
+          stop_at: string | null
+          student_id: string
+          trip: string
+          what: string
+        }[]
+      }
+      // The child only where an emergency names one, with no student_id while it is only the name that was written down; the driver and the marshal, who were on the bus then, only where it stopped or needs help; answers is a list of {answer, by, at}.
+      bus_messages_to_school: {
+        Args: { p_from: string; p_school: string }
+        Returns: {
+          answers: Json
+          at: string
+          bus: string
+          by_job: string
+          by_name: string
+          child: string | null
+          children: number
+          driver: string | null
+          driver_phone: string | null
+          finished_at: string | null
+          marshal: string | null
+          marshal_phone: string | null
+          message_id: string
+          minutes: number | null
+          note: string | null
+          on_day: string
+          route_id: string
+          section: string | null
+          stands: boolean
+          student_id: string | null
+          trip: string
+          what: string
+        }[]
+      }
+      // Called only inside the transport functions (no grant to anyone).
+      bus_mine_today: {
+        Args: { p_school: string }
+        Returns: string[]
+      }
+      // Called only inside the transport functions (no grant to anyone).
+      bus_needs_person: {
+        Args: { p_day: string; p_school: string; p_student: string }
+        Returns: boolean
+      }
+      // student_id is null until whoever keeps transport says who a child who was not listed is; now_bus is another bus than bus when the child was found there; answers is a list of {answer, by, at}.
+      bus_news: {
+        Args: { p_from: string; p_school: string }
+        Returns: {
+          answers: Json
+          at: string
+          bus: string
+          by_name: string
+          child: string
+          kind: string
+          mark_id: string
+          note: string | null
+          now_at: string
+          now_bus: string
+          now_what: string
+          now_with: string | null
+          on_day: string
+          section: string | null
+          stop: string | null
+          student_id: string | null
+          to_check: string | null
+          trip: string
+        }[]
+      }
+      // Called only inside the transport functions (no grant to anyone).
+      bus_no_tap: {
+        Args: { p_at: string; p_journey: string; p_name: string; p_staff: string; p_student?: string }
+        Returns: boolean
+      }
+      // Called only inside the transport functions (no grant to anyone).
+      bus_not_riding_teller: {
+        Args: { p_school: string; p_student: string }
+        Returns: {
+          guardian_id: string | null
+          name: string
+          side: string
+          staff_id: string | null
+        }[]
+      }
+      // Called only inside the transport functions (no grant to anyone). Null when no bus ran the route.
+      bus_on_route: {
+        Args: { p_at?: string | null; p_day: string; p_route: string; p_school: string }
+        Returns: string | null
+      }
+      // null while the school has given no number.
+      bus_phone: {
+        Args: { p_school: string }
+        Returns: string | null
+      }
+      // Called only inside the transport functions (no grant to anyone).
+      bus_ride_begun: {
+        Args: { p_day: string; p_school: string; p_student: string; p_trip: string }
+        Returns: boolean
+      }
       // Called only inside the transport functions (no grant to anyone).
       bus_riders: { Args: { p_route: string; p_stop?: string }; Returns: string[] }
       // Called only inside the transport functions (no grant to anyone).
@@ -17682,6 +18733,22 @@ export type Database = {
         Args: { p_from: string; p_route: string; p_until: string | null }
         Returns: boolean
       }
+      // phones is a list of {name, relation, phone}, may_collect of {guardian, person, name, relation}.
+      bus_safety: {
+        Args: { p_route: string; p_school: string; p_trip: string }
+        Returns: {
+          allergies: string | null
+          blood_group: string | null
+          may_collect: Json
+          phones: Json
+          student_id: string
+        }[]
+      }
+      // Called only inside the transport functions (no grant to anyone).
+      bus_say: {
+        Args: { p_said: Json; p_school: string }
+        Returns: string
+      }
       bus_sign_in_address_moved: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -17690,9 +18757,29 @@ export type Database = {
         }[]
       }
       // Called only inside the transport functions (no grant to anyone).
+      bus_standing: {
+        Args: { p_journey: string }
+        Returns: Database["public"]["Tables"]["bus_marks"]["Row"][]
+      }
+      // Called only inside the transport functions (no grant to anyone).
+      bus_standing_on: {
+        Args: { p_day: string; p_school: string; p_student?: string }
+        Returns: Database["public"]["Tables"]["bus_marks"]["Row"][]
+      }
+      // Called only inside the transport functions (no grant to anyone).
       bus_stops_there: {
         Args: { p_from: string; p_stop: string; p_trip: string; p_until: string | null }
         Returns: boolean
+      }
+      // Called only inside the transport functions (no grant to anyone).
+      bus_tap: {
+        Args: { p_school: string; p_tap: Json }
+        Returns: string
+      }
+      // Called only inside the transport functions (no grant to anyone).
+      bus_was_not_on: {
+        Args: { p_here: boolean; p_journey: string; p_name: string; p_staff: string; p_student: string }
+        Returns: undefined
       }
       calendar_claim_read_planners: {
         Args: { p_limit?: number }
@@ -17717,6 +18804,10 @@ export type Database = {
       calendar_started: { Args: { p_session: string }; Returns: boolean }
       cancel_cover: { Args: { p_substitution: string }; Returns: undefined }
       cancel_leave: { Args: { p_leave: string }; Returns: undefined }
+      // Called only inside family_confirm_state(), ask_family_before_certificate() and confirmation_sets_asks_aside() (no grant to anyone).
+      certificate_ask_counts: { Args: { p_ask: string }; Returns: boolean }
+      // Called only by the triggers of 20261225060000; nobody may call it directly.
+      certificate_belongs_to_request: { Args: { p_document: string }; Returns: boolean }
       // Called only by the certificate request functions; nobody may call it directly.
       certificate_request_copy: {
         Args: { p_family: boolean; p_issued: string }
@@ -17926,6 +19017,37 @@ export type Database = {
           valid_to: string | null
         }[]
       }
+      // driver and marshal are null when nobody is on that bus today.
+      child_bus_crew: {
+        Args: { p_school: string; p_student: string }
+        Returns: {
+          driver: string | null
+          marshal: string | null
+          trip: string
+        }[]
+      }
+      // answers is a list of {answer, by, at}; stop is null at the school.
+      child_bus_record: {
+        Args: { p_from: string; p_school: string; p_student: string; p_until: string }
+        Returns: {
+          answers: Json
+          at: string
+          at_other_stop: boolean
+          bus: string
+          by_name: string
+          mark_id: string
+          note: string | null
+          on_day: string
+          stop: string | null
+          to_check: string | null
+          to_name: string | null
+          to_relation: string | null
+          trip: string
+          undone_at: string | null
+          undone_by: string | null
+          what: string
+        }[]
+      }
       child_collect_parents: {
         Args: { p_student: string }
         Returns: {
@@ -18028,6 +19150,16 @@ export type Database = {
           name: string
         }[]
       }
+      child_not_riding: {
+        Args: { p_school: string; p_student: string }
+        Returns: {
+          on_day: string
+          told_at: string
+          told_by_name: string
+          told_by_side: string
+          trip: string
+        }[]
+      }
       // Kept by hand, for the same reason: a part the caller is not shown, or
       // one never recorded, is empty.
       child_note_line_is_wrong: { Args: { p_line: string }; Returns: boolean }
@@ -18078,9 +19210,12 @@ export type Database = {
           address: string | null
           date_of_birth: string | null
           father_name: string | null
+          gender: string | null
           mother_name: string | null
           sees_details: boolean
           sees_family: boolean
+          sees_gender_and_category: boolean
+          social_category: string | null
           student_id: string
         }[]
       }
@@ -18223,6 +19358,13 @@ export type Database = {
           title: string
         }[]
       }
+      claim_old_feedback_pictures: {
+        Args: { p_limit?: number }
+        Returns: {
+          feedback_id: string
+          storage_path: string
+        }[]
+      }
       claim_request: {
         Args: { p_request_id: string }
         Returns: {
@@ -18310,6 +19452,10 @@ export type Database = {
           version: number
           words: Json
         }[]
+      }
+      correct_last_day: {
+        Args: { p_from: string; p_on: string; p_student: string; p_why: string }
+        Returns: Json
       }
       correct_memory: {
         Args: { p_about_on?: string; p_body: string; p_due_on?: string; p_entry: string; p_key: string }
@@ -18450,7 +19596,7 @@ export type Database = {
         Returns: boolean
       }
       family_confirm_state: {
-        Args: { p_student: string }
+        Args: { p_leave_out?: string; p_student: string }
         Returns: {
           confirmed_at: string | null
           confirmed_by_name: string | null
@@ -18739,6 +19885,7 @@ export type Database = {
       // Called only inside the documents functions (no grant to anyone).
       documents_staff_check: { Args: { s: string }; Returns: string }
       // Rahat's server only (the service role).
+      documents_unrecorded_uploads: { Args: { p_limit?: number }; Returns: string[] }
       documents_uploads_erased: { Args: { p_files: string[] }; Returns: number }
       draw_club_round: { Args: { p_round: string }; Returns: boolean }
       drop_file_piece: {
@@ -18941,6 +20088,17 @@ export type Database = {
           paid: number
           student_id: string
           waiting: number
+        }[]
+      }
+      // Called only inside record_feedback_picture() (no grant to anyone).
+      feedback_picture_last_day: { Args: { p_days: number; p_sent_at: string }; Returns: string }
+      feedback_pictures_erased: { Args: { p_pieces: string[] }; Returns: number }
+      feedback_pictures_to_open: {
+        Args: { p_pieces: string[] }
+        Returns: {
+          feedback_id: string
+          last_day: string
+          storage_path: string
         }[]
       }
       feedback_piece_view: { Args: { p_piece: string }; Returns: Json }
@@ -19197,10 +20355,10 @@ export type Database = {
         Returns: undefined
       }
       first_school_day_from: { Args: { p_day: string; s: string }; Returns: string }
-      fit_reading_failed: { Args: { p_request: string; p_run: string }; Returns: string }
+      fit_reading_failed: { Args: { p_read_at?: string; p_request: string; p_run: string }; Returns: string }
       // Kept by hand: p_rule is null when the request goes against none of the three protective rules, p_words when Rahat wrote nothing.
       fit_request_read: {
-        Args: { p_cards: string[]; p_request: string; p_rule: string | null; p_run: string; p_words: string | null }
+        Args: { p_cards: string[]; p_read_at?: string; p_request: string; p_rule: string | null; p_run: string; p_words: string | null }
         Returns: string
       }
       forget_everything: { Args: { p_school_id: string }; Returns: undefined }
@@ -19514,6 +20672,28 @@ export type Database = {
       }
       i_admit_child: { Args: { p_student: string }; Returns: boolean }
       in_my_time: { Args: { p_at: string; s: string }; Returns: boolean }
+      incoming_children_i_see_published: { Args: Record<PropertyKey, never>; Returns: string[] }
+      // The published marks, tests and blanks of the children coming up to a
+      // list of next year the signed-in person arranges; status and marks are
+      // null for a blank ("No mark yet"). Postgres records no nullability for
+      // a RETURNS TABLE column, so those three and term_id are kept by hand.
+      incoming_published_marks_i_see: {
+        Args: { p_students?: string[] }
+        Returns: {
+          conducted_on: string
+          mark_id: string | null
+          max_marks: number
+          obtained_marks: number | null
+          session_id: string
+          status: string | null
+          student_id: string
+          subject_id: string
+          teaching_group_id: string
+          term_id: string | null
+          test_id: string
+          test_name: string
+        }[]
+      }
       is_admin: { Args: { s: string }; Returns: boolean }
       is_guardian_of: { Args: { s: string; stu: string }; Returns: boolean }
       is_member: { Args: { s: string }; Returns: boolean }
@@ -19632,6 +20812,10 @@ export type Database = {
       leave_without_pay_days: {
         Args: { p_month: string; p_school: string }
         Returns: { days: number; staff_id: string }[]
+      }
+      leave_session_year: {
+        Args: { p_day: string; p_school: string }
+        Returns: Record<string, unknown>
       }
       leave_session_year_end: { Args: { p_school: string; p_starts: string }; Returns: string }
       leave_session_year_start: { Args: { p_day: string; p_school: string }; Returns: string }
@@ -19879,6 +21063,7 @@ export type Database = {
       library_give_by_title: {
         Args: {
           p_accession_no: string | null
+          p_allow?: boolean
           p_author: string | null
           p_due?: string
           p_on?: string
@@ -19894,6 +21079,7 @@ export type Database = {
       }
       library_give_new_copy: {
         Args: {
+          p_allow?: boolean
           p_author: string | null
           p_due?: string
           p_on?: string
@@ -19909,6 +21095,7 @@ export type Database = {
       }
       library_issue: {
         Args: {
+          p_allow?: boolean
           p_copy: string
           p_due?: string
           p_on?: string
@@ -19925,6 +21112,7 @@ export type Database = {
         Returns: number
       }
       library_late_fee_paid: { Args: { p_fee: string }; Returns: undefined }
+      library_late_fee_unpaid: { Args: { s: string; stu: string }; Returns: boolean }
       library_late_fees_of: {
         Args: { s: string; stu: string }
         Returns: {
@@ -20347,6 +21535,30 @@ export type Database = {
           trip: string
         }[]
       }
+      // stop_id is null for a child who is not on the list, student_id until whoever keeps transport says who that is; state and what follows are null before the first tap.
+      my_bus_day: {
+        Args: { p_school: string }
+        Returns: {
+          bus_id: string
+          child: string
+          is_new: boolean
+          mark_id: string | null
+          needs_person: boolean
+          not_listed: boolean
+          note: string | null
+          passenger_id: string
+          route_id: string
+          section: string | null
+          state: string | null
+          state_at: string | null
+          state_stop: string | null
+          stop_id: string | null
+          student_id: string | null
+          to_name: string | null
+          trip: string
+          why_not: string | null
+        }[]
+      }
       // stop and at are null for a child who leaves, was_stop for one who joins, until when
       // nothing ends it, section while the child has none.
       my_bus_joining_leaving: {
@@ -20363,6 +21575,49 @@ export type Database = {
           until: string | null
           was_stop: string | null
           what: string
+        }[]
+      }
+      // left_at is null until the bus home leaves the school, finished_at until "Bus empty".
+      my_bus_journeys: {
+        Args: { p_school: string }
+        Returns: {
+          bus_id: string
+          finished_at: string | null
+          left_at: string | null
+          route_id: string
+          started_at: string
+          trip: string
+        }[]
+      }
+      // answers is a list of {answer, by, at}.
+      my_bus_messages: {
+        Args: { p_school: string }
+        Returns: {
+          answers: Json
+          at: string
+          by_job: string
+          by_name: string
+          child: string | null
+          children: number
+          finished_at: string | null
+          message_id: string
+          minutes: number | null
+          note: string | null
+          route_id: string
+          trip: string
+          what: string
+        }[]
+      }
+      // Called only inside the transport functions (no grant to anyone).
+      my_bus_routes_today: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          bus_id: string
+          job: string
+          route_id: string
+          school_id: string
+          staff_id: string
+          trip: string
         }[]
       }
       // left_on is null while no last day is recorded.
@@ -20578,6 +21833,16 @@ export type Database = {
           student_id: string
         }[]
       }
+      // Called only by incoming_children_i_see_published() (no grant to anyone).
+      next_year_incoming_children: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          class_level_id: string
+          school_id: string
+          section_id: string
+          student_id: string
+        }[]
+      }
       // Called only by the next-year list functions (no grant to anyone).
       // Kept by hand: a child waiting has no Class to start on, and a child
       // with no line that counts has no line.
@@ -20701,6 +21966,14 @@ export type Database = {
         Args: { p_student: string; s: string }
         Returns: string
       }
+      notice_added_file: {
+        Args: { p_file: string; p_notice: string }
+        Returns: {
+          content_type: string
+          original_name: string
+          storage_path: string
+        }[]
+      }
       // Called only inside the notices' functions (no grant to anyone).
       notice_audience_label: {
         Args: { p_audience: string; p_targets: string[]; s: string }
@@ -20736,6 +22009,7 @@ export type Database = {
       choose_files_receiver: { Args: { p_school: string; p_staff: string; p_receiver: string | null }; Returns: undefined }
       // Rahat's server only (the service role).
       documents_pass_on_leavers: { Args: { p_limit: number }; Returns: number }
+      notice_files_open_to_me: { Args: { p_notice: string }; Returns: boolean }
       notice_files_given: {
         Args: { p_notice: string }
         Returns: {
@@ -20836,7 +22110,12 @@ export type Database = {
       open_next_year_list: { Args: { p_class_level: string; p_session: string }; Returns: string }
       paper_form_families: {
         Args: { p_notices: string[] }
-        Returns: { notice_id: string; signed_on: string | null; student_id: string }[]
+        Returns: {
+          notice_id: string
+          record_again: boolean
+          signed_on: string | null
+          student_id: string
+        }[]
       }
       // Called only inside record_signed_on_paper() (no grant to anyone).
       paper_form_follower: { Args: { p_notice: string; p_student: string }; Returns: boolean }
@@ -21426,6 +22705,10 @@ export type Database = {
           student_id: string
         }[]
       }
+      preview_last_day: {
+        Args: { p_from: string; p_on: string; p_student: string }
+        Returns: Json
+      }
       progress_card_areas_ok: { Args: { a: Json }; Returns: boolean }
       progress_card_children: { Args: { p_section: string; p_term: string }; Returns: string[] }
       progress_card_classes: { Args: { s: string }; Returns: string[] }
@@ -21575,6 +22858,15 @@ export type Database = {
         Args: { p_draw_id: string; p_number: string; p_present?: string; p_reason?: string; p_video: string }
         Returns: string
       }
+      // tap is null for a tap sent without an id.
+      record_bus_taps: {
+        Args: { p_school: string; p_taps: Json }
+        Returns: {
+          answer: string
+          done: boolean
+          tap: string | null
+        }[]
+      }
       record_calendar_file: { Args: { p_file: string; p_session: string }; Returns: number }
       record_early_collection: {
         Args: {
@@ -21599,6 +22891,10 @@ export type Database = {
       record_entry_originals: {
         Args: { p_application_id: string; p_kinds: string[] }
         Returns: number
+      }
+      record_feedback_picture: {
+        Args: { p_days: number; p_feedback: string; p_path: string; p_sha256: string; p_writer: string }
+        Returns: boolean
       }
       record_note_checks: {
         Args: { p_application: string; p_student: string; s: string }
@@ -21968,7 +23264,10 @@ export type Database = {
       }
       // Kept by hand: the day counted up to, "close" and the source may be
       // left empty (the school year's last day, 5 days, none).
-      salary_question_contact: { Args: { p_asker: string; s: string }; Returns: string }
+      salary_question_contact:
+        | { Args: { p_asker: string; s: string }; Returns: string }
+        | { Args: { p_asker: string; p_besides: string; s: string }; Returns: string }
+      salary_question_finance: { Args: { p_asker: string; p_besides: string; s: string }; Returns: string }
       // Kept by hand: empty for a caller who may not send a request at the school.
       salary_question_needed_by: { Args: { s: string }; Returns: string | null }
       save_attendance_rule: {
@@ -22056,6 +23355,10 @@ export type Database = {
       save_signature_image: {
         Args: { p_file_id: string; p_school_id: string }
         Returns: string
+      }
+      say_not_riding: {
+        Args: { p_day: string; p_school: string; p_student: string; p_trips: string[] }
+        Returns: undefined
       }
       school_board: { Args: { p_board: string }; Returns: string }
       school_grade_bands_ok: { Args: { p_stages: Json }; Returns: boolean }
@@ -22172,6 +23475,14 @@ export type Database = {
       }
       send_notice_carrying: {
         Args: { p_asks_file?: string; p_asks_reply?: boolean; p_audience: string; p_body?: string; p_due_on?: string; p_families_sign?: number; p_issue_id?: string; p_lead_days?: number; p_request_key: string; p_school_id: string; p_targets: string[]; p_template_id?: string; p_title: string; p_urgent?: boolean }
+        Returns: {
+          no_sign_in_count: number
+          notice_id: string
+          recipient_count: number
+        }[]
+      }
+      send_notice_with_files: {
+        Args: { p_asks_file?: string; p_asks_reply?: boolean; p_audience: string; p_body?: string; p_due_on?: string; p_families_sign?: number; p_files: string[]; p_issue_id?: string; p_lead_days?: number; p_request_key: string; p_school_id: string; p_targets: string[]; p_title: string; p_urgent?: boolean }
         Returns: {
           no_sign_in_count: number
           notice_id: string
@@ -22509,6 +23820,7 @@ export type Database = {
         }[]
       }
       staff_away_until: { Args: { p_day: string; p_staff: string; s: string }; Returns: string | null }
+      staff_has_joined: { Args: { s: string }; Returns: boolean }
       // Kept by hand as nullable: as parent_meetings, and only the organiser
       // is given whom they invited and who can't come.
       staff_i_approve_leave: { Args: Record<PropertyKey, never>; Returns: string[] }
@@ -22678,6 +23990,10 @@ export type Database = {
       take_back_house_points: { Args: { p_entry: string }; Returns: undefined }
       take_back_issue_request: { Args: { p_request: string }; Returns: undefined }
       take_back_leaving_notice: { Args: { p_notice: string }; Returns: undefined }
+      take_back_not_riding: {
+        Args: { p_day: string; p_school: string; p_student: string; p_trip: string }
+        Returns: undefined
+      }
       take_child_off_bus: {
         Args: {
           p_last: string
@@ -22900,6 +24216,10 @@ export type Database = {
         }[]
       }
       transfer_is_tc_title: { Args: { p_title: string }; Returns: boolean }
+      transfer_issue_is_tc: {
+        Args: { p_layout: string; p_student: string; p_title: string }
+        Returns: boolean
+      }
       transfer_issue_shown: { Args: { p_issue: string }; Returns: undefined }
       transfer_ids_missing: {
         Args: { p_school: string; p_student: string }
@@ -22997,6 +24317,7 @@ export type Database = {
       transport_on: { Args: { s: string }; Returns: boolean }
       unlock_document: { Args: { p_document: string }; Returns: undefined }
       unpin_page: { Args: { p_pin: string }; Returns: undefined }
+      unrecorded_feedback_pictures: { Args: { p_limit?: number }; Returns: string[] }
       unshare_document: { Args: { p_document: string; p_user: string }; Returns: undefined }
       verify_document: {
         Args: { p_code: string }

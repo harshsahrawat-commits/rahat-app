@@ -3,7 +3,7 @@
  * migration 20261101200000_documents_core.sql): what /api/clock runs for
  * documents each hour, as service_role, after memory's and habits'.
  *
- * Three things nobody's visit would do:
+ * Four things nobody's visit would do:
  *   1. A document in the Deleted list for more than 30 days goes for good,
  *      with its versions, shares and comments (documents_purge_deleted()),
  *      except one an issued document came from.
@@ -20,11 +20,15 @@
  *      page before Rahat had checked it, is taken out of the store a day
  *      later (ARRIVING in rules.ts). It has no row anywhere, nobody can open
  *      it, and a photo there still says where it was taken.
+ *   4. A file that was put in a person's upload folder and never recorded,
+ *      because the page was closed or the database could not be reached, is
+ *      taken out 30 days after it arrived, as an unused one is (#1950). It has
+ *      no row either: documents_unrecorded_uploads() finds it.
  *
  * Each call is capped, so a backlog is caught up over several hours. No call
  * starts after the moment the route gives (stopBy). Counts only, never a
  * name, an id or a path. Nothing here throws: a failed call is counted and
- * logged, and the next hour tries again.
+ * logged, the steps after it still run, and the next hour tries again.
  */
 
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -49,7 +53,7 @@ export type DocumentsClockCounts = {
   erased: number;
   /** Claimed uploads left for the next hour: their erase failed, or there was no time. */
   waiting: number;
-  /** Files that came up and were never kept, taken out of the store. */
+  /** Files with no record, taken out of the store: they came up and were never kept, or were never recorded. */
   neverKept: number;
   /** Calls made (to the database and the Storage API), and those that failed. */
   calls: number;
@@ -72,6 +76,19 @@ export async function runDocumentsClock(db: Db, options: DocumentsClockOptions =
     console.error(`[clock] documents: ${what} failed:`, e.code ?? "", e.message ?? (error instanceof Error ? error.message : "unknown error"));
   };
 
+  /** Takes files with no record out of the store. There is nothing to confirm: one that stays is found again the next hour. */
+  const takeOut = async (paths: string[]) => {
+    if (paths.length === 0 || now() >= stopBy) return;
+    counts.calls += 1;
+    try {
+      const removed = await db.storage.from(WORKSPACE_BUCKET).remove(paths);
+      if (removed.error) throw removed.error;
+      counts.neverKept += removed.data.length;
+    } catch (e) {
+      failed("taking out files that were never kept", e);
+    }
+  };
+
   // 1. The Deleted list, first: a document removed here frees its uploads for step 2.
   if (now() >= stopBy) return counts;
   counts.calls += 1;
@@ -83,10 +100,7 @@ export async function runDocumentsClock(db: Db, options: DocumentsClockOptions =
   if (now() >= stopBy) return counts;
   counts.calls += 1;
   const claimed = await db.rpc("documents_claim_unused_uploads", { p_limit: ERASE_PER_CALL });
-  if (claimed.error) {
-    failed("documents_claim_unused_uploads", claimed.error);
-    return counts;
-  }
+  if (claimed.error) failed("documents_claim_unused_uploads", claimed.error);
   const uploads = (claimed.data ?? []).filter((u) => typeof u.file_id === "string" && typeof u.storage_path === "string");
   const gone: string[] = [];
   for (let i = 0; i < uploads.length; i += PATHS_PER_REMOVE) {
@@ -114,18 +128,21 @@ export async function runDocumentsClock(db: Db, options: DocumentsClockOptions =
   if (now() >= stopBy) return counts;
   counts.calls += 1;
   try {
-    const store = db.storage.from(WORKSPACE_BUCKET);
-    const came = await store.listV2({ prefix: `${ARRIVING}/`, limit: PATHS_PER_REMOVE, sortBy: { column: "created_at", order: "asc" } });
+    const came = await db.storage
+      .from(WORKSPACE_BUCKET)
+      .listV2({ prefix: `${ARRIVING}/`, limit: PATHS_PER_REMOVE, sortBy: { column: "created_at", order: "asc" } });
     if (came.error) throw came.error;
-    const old = came.data.objects.filter((o) => Date.parse(o.created_at) < now() - ARRIVING_KEPT_MS).map((o) => o.name);
-    if (old.length === 0 || now() >= stopBy) return counts;
-    counts.calls += 1;
-    const removed = await store.remove(old);
-    if (removed.error) throw removed.error;
-    counts.neverKept = removed.data.length;
+    await takeOut(came.data.objects.filter((o) => Date.parse(o.created_at) < now() - ARRIVING_KEPT_MS).map((o) => o.name));
   } catch (e) {
-    failed("taking out files that were never kept", e);
+    failed("reading the folder where files come up", e);
   }
+
+  // 4. What was never recorded.
+  if (now() >= stopBy) return counts;
+  counts.calls += 1;
+  const lost = await db.rpc("documents_unrecorded_uploads", { p_limit: PATHS_PER_REMOVE });
+  if (lost.error) failed("documents_unrecorded_uploads", lost.error);
+  else await takeOut((lost.data ?? []).filter((path) => typeof path === "string"));
   return counts;
 }
 

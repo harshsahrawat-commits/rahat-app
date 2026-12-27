@@ -85276,7 +85276,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/actions/homework.ts:209",
+     "at": "app/actions/homework.ts:210",
      "from": "screen"
     },
     {
@@ -86279,7 +86279,7 @@
     },
     {
      "gate": "isAdminRole",
-     "at": "app/actions/homework.ts:209",
+     "at": "app/actions/homework.ts:210",
      "from": "screen"
     },
     {
@@ -88667,7 +88667,7 @@
      "kind": "link",
      "written": "/${school}",
      "pattern": "/*",
-     "at": "app/[school]/library/page.tsx:435",
+     "at": "app/[school]/library/page.tsx:457",
      "from": "screen",
      "targets": [
       "/[school]",
@@ -88688,7 +88688,7 @@
      "kind": "link",
      "written": "/${school}/library/rules",
      "pattern": "/*/library/rules",
-     "at": "app/[school]/library/page.tsx:442",
+     "at": "app/[school]/library/page.tsx:464",
      "from": "screen",
      "targets": [
       "/[school]/library/rules"
@@ -88697,7 +88697,7 @@
     {
      "kind": "link",
      "computed": "href",
-     "at": "app/[school]/library/page.tsx:115",
+     "at": "app/[school]/library/page.tsx:116",
      "from": "screen"
     },
     {
@@ -89250,12 +89250,12 @@
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/library/page.tsx:225",
+     "at": "app/[school]/library/page.tsx:226",
      "from": "screen"
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/library/page.tsx:469",
+     "at": "app/[school]/library/page.tsx:491",
      "from": "screen"
     },
     {
@@ -125339,7 +125339,7 @@
      "kind": "link",
      "written": "/${school}/fees/children/${studentId}",
      "pattern": "/*/fees/children/*",
-     "at": "app/[school]/students/[studentId]/Leaving.tsx:229",
+     "at": "app/[school]/students/[studentId]/Leaving.tsx:247",
      "from": "screen",
      "targets": [
       "/[school]/fees/children/[studentId]"
@@ -125349,7 +125349,7 @@
      "kind": "assign",
      "written": "/${school}/workspace/${made.value}",
      "pattern": "/*/workspace/*",
-     "at": "app/[school]/students/[studentId]/Leaving.tsx:140",
+     "at": "app/[school]/students/[studentId]/Leaving.tsx:152",
      "from": "screen",
      "targets": [
       "/[school]/workspace/[documentId]"
@@ -125359,7 +125359,7 @@
      "kind": "link",
      "written": "/${school}/fees/children/${studentId}",
      "pattern": "/*/fees/children/*",
-     "at": "app/[school]/students/[studentId]/page.tsx:683",
+     "at": "app/[school]/students/[studentId]/page.tsx:693",
      "from": "screen",
      "targets": [
       "/[school]/fees/children/[studentId]"
@@ -125947,27 +125947,27 @@
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/students/[studentId]/page.tsx:237",
-     "from": "screen"
-    },
-    {
-     "gate": "notFound",
      "at": "app/[school]/students/[studentId]/page.tsx:239",
      "from": "screen"
     },
     {
      "gate": "notFound",
-     "at": "app/[school]/students/[studentId]/page.tsx:251",
+     "at": "app/[school]/students/[studentId]/page.tsx:241",
+     "from": "screen"
+    },
+    {
+     "gate": "notFound",
+     "at": "app/[school]/students/[studentId]/page.tsx:253",
      "from": "screen"
     },
     {
      "gate": "staffForPage",
-     "at": "app/[school]/students/[studentId]/page.tsx:238",
+     "at": "app/[school]/students/[studentId]/page.tsx:240",
      "from": "screen"
     },
     {
      "gate": "isAdminRole",
-     "at": "app/[school]/students/[studentId]/page.tsx:253",
+     "at": "app/[school]/students/[studentId]/page.tsx:255",
      "from": "screen"
     },
     {
@@ -126363,6 +126363,16 @@
      "from": "screen"
     },
     {
+     "action": "leaving.correctLastDay",
+     "at": "app/[school]/students/[studentId]/CorrectLastDay.tsx:19",
+     "from": "screen"
+    },
+    {
+     "action": "leaving.previewLastDay",
+     "at": "app/[school]/students/[studentId]/CorrectLastDay.tsx:19",
+     "from": "screen"
+    },
+    {
      "action": "entered-in-error.enterAdmissionInError",
      "at": "app/[school]/students/[studentId]/EnteredInError.tsx:17",
      "from": "screen"
@@ -126379,12 +126389,12 @@
     },
     {
      "action": "documents.createWorkspaceDocumentFromFormat",
-     "at": "app/[school]/students/[studentId]/Leaving.tsx:36",
+     "at": "app/[school]/students/[studentId]/Leaving.tsx:40",
      "from": "screen"
     },
     {
      "action": "leaving.recordLeaving",
-     "at": "app/[school]/students/[studentId]/Leaving.tsx:37",
+     "at": "app/[school]/students/[studentId]/Leaving.tsx:41",
      "from": "screen"
     },
     {
