@@ -2,7 +2,7 @@
 purpose: Departments as built. The teams a school's admin sets up (Finance, the Office, Medical), their dated members, the head and named jobs, the starting list, subject departments, the rules that keep a switched-on department from ever being empty, who reads and writes each, the Departments page of School set-up, the heads-up when one is down to one person, the home page's lines, requests to a department with who is handling each, a department's messages on Messages with the head's list, Hand to and Hand back, the access being in Finance, Medical, Transport or Library carries with its per-person untick, the Office's work that everyone in it does, salary questions going to Finance, a staff notice to a department, the principal's Departments tile, departments in the Rahat bar, and what is not built yet
 read_when: Changing departments, department_members, department_jobs, department_member_jobs or their functions, the Office's membership, subject_department_staff(), lib/school/departments.ts, School set-up › Departments (app/[school]/admin/departments, app/actions/setup-departments.ts), the department lines of "Your responsibilities", or the words the Staff page says when a last day or a kind would empty a department; request_recipients' department or handed_at, claim_request(), hand_request(), release_request(), accept_request() on a department's task, request_departments() or department_work_counts(); department_members.carries_access, department_access_code(), department_gives() or what my_abilities() reads from a department; pay_finance_route(); a notice's 'staff_department' audience, notices.department_id, or the principal's Departments tile (lib/school/departments-tile.ts); a department's messages on Messages (app/[school]/messages, lib/requests/messages.ts, lib/requests/news.ts); "Not received" (app/actions/pay-ask.ts); the Rahat bar's departments tools and cards (lib/agent/tools/setup-departments.ts, lib/agent/changes/setup-departments.ts); or building anything that sends work or a notice to a team
 kind: living
-verified: 2026-12-27 at 35c60623
+verified: 2026-12-26 at 442883524
 ---
 # Departments
 
@@ -653,8 +653,8 @@ fee receipts but should not see salaries" (answer (a)).
   it, which the card leaves as it is; when nothing else gives seeing it, it
   points the admin to taking away `health.manage` (where their kind or a
   place gives it), to ending an ability of their own, or to the last day
-  that ability runs to (the bar and the Staff page end only one with no
-  last day), and never answers that there is nothing. Asked again once
+  that ability runs to (the bar proposes an end only for one with no last
+  day; their page under Staff can also end it sooner, #1977), and never answers that there is nothing. Asked again once
   seeing it is taken away, it says what still shows it. The card taking
   away what Medical gives names their kind or an ability of their own when
   either also lets them see it, never whose children that leaves: the

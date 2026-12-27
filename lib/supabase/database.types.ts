@@ -8657,6 +8657,97 @@ export type Database = {
           },
         ]
       }
+      first_admission_corrections: {
+        Row: {
+          admission_id: string
+          admitted_on: string
+          class_level_id: string
+          id: string
+          recorded_at: string
+          recorded_by: string | null
+          school_id: string
+          student_id: string
+          was_admitted_on: string
+          was_admitted_on_filled_in: boolean
+          was_class_level_filled_in: boolean
+          was_class_level_id: string | null
+          why: string
+        }
+        Insert: {
+          admission_id: string
+          admitted_on: string
+          class_level_id: string
+          id?: string
+          recorded_at?: string
+          recorded_by?: string | null
+          school_id: string
+          student_id: string
+          was_admitted_on: string
+          was_admitted_on_filled_in: boolean
+          was_class_level_filled_in: boolean
+          was_class_level_id?: string | null
+          why: string
+        }
+        Update: {
+          admission_id?: string
+          admitted_on?: string
+          class_level_id?: string
+          id?: string
+          recorded_at?: string
+          recorded_by?: string | null
+          school_id?: string
+          student_id?: string
+          was_admitted_on?: string
+          was_admitted_on_filled_in?: boolean
+          was_class_level_filled_in?: boolean
+          was_class_level_id?: string | null
+          why?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "first_admission_corrections_admission_id_student_id_school_id_fkey"
+            columns: ["admission_id", "student_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "student_admissions"
+            referencedColumns: ["id", "student_id", "school_id"]
+          },
+          {
+            foreignKeyName: "first_admission_corrections_class_level_id_school_id_fkey"
+            columns: ["class_level_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "class_levels"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "first_admission_corrections_recorded_by_school_id_fkey"
+            columns: ["recorded_by", "school_id"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "first_admission_corrections_school_id_fkey"
+            columns: ["school_id"]
+            isOneToOne: false
+            referencedRelation: "schools"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "first_admission_corrections_student_id_school_id_fkey"
+            columns: ["student_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id", "school_id"]
+          },
+          {
+            foreignKeyName: "first_admission_corrections_was_class_level_id_school_id_fkey"
+            columns: ["was_class_level_id", "school_id"]
+            isOneToOne: false
+            referencedRelation: "class_levels"
+            referencedColumns: ["id", "school_id"]
+          },
+        ]
+      }
       fit_request_answers: {
         Row: {
           id: string
@@ -10076,6 +10167,7 @@ export type Database = {
           days: number | null
           id: string
           leave_type_id: string
+          saved_for: string | null
           school_id: string
           staff_id: string
           taken_before: number
@@ -10087,6 +10179,7 @@ export type Database = {
           days?: number | null
           id?: string
           leave_type_id: string
+          saved_for?: string | null
           school_id: string
           staff_id: string
           taken_before?: number
@@ -10098,6 +10191,7 @@ export type Database = {
           days?: number | null
           id?: string
           leave_type_id?: string
+          saved_for?: string | null
           school_id?: string
           staff_id?: string
           taken_before?: number
@@ -10664,6 +10758,7 @@ export type Database = {
           days_kept_late: number
           due_before: string[]
           due_on: string
+          due_set_on: string
           ended_by: string | null
           ended_on: string | null
           id: string
@@ -10691,6 +10786,7 @@ export type Database = {
           days_kept_late?: number
           due_before?: string[]
           due_on: string
+          due_set_on?: string
           ended_by?: string | null
           ended_on?: string | null
           id?: string
@@ -10717,6 +10813,7 @@ export type Database = {
           days_kept_late?: number
           due_before?: string[]
           due_on?: string
+          due_set_on?: string
           ended_by?: string | null
           ended_on?: string | null
           id?: string
@@ -16246,6 +16343,8 @@ export type Database = {
       student_admissions: {
         Row: {
           admitted_on: string
+          admitted_on_filled_in: boolean
+          class_level_filled_in: boolean
           class_level_id: string | null
           created_at: string
           entered_in_error_admission_no: string | null
@@ -16261,6 +16360,8 @@ export type Database = {
         }
         Insert: {
           admitted_on: string
+          admitted_on_filled_in?: boolean
+          class_level_filled_in?: boolean
           class_level_id?: string | null
           created_at?: string
           entered_in_error_admission_no?: string | null
@@ -16276,6 +16377,8 @@ export type Database = {
         }
         Update: {
           admitted_on?: string
+          admitted_on_filled_in?: boolean
+          class_level_filled_in?: boolean
           class_level_id?: string | null
           created_at?: string
           entered_in_error_admission_no?: string | null
@@ -19453,6 +19556,10 @@ export type Database = {
           words: Json
         }[]
       }
+      correct_first_admission: {
+        Args: { p_admitted_on: string; p_class_level: string; p_student: string; p_was: string; p_was_class: string | null; p_why: string }
+        Returns: Json
+      }
       correct_last_day: {
         Args: { p_from: string; p_on: string; p_student: string; p_why: string }
         Returns: Json
@@ -19704,6 +19811,10 @@ export type Database = {
           relation: string | null
         }[]
       }
+      final_cards_not_sent: {
+        Args: { p_school: string }
+        Returns: { cards: number; class_name: string; class_short_name: string; section_id: string; section_name: string }[]
+      }
       handed_over_periods: {
         Args: { p_from: string; p_school: string; p_to: string }
         Returns: {
@@ -19714,6 +19825,25 @@ export type Database = {
           lesson_ids: string[]
           teaching_group_id: string
           to_on: string
+        }[]
+      }
+      // Kept by hand: a child can have no roll number.
+      last_years_card_places: {
+        Args: { p_school: string; p_section?: string; p_students?: string[] }
+        Returns: { roll_no: string | null; section_id: string; student_id: string }[]
+      }
+      last_years_cards_to_show: {
+        Args: { p_school: string }
+        Returns: {
+          cards: number
+          class_name: string
+          class_short_name: string
+          section_id: string
+          section_name: string
+          session_ends_on: string
+          session_name: string
+          term_id: string
+          term_name: string
         }[]
       }
       leave_corrections_after_pay: {
@@ -21031,6 +21161,7 @@ export type Database = {
           author: string | null
           days_late: number
           due_on: string
+          due_set_on: string
           issued_on: string
           late_fee_amount: number | null
           late_fee_charged: string | null
@@ -22996,6 +23127,9 @@ export type Database = {
         }
         Returns: undefined
       }
+      // Kept by hand: null when no year is behind the current one.
+      report_card_last_year: { Args: { p_school: string }; Returns: string | null }
+      report_card_term_open: { Args: { p_term: string; s: string }; Returns: boolean }
       schedule_entry_draws:
         | {
             Args: { p_at: string; p_class_level_id: string; p_place: string; p_scheme_id: string }
@@ -23678,6 +23812,8 @@ export type Database = {
         Args: { p_section: string; p_term?: string }
         Returns: { shared_remarks: number; shown_cards: number }[]
       }
+      show_last_years_report_cards: { Args: { p_section: string; p_term: string }; Returns: number }
+      shows_last_years_cards: { Args: { p_section: string }; Returns: boolean }
       signed_copy_readable: {
         Args: { p_copy: string }
         Returns: boolean

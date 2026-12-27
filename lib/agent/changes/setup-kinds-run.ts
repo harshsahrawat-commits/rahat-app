@@ -208,7 +208,7 @@ export function setupKindRuntimes(actions: SetupKindActions = REAL, now: SetupKi
     end_ability: runtime(
       AbilityEnd,
       "That ability or day is not right.",
-      async (a, ctx) => ({ done: await actions.endAbility(ctx.slug, a.abilityId, a.on), before: { validTo: null }, after: () => ({ abilityId: a.abilityId, validTo: a.on }) }),
+      async (a, ctx) => ({ done: await actions.endAbility(ctx.slug, a.abilityId, a.on, { onlyIfNoLastDay: true }), before: { validTo: null }, after: () => ({ abilityId: a.abilityId, validTo: a.on }) }),
       SETUP_KIND_SUMMARIES.end,
       noUndo,
     ),

@@ -43,7 +43,7 @@ export async function readAbilityViews(
   const held = await withLastDays(supabase, schoolId, today, rows);
   const others = held.flatMap((a) => (a.section_id && !words.sectionNames.has(a.section_id) ? [a.section_id] : []));
   const sectionNames = new Map([...words.sectionNames, ...(await readSectionNames(supabase, schoolId, [...new Set(others)]))]);
-  return held.map((a) => ({
+  return held.map((a, i) => ({
     id: a.id,
     what: words.sentence(a.code),
     given: a.given,
@@ -55,6 +55,8 @@ export async function readAbilityViews(
           : abilities.inSection(a.section_id ? (sectionNames.get(a.section_id) ?? "") : "", a.year),
     from: a.valid_from,
     to: a.valid_to,
+    // One whose own last day is set only moves earlier, and never into a day already past (#1977).
+    ...(rows[i]!.valid_to !== null && today > a.valid_from ? { endFrom: today } : {}),
     note: words.outweighed(a),
     ended: a.endedWithYear && a.year ? abilities.endedWith(a.year) : null,
   }));
