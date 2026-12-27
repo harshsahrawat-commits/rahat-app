@@ -18447,31 +18447,31 @@
      "label": "Move",
      "does": "Puts every ticked child in the chosen Section of next year, 'By hand' with the person's name",
      "calls": "app/actions/next-year-sections.setNextYearPlaces",
-     "at": "app/[school]/next-year/[classId]/ArrangeList.tsx:136"
+     "at": "app/[school]/next-year/[classId]/ArrangeList.tsx:152"
     },
     {
      "label": "Repeat",
      "does": "Hands every ticked child to their own Class's list for next year, not yet placed, for whoever arranges it",
      "calls": "app/actions/next-year-sections.setNextYearPlaces",
-     "at": "app/[school]/next-year/[classId]/ArrangeList.tsx:139"
+     "at": "app/[school]/next-year/[classId]/ArrangeList.tsx:155"
     },
     {
      "label": "Leaving",
      "does": "Marks every ticked child as leaving: they get no place next year",
      "calls": "app/actions/next-year-sections.setNextYearPlaces",
-     "at": "app/[school]/next-year/[classId]/ArrangeList.tsx:142"
+     "at": "app/[school]/next-year/[classId]/ArrangeList.tsx:158"
     },
     {
      "label": "Take back",
      "does": "Puts a child marked to repeat back on this list, in the chosen Section",
      "calls": "app/actions/next-year-sections.setNextYearPlaces",
-     "at": "app/[school]/next-year/[classId]/ArrangeList.tsx:302"
+     "at": "app/[school]/next-year/[classId]/ArrangeList.tsx:313"
     },
     {
      "label": "Save",
      "does": "Saves the list, which counts at once with no approval. While a child has no place it is refused, naming the child, who is ticked and brought into view",
      "calls": "app/actions/next-year-sections.saveNextYearList",
-     "at": "app/[school]/next-year/[classId]/ArrangeList.tsx:147"
+     "at": "app/[school]/next-year/[classId]/ArrangeList.tsx:100"
     }
    ],
    "leadsTo": [
@@ -18485,19 +18485,19 @@
      "label": "A child's average, opening their marks beside the list",
      "to": "/[school]/next-year/[classId]",
      "when": "Once a child coming up to the person's own list has published marks this year",
-     "at": "app/[school]/next-year/[classId]/ArrangeList.tsx:221"
+     "at": "app/[school]/next-year/[classId]/ArrangeList.tsx:231"
     },
     {
      "label": "Close",
      "to": "/[school]/next-year/[classId]",
      "when": "While a child's marks are open beside the list",
-     "at": "app/[school]/next-year/[classId]/page.tsx:121"
+     "at": "app/[school]/next-year/[classId]/page.tsx:52"
     },
     {
      "label": "A child's average",
      "to": "/[school]/students/[studentId]",
      "when": "Once the child has published marks this year that the person sees on the child's page",
-     "at": "app/[school]/next-year/[classId]/ArrangeList.tsx:232"
+     "at": "app/[school]/next-year/[classId]/ArrangeList.tsx:242"
     },
     {
      "label": "Home",
@@ -18547,7 +18547,7 @@
      ],
      "result": "opens",
      "note": "The principal looks, the admin may change. Without a next year, or with no Sections of this Class in it, the page says so",
-     "at": "app/[school]/next-year/[classId]/page.tsx:163",
+     "at": "app/[school]/next-year/[classId]/page.tsx:94",
      "text": "const list = shown && from ? await readClassList(actor, shown, from, classId.toLowerCase()) : null;"
     },
     {
@@ -18559,7 +18559,7 @@
      ],
      "result": "opens",
      "note": "Whoever holds Section allotment for this Class arranges it here; anyone else on staff is told who the page is for",
-     "at": "app/[school]/next-year/[classId]/page.tsx:161",
+     "at": "app/[school]/next-year/[classId]/page.tsx:92",
      "text": "const opens = opensNextYear(actor);"
     }
    ]

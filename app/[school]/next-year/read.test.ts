@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { StaffActor } from "@/lib/school/staff-actor";
 import { createMockSupabase, type MockResponses } from "@/lib/test-utils/supabase-mock";
-import { nextYearToArrange, readClassList, readIncomingMarks, readYears } from "./read";
+import { nextYearToArrange, readClassList, readClassStates, readIncomingMarks, readYears } from "./read";
 
 /**
  * Whose marks show on a Class's list for next year, and where they open, with
@@ -226,6 +226,15 @@ describe("who can be taken back under Not coming up, and the seats", () => {
       },
     });
     expect((await readClassList(actor, NEXT, NOW, FOUR))!.repeating.map((c) => c.name)).toEqual(["Kabir Rao"]);
+  });
+
+  it("Class IV is Mrs Rao's to arrange, and only to read for whoever places children in no Section of it, on the page's cards and on its list", async () => {
+    const none = { "rpc.sections_in_scope_list": { data: [] } };
+    const cards = { "next_year_lists.select": { data: [] } };
+    const card = async (responses: MockResponses) => (await readClassStates(rao({ ...cards, ...responses }).actor, NEXT.id))[0]!.arranges;
+    const list = async (responses: MockResponses) => (await readClassList(rao(responses).actor, NEXT, NOW, FOUR))!.arranges;
+    expect([await card({}), await list({})]).toEqual([true, true]);
+    expect([await card(none), await list(none)]).toEqual([false, false]);
   });
 
   it("4-A has 2 seats, a child already placed there and two on the list: it is over its seats by one", async () => {
