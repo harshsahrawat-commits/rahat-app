@@ -28,7 +28,7 @@ export const MAX_QUICK_LINKS = 4;
  * Rahat never suggests one of these as a Quick link, since the menu already
  * holds it (Harsh's choice (a), 1 November 2026). The nightly summary keeps
  * the same list (habits_suggest_links(), last set by migration
- * 20261226180000_library_in_the_menu_and_its_department.sql), and the test holds the three
+ * 20261226220000_the_medical_room_in_the_menu.sql), and the test holds the three
  * together. A person may still pin any of them.
  */
 export const MENU_PLACES: readonly string[] = [
@@ -53,6 +53,7 @@ export const MENU_PLACES: readonly string[] = [
   "/fees",
   "/transport",
   "/library",
+  "/medical-room",
   "/admin",
   "/fit",
   "/chats",
@@ -200,6 +201,8 @@ export type QuickLinkReach = {
   keepsTransport: boolean;
   /** Whoever keeps the library, and the admin, at a school using Rahat's library (schools_i_keep_library()): Library, giving and taking back books (docs/library.md). */
   keepsLibrary: boolean;
+  /** Whoever works in the medical room (schools_i_record_health()), and the admin, who only reads: Medical room, each child's visit (Harsh, 22 December 2026). */
+  opensMedicalRoom: boolean;
   /** Whoever arranges cover at this school (sections_i_arrange()): Cover, who is away and who covers (the owner's 3a, 15 November 2026). */
   arrangesCover: boolean;
   /** The Timetable in Charge of some Section, not the admin (sections_i_timetable(); audit F-250): Timetable, the weeks of their Classes. */
@@ -229,6 +232,7 @@ export function screenNeeds(screen: string): keyof QuickLinkReach | null {
   if (under("/fees")) return "keepsFees";
   if (under("/transport")) return "keepsTransport";
   if (under("/library")) return "keepsLibrary";
+  if (under("/medical-room")) return "opensMedicalRoom";
   if (under("/cover")) return "arrangesCover";
   if (under("/timetable")) return "entersTimetable";
   if (under("/circulars")) return "followsBoard";
@@ -292,6 +296,7 @@ export const SCREEN_TITLES: Readonly<Record<string, string>> = {
   "/fees/to-confirm": "Payments to confirm",
   "/fees/ways": "Online payments",
   "/transport": "Transport",
+  "/medical-room": "Medical room",
   "/circulars": "Board circulars",
   "/memory": "My memory",
   "/memory/skills": "Your skills",
